@@ -64,6 +64,10 @@ Every figure names its maker's document.
   35 mA continuous at most against the relay's pulse (Saft's sheet); not a cell found in every shop.
 - **A diode against wrong polarity** — it loses its drop at the cells' end; the MOSFET loses
   almost nothing.
+- **An inductor between the cells and the bulk capacitor** — the capacitor with the cells' own
+  resistance already filters the PWM's ripple; the relay's 20 ms pulse at the cells' end is direct
+  current, where an inductor only adds its resistance; with the capacitor it makes a resonance to
+  be damped and kept away from the PWM; the coil's own inductance keeps its current smooth.
 
 ## The relay
 
