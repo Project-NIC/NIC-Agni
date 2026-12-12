@@ -38,8 +38,13 @@ step-up; the radio works over the whole range.
 
 - **The processor does not start below some 2.1 V:** its brown-out reset is set to its level BOR1
   in the option bytes. It starts above 2.06–2.14 V and resets below 1.96–2.04 V.
-- **The firmware calls the cells empty at 2.1 V,** switches the output off while it still can and
-  shows it. The LCD's step-up wants a supply above 2.0 V.
+- **The firmware calls the cells empty at 2.1 V under the coil's load:** the voltage is measured
+  while the coil is pulsed; the output is switched off while it still can and the cells are shown
+  empty. The LCD's step-up wants a supply above 2.0 V.
+- **The relay's pulse is carried by the cells,** not by a capacitor: 20 ms at some 100 mA with a
+  drop of 0.1 V would want some 20 mF. A pulse that pulls the cells under the brown-out level must
+  not repeat at every start: the check before the first pulse after a start is **open**
+  (`STATUS.md`).
 - **The processor's own step-down converter is not used;** its three pins are tied to the supply.
   It would save current only while the radio sends, and the unit sleeps almost all the time.
 - **The cells' voltage** is measured against the processor's internal reference, which is

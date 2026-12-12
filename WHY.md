@@ -81,8 +81,9 @@ Every figure names its maker's document.
 ## The energy for the last pulse
 
 - **A capacitor to reset the relay once the cells are gone** — a few millifarads at a low ESR and
-  a leakage far below a microampere were not found (KEMET's FM0H103ZF, 10 mF: 300 Ω); the lid switch
-  resets the relay while the cells are still in.
+  a leakage far below a microampere were not found. KEMET's FM0H103ZF, 10 mF: at most 300 Ω, and
+  at most 15 µA 30 minutes after charging; the series' lowest ESR, FML0H333ZF, 33 mF: 6.5 Ω and
+  50 µA (S6012_FM, table 1). The lid switch resets the relay while the cells are still in.
 
 ## The readings
 

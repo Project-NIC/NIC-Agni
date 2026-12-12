@@ -31,5 +31,5 @@ preferred.
 | backlight | a white LED and its driver, optional | — | the display in the dark | **open** |
 | buttons | the main button; the second, optional | — | — | **open** |
 | lid switch | a switch pressed by the cells' cover | — | resets the relay as the cover moves | **open** |
-| bulk capacitor | on the cells' line, beside the bridge | — | the relay's pulse at the cells' end, the radio's peaks; its value from a measurement | **open** |
+| bulk capacitor | ceramic, some hundreds of µF, on the cells' line beside the bridge: **Samsung CL31A107MQHNNNE**, 100 µF, X5R, 6.3 V, JLCPCB C15008 (basic), as many as needed | 1206 | the PWM's ripple and the radio's peaks; not the relay's 20 ms pulse, which the cells carry | **open** — the value and the leakage from a measurement: a sheet guarantees the leakage only for 1 min at the rated voltage (Murata's like part GRM31CR60J107MEA8: more than 50 Ω·F, so 500 kΩ for 100 µF); Samsung's sheet **to read** |
 | cells | two AA, alkaline, Li-FeS2 or NiMH | AA | — | — |

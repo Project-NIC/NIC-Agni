@@ -39,6 +39,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the polarity guard at the cells' end:** AO3401A is guaranteed from −2.5 V on its gate; at the
   cells' end, some −2.1 V, only its typical curve,
 - **the insulation for 230 VAC** against IEC 60730-1,
+- **the first pulse after a start:** how the firmware keeps a pulse that pulls the cells under the
+  brown-out level from repeating at every start,
 - **the pins,** for drawing the board,
 - **the settings,** as one table in a region of the flash set apart for it: the clock's rules, the
   program, the temperatures, the second button, the password's hash,
@@ -56,7 +58,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 What only a built unit can tell:
 
 - how long a reading keeps the processor awake, at what clock, and what it draws,
-- the cells' sag at their end while the relay is pulsed, and the bulk capacitor that answers it,
+- the cells' sag at their end while the relay is pulsed,
+- the bulk capacitor's value, and its leakage at the cells' voltage,
 - the sensor's place in the box and the offset it needs,
 - what the display and its backlight draw.
 
