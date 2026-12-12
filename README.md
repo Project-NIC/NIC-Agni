@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="pictures/NIC-Agni.jpg" width="600" alt="Agni"/>
+
 ★ N.I.C. ★
 
 # NIC-Agni
