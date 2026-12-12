@@ -28,7 +28,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is open
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the glass, the backlight, the buttons, the
-  lid switch, the crystals, the antenna and its matching, the bulk capacitor; the sensor's sheet
+  lid switch, the crystals, the antenna and its matching, the filter capacitor; the sensor's sheet
   to read,
 - **fresh lithium cells:** a Li-FeS2 cell stands at some 1.7–1.8 V with no load, so a fresh pair
   may sit at the processor's 3.6 V limit (its absolute maximum is 4.0 V, DS11929 table 20); the
@@ -59,7 +59,7 @@ What only a built unit can tell:
 
 - how long a reading keeps the processor awake, at what clock, and what it draws,
 - the cells' sag at their end while the relay is pulsed,
-- the bulk capacitor's value, and its leakage at the cells' voltage,
+- the filter capacitor's leakage at the cells' voltage, after hours under voltage,
 - the sensor's place in the box and the offset it needs,
 - what the display and its backlight draw.
 

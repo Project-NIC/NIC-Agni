@@ -64,11 +64,11 @@ Every figure names its maker's document.
   35 mA continuous at most against the relay's pulse (Saft's sheet); not a cell found in every shop.
 - **A diode against wrong polarity** — it loses its drop at the cells' end; the MOSFET loses
   almost nothing.
-- **An inductor between the cells and the bulk capacitor** — the capacitor with the cells' own
+- **An inductor between the cells and the filter capacitor** — the capacitor with the cells' own
   resistance already filters the PWM's ripple; the relay's 20 ms pulse at the cells' end is direct
   current, where an inductor only adds its resistance; with the capacitor it makes a resonance to
   be damped and kept away from the PWM; the coil's own inductance keeps its current smooth.
-- **A polymer or a hybrid polymer electrolytic as the bulk capacitor** — it carries the relay's
+- **A polymer or a hybrid polymer electrolytic as the filter capacitor** — it carries the relay's
   20 ms pulse no better than the ceramic: the largest found, TDK's B40910 at 1800 µF, would drop
   by 1.1 V under 100 mA. A polymer guarantees a large leakage: Panasonic's OS-CON 6SEP150M, 150 µF,
   6.3 V, at most 472 µA. A hybrid polymer is made from 16 or 25 V up and guarantees 0.01·C·U after
