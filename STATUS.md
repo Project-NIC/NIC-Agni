@@ -17,19 +17,28 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is closed
 
 - what the unit must do ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
-- how it works: the supply straight from the cells, the processor's day, the display, the sensor,
-  the relay and its bridge, the buttons, the safeguards against tricks, the phone and its password
-  ([`PRINCIPLE.md`](PRINCIPLE.md)),
-- its parts: the processor, the polarity guard, the relay, the relay's bridge, the sensor
+- how it works: the supply straight from the cells, the processor's day, the sensor, the relay and
+  its bridge, the buttons and their rights, the safeguards against tricks, the phone and its
+  password, the network and its reports ([`PRINCIPLE.md`](PRINCIPLE.md)),
+- its parts: the processor in ST's module, its radio stack, the polarity guard, the relay, the
+  relay's bridge, the sensor
   ([`PARTS.md`](PARTS.md)),
 - the sums: the current drawn, the relay's coil, the sensor's error
   ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 ## What is open
 
-- **the parts still open** in [`PARTS.md`](PARTS.md): the glass, the backlight, the buttons, the
-  lid switch, the crystals, the antenna and its matching, the filter capacitor; the sensor's sheet
-  to read,
+- **the parts still open** in [`PARTS.md`](PARTS.md): the display, a segment glass or a dot display;
+  the backlight, the buttons, the lid switch, the filter capacitor; the sensor's sheet to read,
+- **the module's pads:** the LCD controller's lines on them, the outer row for a two-layer board,
+  its step-down converter kept in bypass, against ST DS13252 Rev 8 and DS11929,
+- **the network:** which concurrent mode of ST's stack; how long one wake to the parent takes, from
+  ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how joining is
+  started at the unit and how the gateway's settings are secured; the Bluetooth listener's format,
+  BTHome v2 a candidate,
+- **direct binding** to a radiator valve or a relay: it depends on the valve,
+- **the thermometer without the relay:** the cells checked under the radio's load instead of the
+  coil's,
 - **fresh lithium cells:** a Li-FeS2 cell stands at some 1.7–1.8 V with no load, so a fresh pair
   may sit at the processor's 3.6 V limit (its absolute maximum is 4.0 V, DS11929 table 20); the
   cell maker's sheet gives no figure,
@@ -43,7 +52,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   brown-out level from repeating at every start,
 - **the pins,** for drawing the board,
 - **the settings,** as one table in a region of the flash set apart for it: the clock's rules, the
-  program, the temperatures, the second button, the password's hash,
+  program, the temperatures, the second button, the buttons' rights, the network and its reports,
+  the password's hash,
 - **the boot log:** the last starts, as
   [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) of NIC-SDK has it,
 - **the events' log:** its record, in
@@ -61,7 +71,8 @@ What only a built unit can tell:
 - the cells' sag at their end while the relay is pulsed,
 - the filter capacitor's leakage at the cells' voltage, after hours under voltage,
 - the sensor's place in the box and the offset it needs,
-- what the display and its backlight draw.
+- what the display and its backlight draw,
+- what one wake to the parent draws on a network.
 
 ## What anyone can check
 

@@ -47,6 +47,13 @@ T_SHOW_S = 5.0          # s, the display shown after a press
 I_LCD_UA = 3.0          # uA, the LCD's step-up at VDD 2.2 V, no glass (DS11929 table 88)
 I_LIGHT_MA = 10.0       # mA, ASSUMPTION: the backlight, if fitted; its LED and driver are open
 
+# --- the network: a Zigbee end device, only when the unit is joined to one ---------------------
+T_POLL_S = 7.5          # s, ASSUMPTION: a wake to the parent every 7.5 s, under the 7.68 s a parent
+#                         holds a message (Silicon Labs, Zigbee, End Devices and Polling)
+T_POLL_AWAKE_S = 0.010  # s, ASSUMPTION: awake 10 ms a wake; ST's own figure is to read
+I_POLL_MA = 7.9         # mA, receiving, SMPS not used, 3.3 V (DS11929 table 30): the worst case
+T_ALIVE_S = 3600.0      # s, ASSUMPTION: a unit that only reports, once an hour
+
 # --- the sensor --------------------------------------------------------------------------------
 B = 3380.0              # K, the NTC's B25/50 (Murata NCP15XH103F03RC, sheet to read)
 B_TOL = 0.01            # +-1 % (same, to read)
@@ -86,6 +93,11 @@ def main():
 
     total_ua = sum(r[1] for r in rows)
 
+    # on a Zigbee network
+    poll_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_POLL_S
+    alive_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
+    net_ua = total_ua + poll_ua
+
     # the coil at the cells' end, the coil's resistance at its lowest
     r_low = R_COIL * 0.9
     v_coil_end = V_BAT_END * r_low / (r_low + R_DRV)
@@ -119,6 +131,18 @@ def main():
     out.append(f"| **total** | **{total_ua:.2f}** |")
     out.append("")
     out.append(f"Over a year: **{mah_year(total_ua):.0f} mAh** from the two cells in series.")
+    out.append("")
+    out.append("## On a Zigbee network")
+    out.append("")
+    out.append("| what | average, µA |")
+    out.append("|---|---|")
+    out.append(f"| a wake to the parent every {T_POLL_S:g} s, awake {T_POLL_AWAKE_S * 1000:.0f} ms "
+               f"| {poll_ua:.3f} |")
+    out.append(f"| **total, with the above** | **{net_ua:.2f}** |")
+    out.append(f"| a unit that only reports: a wake every {T_ALIVE_S / 60:.0f} min instead | "
+               f"{alive_ua:.3f} |")
+    out.append("")
+    out.append(f"Over a year with a wake every {T_POLL_S:g} s: **{mah_year(net_ua):.0f} mAh**.")
     out.append("")
     out.append("## The relay's coil")
     out.append("")

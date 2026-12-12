@@ -16,7 +16,8 @@ Every figure names its maker's document.
 
 - **Wi-Fi, and a web server in the unit** — Wi-Fi chips want some 3 V and tens to hundreds of mA;
   not for two AA cells over years.
-- **Zigbee, Thread** — no phone has them.
+- **Zigbee, Thread to the phone** — no phone has them; Zigbee serves the network instead
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)).
 - **NFC** — an iPhone reads NFC only through an app, and Web NFC exists only in Chrome on Android.
 - **IP over Bluetooth LE** (IPSP, RFC 7668), so that the unit could serve its page — Android, iOS
   and Windows do not support it. The installed page does the same: the page lives in the phone,
@@ -34,6 +35,8 @@ Every figure names its maker's document.
 
 ## The processor
 
+- **The bare STM32WB55RG** — ST's module STM32WB5MMG carries the same processor with its antenna,
+  its matching, both crystals and the radio's certificates (DS13252).
 - **Nordic nRF54L15, TI CC2340, Silicon Labs BG22** — no LCD controller.
 - **WCH CH592** — an LCD of 20 × 4, but its LCD pins share the debug and reset pins, its Bluetooth
   library is closed, and no step-up for the glass was found.

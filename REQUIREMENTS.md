@@ -18,6 +18,8 @@ guess.
 - A room thermostat for a workshop or an office, where people would change the setting if they
   could.
 - It is set once and then left for months; a change is rare.
+- The same unit for many rooms at once, in a hotel or a factory: set from one local computer over a
+  Zigbee network, with no cloud; and, its output locked, as a thermometer that only reports.
 - It switches a boiler's input for a room thermostat. Such inputs are of two kinds: a low voltage
   on newer boilers, and **230 VAC at 1–2 A** on the common ones; the contact serves both.
 
@@ -43,19 +45,23 @@ The operating temperature range of the unit is **open**.
 
 - **Two AA cells:** alkaline, lithium (Li-FeS2) or rechargeable NiMH; cells that can be bought
   anywhere.
-- **Years** on one set; the cells' own shelf life is the limit, not the unit.
+- **Years** on one set, on a network too; the cells' own shelf life is the limit, not the unit.
 - The unit works down to some **1.05 V a cell** (2.1 V the pair), which also keeps NiMH from deep
   discharge.
 
 ## What a person sees and presses
 
 - **A display**, off until a button is pressed: the room's temperature, the set temperature and a
-  few symbols. Readable in daylight without light of its own; a backlight may be fitted.
-- **One main button:** a short press shows the display; a hold opens the phone's window; a long
-  hold switches the output off.
-- **One more button, if fitted:** a function set from the phone, such as a raise of the temperature
-  for a while. Off as it comes.
-- **No keypad and no code:** nothing at the unit changes the program.
+  few symbols, and the menus where the buttons are allowed. Readable in daylight without light of
+  its own; a backlight may be fitted. Its kind is **open**.
+- **One main button:** a short press shows the display; a hold opens the phone's window; a long hold
+  switches the output off. Where the buttons are allowed, it is also OK and the menu.
+- **Up to six more buttons, if fitted:** the arrows up, down, left and right, Esc, and the second
+  button, whose function is set from the phone, such as a raise of the temperature for a while.
+- **What the buttons may do** is set from the phone or the gateway: nothing, as it comes; the set
+  temperature within a range set beforehand; or everything in the menu. The main button keeps its
+  own functions.
+- **No code:** as it comes, nothing at the unit changes the program.
 
 ## The phone
 
@@ -63,16 +69,32 @@ The operating temperature range of the unit is **open**.
   without the internet.
 - Phones with Android 6 or newer; Windows and macOS with Chrome or Edge; Linux with Chrome's
   experimental features on.
-- What is set: the clock, a week's program, the temperatures, the sensor's offset, the second
-  button, the password; what is read: the state, the cells, the events.
+- What is set: the clock, a week's program, the temperatures, the sensor's offset, the buttons and
+  what they may do, the network and its reports, the password; what is read: the state, the cells,
+  the events.
+
+## The network
+
+- **Optional:** a Zigbee 3.0 network with its gateway on a local computer, with no cloud; or a
+  Bluetooth listener that reads the unit's reports. One firmware serves both; a unit joined to no
+  network does not use them and draws as before.
+- **The reports:** when the temperature crosses a threshold and when it comes back, when it changes
+  by a set step, and otherwise, once in a set time, that the unit is alive, with the temperature and
+  the cells; the gateway notices a unit gone silent.
+- **The settings from the gateway** are those of the phone; they reach the unit when it next asks
+  its parent in the network.
+- **Direct binding** to a radiator valve or a relay, without the gateway: it depends on the valve,
+  **open**.
 
 ## The safety
 
 - **A password** of 8 to 16 characters, never sent over the air; a few wrong tries lock the window
   for a while.
 - **The window is opened only by the button** at the unit, and closes by itself.
-- **Every event is kept with its time:** the box opened, the output switched off by hand, the
-  second button pressed, the cells low.
+- **Joining a network** is started only at the unit; how the gateway's settings are secured is
+  **open**.
+- **Every event is kept with its time:** the box opened, the output switched off by hand, the second
+  button pressed, the buttons' rights changed, the network joined or left, the cells low.
 - **The unit cannot be left on by a trick:** taking the cells out, opening the box or starting
   again leaves the output off.
 

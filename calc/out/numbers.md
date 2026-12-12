@@ -17,6 +17,16 @@ are named in the script.
 
 Over a year: **50 mAh** from the two cells in series.
 
+## On a Zigbee network
+
+| what | average, µA |
+|---|---|
+| a wake to the parent every 7.5 s, awake 10 ms | 10.533 |
+| **total, with the above** | **16.29** |
+| a unit that only reports: a wake every 60 min instead | 0.022 |
+
+Over a year with a wake every 7.5 s: **143 mAh**.
+
 ## The relay's coil
 
 | what | value |

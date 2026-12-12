@@ -8,9 +8,9 @@
 
 **English** · [Čeština](README.cs.md) · [Русский](README.ru.md)
 
-**A room thermostat that nobody fiddles with** — a small box on the wall, on two AA cells for
-years, set from a phone with a password and otherwise left alone. No keypad, no code to find on the
-internet.
+**A room thermostat that nobody fiddles with** — a small box on the wall, on two AA cells for years,
+set from a phone with a password or from a local Zigbee network, and otherwise left alone. Its
+buttons are locked as it comes; no code to find on the internet.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
@@ -24,11 +24,14 @@ internet.
 ## What it is
 
 **What it does.** It keeps a room at the temperature of a week's program by switching a boiler's
-input for a room thermostat. It is set over Bluetooth from a phone, with a password, and between
-settings nothing at the unit changes the program.
+input for a room thermostat. It is set over Bluetooth from a phone, with a password, or from the
+gateway of a local Zigbee network, with no cloud; between settings nothing at the unit changes the
+program unless its buttons are allowed to. The same unit, its output locked, serves as a thermometer
+that only reports.
 
 **For whom.** Anyone who looks after the heating of a workshop or an office where people would
-change the setting if they could.
+change the setting if they could; or of many rooms at once, in a hotel or a factory, from one local
+computer.
 
 **How we know it works.**
 - The room follows the program, and the temperature read agrees with a reference thermometer
@@ -36,27 +39,32 @@ change the setting if they could.
 - Pressing, opening the box or taking the cells out never leaves the heating on.
 - One set of AA cells lasts for years.
 
-**What it is not.** It is no smart-home hub and needs no network or cloud. It controls one output.
+**What it is not.** It is no smart-home hub and needs no network or cloud, though it can join a
+local Zigbee network. It controls one output.
 
 ## The parts
 
 | part | what it is |
 |---|---|
-| **the unit** | the box on the wall: the processor with its radio, a segment display, the sensor, a bistable relay with a changeover contact up to 230 VAC, one button and a second one if fitted |
+| **the unit** | the box on the wall: ST's module with the processor and its radio, a display, the sensor, a bistable relay with a changeover contact up to 230 VAC, the main button and up to six more if fitted |
 | **the page** | a web page in the phone's Chrome or Edge, installed as an app, which sets the unit over Bluetooth LE |
+| **the gateway** | optional: a Zigbee gateway on a local computer, or a Bluetooth listener; the unit reports to it and takes its settings from it |
 
 ## How it works
 
 The processor sleeps almost all the time and wakes every 10 s to read an NTC beside a 0.1 %
-resistor, compare the temperature with the program and pulse the relay if it must. It runs
-straight from the two cells, with no regulator; its own brown-out reset stops it where the cells
-end. The relay is bistable, so it draws nothing between pulses; a small bridge driver turns its one
-coil both ways. The display stays dark until the button is pressed. Holding the button opens the
-phone's window for two minutes; the page proves the password with an HMAC of a random number, so
-the password never goes over the air. A long hold switches the output off for an emergency. The box
-cannot be used for a trick: opening the cells' cover, low cells or a new start leave the output
-off, and after the cells have been out the unit holds an emergency temperature until the clock is
-set again. Every such event is kept with its time.
+resistor, compare the temperature with the program and pulse the relay if it must. It runs straight
+from the two cells, with no regulator; its own brown-out reset stops it where the cells end. The
+relay is bistable, so it draws nothing between pulses; a small bridge driver turns its one coil both
+ways. The display stays dark until a button is pressed. Holding the main button opens the phone's
+window for two minutes; the page proves the password with an HMAC of a random number, so the
+password never goes over the air. A long hold switches the output off for an emergency. The other
+buttons, if fitted, do only what the phone allows; as it comes, nothing. On a Zigbee network the
+unit is a sleepy end device: it asks its parent for messages at a set interval, and reports when the
+temperature crosses a threshold or changes by a step, and otherwise, once in a set time, that it is
+alive; a unit on no network uses none of it. The box cannot be used for a trick: opening the cells'
+cover, low cells or a new start leave the output off, and after the cells have been out the unit
+holds an emergency temperature until the clock is set again. Every such event is kept with its time.
 
 ## Where to find what
 
