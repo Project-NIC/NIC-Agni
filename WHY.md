@@ -68,6 +68,11 @@ Every figure names its maker's document.
   resistance already filters the PWM's ripple; the relay's 20 ms pulse at the cells' end is direct
   current, where an inductor only adds its resistance; with the capacitor it makes a resonance to
   be damped and kept away from the PWM; the coil's own inductance keeps its current smooth.
+- **A polymer or a hybrid polymer electrolytic as the bulk capacitor** — it carries the relay's
+  20 ms pulse no better than the ceramic: the largest found, TDK's B40910 at 1800 µF, would drop
+  by 1.1 V under 100 mA. A polymer guarantees a large leakage: Panasonic's OS-CON 6SEP150M, 150 µF,
+  6.3 V, at most 472 µA. A hybrid polymer is made from 16 or 25 V up and guarantees 0.01·C·U after
+  2 minutes at its rated voltage (Panasonic ZA, TDK B40910).
 
 ## The relay
 
