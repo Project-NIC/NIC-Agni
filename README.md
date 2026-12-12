@@ -52,8 +52,8 @@ local Zigbee network. It controls one output.
 
 ## How it works
 
-The processor sleeps almost all the time and wakes every 10 s to read an NTC beside a 0.1 %
-resistor, compare the temperature with the program and pulse the relay if it must. It runs straight
+The processor sleeps almost all the time and wakes every 10 s to read the temperature and the
+humidity, compare the temperature with the program and pulse the relay if it must. It runs straight
 from the two cells, with no regulator; its own brown-out reset stops it where the cells end. The
 relay is bistable, so it draws nothing between pulses; a small bridge driver turns its one coil both
 ways. The display stays dark until a button is pressed. Holding the main button opens the phone's

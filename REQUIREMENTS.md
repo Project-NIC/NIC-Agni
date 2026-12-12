@@ -36,6 +36,7 @@ guess.
 | quantity | range | accuracy |
 |---|---|---|
 | the room's temperature | indoors; the range **open** | some ±0.3 K without calibration; one offset set from the phone |
+| the room's humidity | as the sensor gives it | reported to the phone and the network; it switches nothing |
 | how often | a reading every 10 s | a room changes over minutes |
 | the cells' voltage | 1.8–3.6 V | enough to call them empty in time |
 
@@ -70,8 +71,8 @@ The operating temperature range of the unit is **open**.
 - Phones with Android 6 or newer; Windows and macOS with Chrome or Edge; Linux with Chrome's
   experimental features on.
 - What is set: the clock, a week's program, the temperatures, the sensor's offset, the buttons and
-  what they may do, the network and its reports, the password; what is read: the state, the cells,
-  the events.
+  what they may do, the network and its reports, the password; what is read: the state, the
+  temperature and the humidity, the cells, the events.
 
 ## The network
 
@@ -79,8 +80,8 @@ The operating temperature range of the unit is **open**.
   Bluetooth listener that reads the unit's reports. One firmware serves both; a unit joined to no
   network does not use them and draws as before.
 - **The reports:** when the temperature crosses a threshold and when it comes back, when it changes
-  by a set step, and otherwise, once in a set time, that the unit is alive, with the temperature and
-  the cells; the gateway notices a unit gone silent.
+  by a set step, and otherwise, once in a set time, that the unit is alive, with the temperature,
+  the humidity and the cells; the gateway notices a unit gone silent.
 - **The settings from the gateway** are those of the phone; they reach the unit when it next asks
   its parent in the network.
 - **Direct binding** to a radiator valve or a relay, without the gateway: it depends on the valve,

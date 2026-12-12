@@ -21,7 +21,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the polarity guard | a P-channel MOSFET in the plus line; cells put in the wrong way feed nothing | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
 | the display | **open:** a segment LCD on the processor's own LCD controller, or a dot display with its own controller | its segment and common lines, or a bus |
-| the sensor | an NTC beside a 0.1 % resistor, powered only while it is read | a pin that powers it, an ADC input |
+| the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
 | the buttons | the main button; up to six more if fitted: the arrows, Esc, the second button | a pin each, each wakes it |
@@ -33,9 +33,9 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 ## The supply
 
 The cells feed the processor straight, through the polarity guard alone: no regulator. Every block
-works over the cells' whole range: the processor from 1.71 to 3.6 V; the sensor is read as a ratio
-of the supply, so the supply cancels; a segment glass's voltage would be made by the LCD
-controller's own step-up; the radio works over the whole range.
+works over the cells' whole range: the processor from 1.71 to 3.6 V; the sensor from 1.08 V; a
+segment glass's voltage would be made by the LCD controller's own step-up; the radio works over the
+whole range.
 
 - **The processor does not start below some 2.1 V:** its brown-out reset is set to its level BOR1
   in the option bytes. It starts above 2.06–2.14 V and resets below 1.96–2.04 V.
@@ -46,16 +46,19 @@ controller's own step-up; the radio works over the whole range.
   drop of 0.1 V would want some 20 mF. A pulse that pulls the cells under the brown-out level must
   not repeat at every start: the check before the first pulse after a start is **open**
   (`STATUS.md`).
-- **The processor's own step-down converter is not used:** it would save current only while the
-  radio sends, and the unit sleeps almost all the time. In the module it sits with its coil inside;
-  the firmware keeps it in bypass (**to read**, ST DS13252).
+- **The processor's own step-down converter runs only with the radio:** receiving at 3.3 V, the
+  processor draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33). In Stop 2 it goes to
+  bypass by itself (table 7, note 9); below 1.95 V it must be in bypass, which it enters by itself
+  under a brown-out level set for it (table 24, note 2; 3.7.4). Its coil is in the module (DS13252
+  3.2.1). What it saves at the cells' voltage, and whether it wants 4.7 µF more outside, are **to
+  read** (ST AN5246, AN5165); the sums take the bypass, the worst case.
 - **The cells' voltage** is measured against the processor's internal reference, which is
   calibrated in production: no divider.
 - **Fresh lithium cells** may stand at the processor's 3.6 V limit: **open** (`STATUS.md`).
 
 ## The processor's day
 
-The processor sleeps in **Stop 2**: the RAM kept, the clock running on its 32.768 kHz crystal.
+The processor sleeps in **Stop 2**: the RAM kept, the clock running on the module's 32 kHz crystal.
 
 - **Every 10 s** the clock wakes it for some milliseconds: it powers the sensor, reads it, compares
   the temperature with the program and the hysteresis, pulses the relay if the state must change,
@@ -64,10 +67,17 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on its 32.76
 - **The radio runs in the phone's window,** and on a network at its own wakes, in the processor's
   upper voltage range, where the radio can run; then the processor goes back to sleep.
 - **The independent watchdog** runs in Stop 2 too, at most some 32 s, refreshed at each reading.
+- **The module's 32 kHz crystal runs at 32.774 kHz,** 183 ppm above 32.768 kHz, and wants the
+  medium-high drive (DS13252 3.3). The clock's digital calibration, in steps of 0.95 ppm (DS11929
+  3.21), takes the difference out; its range is **to read** (RM0434).
+- **ST's errata** (ES0394, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the crystal is not
+  used, as it runs on LSI1, which may become unstable after a short drop of the supply; PC13, PH3
+  and PA2 carry nothing that toggles, as that disturbs the crystal.
 - **Asleep the unit draws some 4 µA,** about 6 µA on average with the readings, the phone, the
-  relay and the display as assumed in [`calc/budget.py`](calc/budget.py): some 50 mAh a year. On a
-  Zigbee network, asking its parent every 7.5 s and awake an assumed 10 ms each time, some 16 µA:
-  some 140 mAh a year ([`calc/out/numbers.md`](calc/out/numbers.md)).
+  relay and the display as assumed in [`calc/budget.py`](calc/budget.py): some 55 mAh a year. On a
+  Zigbee network, asking its parent every 7.5 s and awake an assumed 10 ms each time, some 18 µA
+  with the step-down converter in bypass: some 160 mAh a year
+  ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 ## The display
 
@@ -86,18 +96,27 @@ controller, which the menus of the buttons want ([`PARTS.md`](PARTS.md)). Whiche
 | the output switched off by hand | `OFF` in the large digits |
 | a fault | `E` and a number, such as `E1` for the sensor |
 
-A segment glass needs some 48 segments; whether the module brings out enough of the LCD controller's
-lines is **to read** (ST DS13252 against DS11929). A backlight, where fitted, follows the display
-(**open**).
+A segment glass needs some 48 segments. The module's outer row, which a two-layer board reaches,
+brings out COM0–COM3 on PA8, PA9, PA10 and PB9, VLCD on PC3 or PB2 with some 1 µF to ground, and 24
+segment lines besides PA2, which is not used (ES0394 2.2.16): 4 × 24 = 96 segments (DS13252
+table 1; DS11929 tables 16, 18, 3.18). Three of the 24, PB10, PB11 and PC5, want 3.3 pF at the pin
+(DS13252 6.2.4). A backlight, where fitted, follows the display (**open**).
 
 ## The sensor
 
-A 10 kΩ NTC (±1 %, B ±1 %) and a 0.1 % resistor make a divider powered from a pin only while it is
-read, and read by the ADC as a ratio of the supply. The error, all tolerances at their worst, is
-some 0.33 K at 20 °C, 0.26 K as a root sum of squares ([`calc/out/numbers.md`](calc/out/numbers.md));
-one offset from the phone takes away what is left. The sensor sits behind the box's vents, away
-from the wall and from the board's warm parts, with slots cut in the board around it; the unit
-itself draws too little to warm it.
+**Sensirion SHT45** gives the temperature and the humidity in one measurement: the temperature to
+±0.1 °C typical and ±0.3 °C at most from −40 to 90 °C, the humidity to ±1.0 % RH typical (SHT4x
+datasheet V7.3, tables 1 and 2, figure 13). It works from 1.08 V. One offset from the phone takes
+away what is left.
+
+- **Powered from a pin only while it is read,** its I²C pull-ups on the same pin: it is up within
+  1 ms and measures at medium repeatability within 4.5 ms, drawing at most 500 µA (tables 4, 5);
+  some 0.2 µA on average ([`calc/out/numbers.md`](calc/out/numbers.md)). While it is off, SCL and
+  SDA are held low (4.8).
+- **The humidity** is reported to the phone and the network; it switches nothing.
+- **Its place:** behind the box's vents, away from the wall and from the board's warm parts, with
+  slots cut in the board around it; the unit itself draws too little to warm it. Its response, 2 s
+  to 63 % on its own, depends on how it is fitted (table 2).
 
 ## The relay
 
@@ -190,7 +209,7 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 |---|---|
 | a threshold | at once when the temperature crosses a set level, such as 10 °C, and again when it comes back |
 | a step | when the temperature changes by a set step |
-| alive | otherwise once in a set time, such as an hour, with the temperature and the cells |
+| alive | otherwise once in a set time, such as an hour, with the temperature, the humidity and the cells |
 
 The gateway notices a missing *alive*: empty cells or a dead unit.
 

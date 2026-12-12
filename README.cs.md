@@ -51,7 +51,7 @@ připojit do místní sítě Zigbee. Ovládá jeden výstup.
 
 ## Jak to funguje
 
-Procesor skoro pořád spí a každých 10 s se probudí, změří NTC vedle rezistoru 0,1 %, porovná teplotu
+Procesor skoro pořád spí a každých 10 s se probudí, změří teplotu a vlhkost, porovná teplotu
 s programem a v případě potřeby pošle puls do relé. Běží přímo ze dvou baterií, bez stabilizátoru;
 jeho vlastní hlídač napětí ho zastaví tam, kde baterie končí. Relé je bistabilní, takže mezi pulsy
 nic nebere; malý budič můstku obrací proud v jeho jediné cívce. Displej zůstává zhasnutý, dokud se

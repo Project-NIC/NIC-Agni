@@ -7,25 +7,25 @@ are named in the script.
 
 | what | average, µA |
 |---|---|
-| asleep: Stop 2 with the clock, BOR1, the bridge | 3.705 |
+| asleep: Stop 2 with the clock, the crystal's drive, BOR1, the bridge | 3.955 |
 | a reading every 10 s, awake 2 ms | 0.380 |
-| the NTC's divider, 1 ms a reading | 0.018 |
+| the sensor, powered from a pin for one measurement, at most | 0.230 |
 | the phone window, 12 a year | 0.361 |
 | the relay, 6 pulses a day | 0.139 |
 | the display with the backlight, 2 presses a day | 1.158 |
-| **total** | **5.76** |
+| **total** | **6.22** |
 
-Over a year: **50 mAh** from the two cells in series.
+Over a year: **55 mAh** from the two cells in series.
 
 ## On a Zigbee network
 
 | what | average, µA |
 |---|---|
-| a wake to the parent every 7.5 s, awake 10 ms | 10.533 |
-| **total, with the above** | **16.29** |
-| a unit that only reports: a wake every 60 min instead | 0.022 |
+| a wake to the parent every 7.5 s, awake 10 ms | 12.267 |
+| **total, with the above** | **18.49** |
+| a unit that only reports: a wake every 60 min instead | 0.026 |
 
-Over a year with a wake every 7.5 s: **143 mAh**.
+Over a year with a wake every 7.5 s: **162 mAh**.
 
 ## The relay's coil
 
@@ -36,15 +36,3 @@ Over a year with a wake every 7.5 s: **143 mAh**.
 | its margin over the set voltage, 1.65 V | 21 % |
 | the coil's voltage with fresh cells, 3.6 V | 3.44 V |
 | the PWM's duty for a 2.2 V average then | 64 % |
-
-## The sensor's error at 20 °C
-
-| from | error, K |
-|---|---|
-| the NTC's resistance, ±1 % | 0.25 |
-| its B, ±1 % | 0.05 |
-| the reference resistor, ±0.1 % | 0.025 |
-| **all at their worst** | **0.33** |
-| as a root sum of squares | 0.26 |
-
-The NTC changes by 3.93 % per kelvin at 20 °C.

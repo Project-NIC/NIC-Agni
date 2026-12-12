@@ -61,8 +61,6 @@ Every figure names its maker's document.
   processor where the cells end. A buck to 1.8 V would have stopped the LCD's step-up, which wants
   more than 2.0 V; a buck-boost (TI TPS63900) was needed only while the cells were to run to 1.8 V;
   a linear regulator (TI TPS7A02) only adds its drop; TI TPS7A20 draws 6.5 µA on its own.
-- **The processor's own step-down converter** — it saves current only while the radio sends;
-  below 1.95 V it must not run at all (DS11929 table 24, note 2).
 - **One 3.6 V lithium cell, Saft LS14250** — 3.67 V with no load, above the processor's 3.6 V, and
   35 mA continuous at most against the relay's pulse (Saft's sheet); not a cell found in every shop.
 - **A diode against wrong polarity** — it loses its drop at the cells' end; the MOSFET loses
@@ -101,5 +99,8 @@ Every figure names its maker's document.
 
 - **A reading every second** — it would draw as much as the sleep itself; a room changes over
   minutes.
-- **A digital sensor** — the NTC draws nothing between readings, and read as a ratio of the supply
-  it needs no reference.
+- **An NTC beside a 0.1 % resistor** — read as a ratio of the supply it needs no reference, but
+  with a 10 kΩ NTC at ±1 % and B at ±1 % (Murata NCP15XH103F03RC, its sheet not read) the sums gave
+  some 0.33 K at 20 °C at the worst, before the drop on the pin that powers it and the ADC's own
+  errors. SHT45 holds ±0.3 °C at most and gives the humidity in the same reading, for some 0.2 µA
+  (Sensirion SHT4x datasheet V7.3).

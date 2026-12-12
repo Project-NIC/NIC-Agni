@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""NIC-Agni: the sums the pages cite — the current drawn, the relay's coil, the sensor's error.
+"""NIC-Agni: the sums the pages cite — the current drawn and the relay's coil.
 
 Run from the repository's root: python3 calc/budget.py
 It writes calc/out/numbers.md. Every figure below names its source; an ASSUMPTION is a number
 chosen here, to be replaced by a measurement on a built unit.
 """
 
-import math
 import os
 
 # --- the supply: two AA cells straight on the processor ---------------------------------------
@@ -16,7 +15,10 @@ V_BAT_END = 2.1     # V, where the firmware calls the cells empty: above BOR1's 
 #                     (DS11929 3.7.2, 3.18)
 
 # --- asleep ------------------------------------------------------------------------------------
-I_STOP2_RTC_UA = 2.55   # uA, Stop 2, RTC on the 32.768 kHz crystal, 3.6 V, 25 C (DS11929 table 43)
+I_STOP2_RTC_UA = 2.55   # uA, Stop 2, RTC on the 32 kHz crystal at low drive, 3.6 V, 25 C
+#                         (DS11929 table 43)
+I_LSE_DRIVE_UA = 0.25   # uA, the module's crystal wants the medium-high drive (ST DS13252 Rev 8,
+#                         3.3): 500 nA against 250 nA at low drive (DS11929 table 57)
 I_BOR1_UA = 1.1         # uA typ., a BOR level above BOR0 (DS11929 table 35; 1.6 max)
 I_DRV_SLEEP_UA = 0.055  # uA, DRV8210 asleep, the top of its typical range at VM 5 V (TI SLVSFY8B)
 
@@ -24,9 +26,10 @@ I_DRV_SLEEP_UA = 0.055  # uA, DRV8210 asleep, the top of its typical range at VM
 T_WAKE_S = 10.0         # s, a reading every 10 s
 T_AWAKE_S = 0.002       # s, ASSUMPTION: awake 2 ms a reading
 I_RUN_MA = 1.9          # mA, Run, range 2, 16 MHz, from flash, 3.3 V, 25 C (DS11929 table 37)
-T_NTC_S = 0.001         # s, ASSUMPTION: the divider powered 1 ms a reading
-R_NTC_25 = 10e3         # ohm, the NTC at 25 C (Murata NCP15XH103F03RC, sheet to read)
-R_REF = 10e3            # ohm, the 0.1 % resistor beside it
+I_SHT_UP_UA = 50.0      # uA, Sensirion SHT45 powering up (SHT4x datasheet V7.3, table 4)
+T_SHT_UP_S = 0.001      # s, its power-up time at most (same, table 5)
+I_SHT_MEAS_UA = 500.0   # uA, measuring, at most (table 4)
+T_SHT_MEAS_S = 0.0045   # s, a measurement of medium repeatability, at most (table 5)
 
 # --- the phone window --------------------------------------------------------------------------
 T_BLE_S = 120.0         # s, the window opened by the button
@@ -51,15 +54,9 @@ I_LIGHT_MA = 10.0       # mA, ASSUMPTION: the backlight, if fitted; its LED and 
 T_POLL_S = 7.5          # s, ASSUMPTION: a wake to the parent every 7.5 s, under the 7.68 s a parent
 #                         holds a message (Silicon Labs, Zigbee, End Devices and Polling)
 T_POLL_AWAKE_S = 0.010  # s, ASSUMPTION: awake 10 ms a wake; ST's own figure is to read
-I_POLL_MA = 7.9         # mA, receiving, SMPS not used, 3.3 V (DS11929 table 30): the worst case
+I_POLL_MA = 9.2         # mA, 802.15.4 receiving, SMPS in bypass, 3.3 V (DS11929 table 33): the
+#                         worst case
 T_ALIVE_S = 3600.0      # s, ASSUMPTION: a unit that only reports, once an hour
-
-# --- the sensor --------------------------------------------------------------------------------
-B = 3380.0              # K, the NTC's B25/50 (Murata NCP15XH103F03RC, sheet to read)
-B_TOL = 0.01            # +-1 % (same, to read)
-R_TOL = 0.01            # +-1 % at 25 C (same, to read)
-REF_TOL = 0.001         # the reference resistor, +-0.1 %
-T_ROOM_C = 20.0         # C, where the error is worked out
 
 YEAR_S = 365.0 * 24 * 3600
 
@@ -72,15 +69,14 @@ def main():
     rows = []
 
     # asleep
-    sleep_ua = I_STOP2_RTC_UA + I_BOR1_UA + I_DRV_SLEEP_UA
-    rows.append(("asleep: Stop 2 with the clock, BOR1, the bridge", sleep_ua))
+    sleep_ua = I_STOP2_RTC_UA + I_LSE_DRIVE_UA + I_BOR1_UA + I_DRV_SLEEP_UA
+    rows.append(("asleep: Stop 2 with the clock, the crystal's drive, BOR1, the bridge", sleep_ua))
 
     # the readings
     read_ua = I_RUN_MA * 1000 * T_AWAKE_S / T_WAKE_S
     rows.append(("a reading every 10 s, awake 2 ms", read_ua))
-    i_ntc_ma = V_BAT_MAX / (R_NTC_25 + R_REF) * 1000
-    ntc_ua = i_ntc_ma * 1000 * T_NTC_S / T_WAKE_S
-    rows.append(("the NTC's divider, 1 ms a reading", ntc_ua))
+    sht_ua = (I_SHT_UP_UA * T_SHT_UP_S + I_SHT_MEAS_UA * T_SHT_MEAS_S) / T_WAKE_S
+    rows.append(("the sensor, powered from a pin for one measurement, at most", sht_ua))
 
     # the phone window, the relay, the display: as averages over a year
     ble_ua = I_BLE_MA * 1000 * T_BLE_S * N_BLE_YEAR / YEAR_S
@@ -105,16 +101,6 @@ def main():
     # the PWM's duty that keeps the coil's average at its rated voltage with fresh cells
     v_coil_full = V_BAT_MAX * R_COIL / (R_COIL + R_DRV)
     duty_full = V_COIL_RATED / v_coil_full
-
-    # the NTC's error at the room's temperature
-    t = T_ROOM_C + 273.15
-    t0 = 25.0 + 273.15
-    alpha = B / t ** 2                      # 1/K, the relative change of R per kelvin
-    err_r = R_TOL / alpha
-    err_ref = REF_TOL / alpha
-    err_b = abs(1 / t - 1 / t0) * B * B_TOL / alpha
-    err_sum = err_r + err_ref + err_b
-    err_rss = math.sqrt(err_r ** 2 + err_ref ** 2 + err_b ** 2)
 
     out = []
     out.append("# NIC-Agni — the sums")
@@ -156,19 +142,6 @@ def main():
     out.append(f"| the PWM's duty for a {V_COIL_RATED} V average then | "
                f"{duty_full * 100:.0f} % |")
     out.append("")
-    out.append("## The sensor's error at 20 °C")
-    out.append("")
-    out.append("| from | error, K |")
-    out.append("|---|---|")
-    out.append(f"| the NTC's resistance, ±{R_TOL * 100:.0f} % | {err_r:.2f} |")
-    out.append(f"| its B, ±{B_TOL * 100:.0f} % | {err_b:.2f} |")
-    out.append(f"| the reference resistor, ±{REF_TOL * 100:.1f} % | {err_ref:.3f} |")
-    out.append(f"| **all at their worst** | **{err_sum:.2f}** |")
-    out.append(f"| as a root sum of squares | {err_rss:.2f} |")
-    out.append("")
-    out.append(f"The NTC changes by {alpha * 100:.2f} % per kelvin at 20 °C.")
-    out.append("")
-
     os.makedirs(os.path.join("calc", "out"), exist_ok=True)
     with open(os.path.join("calc", "out", "numbers.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(out))

@@ -23,15 +23,18 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - its parts: the processor in ST's module, its radio stack, the polarity guard, the relay, the
   relay's bridge, the sensor
   ([`PARTS.md`](PARTS.md)),
-- the sums: the current drawn, the relay's coil, the sensor's error
-  ([`calc/out/numbers.md`](calc/out/numbers.md)).
+- the module's pads for a two-layer board: the LCD controller's lines on the outer row, the
+  step-down converter running only with the radio, ST's errata on the crystal
+  ([`PRINCIPLE.md`](PRINCIPLE.md)),
+- the sums: the current drawn and the relay's coil ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 ## What is open
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the display, a segment glass or a dot display;
-  the backlight, the buttons, the lid switch, the filter capacitor; the sensor's sheet to read,
-- **the module's pads:** the LCD controller's lines on them, the outer row for a two-layer board,
-  its step-down converter kept in bypass, against ST DS13252 Rev 8 and DS11929,
+  the backlight, the buttons, the lid switch, the filter capacitor,
+- **the module, to read:** what the step-down converter saves at the cells' voltage and whether it
+  wants 4.7 µF more outside (ST AN5246, AN5165); the range of the clock's calibration (RM0434); ST's
+  errata in their current revision, ES0394 Rev 17,
 - **the network:** which concurrent mode of ST's stack; how long one wake to the parent takes, from
   ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how joining is
   started at the unit and how the gateway's settings are secured; the Bluetooth listener's format,
