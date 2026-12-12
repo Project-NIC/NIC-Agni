@@ -1,0 +1,86 @@
+<div align="center">
+
+★ N.I.C. ★
+
+# NIC-Agni
+
+[English](README.md) · **Čeština** · [Русский](README.ru.md)
+
+**Pokojový termostat, ve kterém se nikdo nehrabe** — malá krabička na zdi, na dvě tužkové baterie
+na roky, nastavená z telefonu s heslem a jinak ponechaná v klidu. Žádná klávesnice, žádný kód, který
+se dá najít na internetu.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
+[![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
+![Version: 0.1 — concept](https://img.shields.io/badge/version-0.1%20concept-blue.svg)
+
+</div>
+
+> ⚠️ **Koncept 0.1:** požadavky, princip a součástky jsou vybrané; žádná deska není nakreslená,
+> žádný firmware ani stránka nejsou napsané, nic není postavené.
+
+## Co to je
+
+**Co dělá.** Drží místnost na teplotě podle týdenního programu tím, že spíná vstup kotle pro
+pokojový termostat. Nastavuje se přes Bluetooth z telefonu s heslem a mezi nastaveními nic na
+zařízení program nezmění.
+
+**Pro koho.** Pro každého, kdo se stará o topení v dílně nebo v kanceláři, kde by lidé nastavení
+měnili, kdyby mohli.
+
+**Jak poznáme, že funguje.**
+- Místnost se drží programu a změřená teplota souhlasí s referenčním teploměrem zhruba na ±0,3 K,
+  nebo po jedné korekci.
+- Mačkání, otevření krabice ani vyndání baterií nikdy nenechá topení zapnuté.
+- Jedna sada tužkových baterií vydrží roky.
+
+**Co to není.** Není to centrála chytré domácnosti a nepotřebuje síť ani cloud. Ovládá jeden výstup.
+
+## Části
+
+| část | co to je |
+|---|---|
+| **zařízení** | krabička na zdi: procesor s rádiem, segmentový displej, čidlo, bistabilní relé s přepínacím kontaktem do 230 VAC, jedno tlačítko a druhé, je-li osazené |
+| **stránka** | webová stránka v Chrome nebo Edge v telefonu, nainstalovaná jako aplikace, která zařízení nastavuje přes Bluetooth LE |
+
+## Jak to funguje
+
+Procesor skoro pořád spí a každých 10 s se probudí, změří NTC vedle rezistoru 0,1 %, porovná
+teplotu s programem a v případě potřeby pošle puls do relé. Běží přímo ze dvou baterií, bez
+stabilizátoru; jeho vlastní hlídač napětí ho zastaví tam, kde baterie končí. Relé je bistabilní,
+takže mezi pulsy nic nebere; malý budič můstku obrací proud v jeho jediné cívce. Displej zůstává
+zhasnutý, dokud se nezmáčkne tlačítko. Podržení tlačítka otevře okno pro telefon na dvě minuty;
+stránka prokáže heslo pomocí HMAC z náhodného čísla, takže heslo nikdy neletí vzduchem. Dlouhé
+podržení vypne výstup pro nouzi. Krabice se nedá zneužít k triku: otevření víka baterií, slabé
+baterie ani nový start nenechají výstup zapnutý, a když byly baterie venku, zařízení drží nouzovou
+teplotu, dokud se znovu nenastaví čas. Každá taková událost se uloží i s časem.
+
+## Kde co najít
+
+Stránky jsou v angličtině.
+
+| stránka | co |
+|---|---|
+| [`STATUS.md`](STATUS.md) | co je uzavřené, co je otevřené, co ukáže až postavené zařízení |
+| [`REQUIREMENTS.md`](REQUIREMENTS.md) | co spíná a měří, napájení, telefon, bezpečnost |
+| [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | bloky, jak se zařízení chová; výpočty jako skript, jeho výsledky v [`calc/out/numbers.md`](calc/out/numbers.md) |
+| [`PARTS.md`](PARTS.md) | součástky proti požadavkům, které splňují |
+| [`WHY.md`](WHY.md) | co se zvažovalo a opustilo, a proč |
+| [`NAMES.md`](NAMES.md) | jméno a odkud pochází |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | jak přichází změna |
+| [`tools/check.py`](tools/check.py) | kontrola: odkazy platí a výpočty jsou aktuální |
+
+## Co je otevřené
+
+Co je uzavřené, co je otevřené a co ukáže až postavené zařízení, je ve [`STATUS.md`](STATUS.md).
+Žádná deska není nakreslená a nic není postavené. Co není známé, je ve stránkách označené
+**open**, a součástka, jejíž list ještě nebyl přečtený, **to read**.
+
+Software pod licencí MIT, viz [LICENSE](LICENSE); návrh hardwaru, stránky a obrázky pod
+CERN-OHL-P v2, viz [LICENSE-HW](LICENSE-HW).
+
+## Poděkování
+
+AI asistentovi Claude (Anthropic) za velkou pomoc s tímto projektem.
+
+Vive la résistance ! ✊
