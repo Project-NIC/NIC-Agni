@@ -12,41 +12,41 @@ give for the module's sleep and for the display.
 | a reading every 10 s, awake 2 ms | 0.480 |
 | the sensor, powered from a pin for one measurement, at most | 0.230 |
 | the display, a whole rewrite every 60 s | 7.842 |
-| the front light, if fitted, 19.2 mA at most, 2 presses a day | 2.223 |
+| the front light, if fitted, 20.0 mA at most, 2 presses a day | 2.315 |
 | the front light's MOSFET off, at most | 1.000 |
 | the light sensor, its pin on through the light, at most | 0.059 |
 | the phone window, 12 a year | 0.205 |
-| **the rail** | **16.69** |
+| **the rail** | **16.78** |
 
 ## From the cells
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| the rail through the converter, efficiency 85 % | 27.00 | 30.85 |
+| the rail through the converter, efficiency 85 % | 27.15 | 31.02 |
 | the converter's own quiescent current, at most | 1.000 | 1.000 |
 | the relay's coil, 6 pulses a day | 0.139 | 0.139 |
 | the bridge asleep, at most | 0.055 | 0.055 |
 | the bridge driving the pulses, at most | 0.005 | 0.005 |
-| **total** | **28.2** | **32.1** |
-| over a year, mAh | 247 | 281 |
+| **total** | **28.3** | **32.2** |
+| over a year, mAh | 248 | 282 |
 
 ## On a Zigbee network
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
 | a wake to the parent every 7.5 s, awake 10 ms, 6.00 µA on the rail | 9.71 | 11.09 |
-| **total, with the above** | **37.9** | **43.1** |
-| over a year, mAh | 332 | 378 |
+| **total, with the above** | **38.1** | **43.3** |
+| over a year, mAh | 333 | 379 |
 | a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
 ## The peak
 
 | what | value |
 |---|---|
-| the rail: the module at its ceiling, the sensor, the display and the light at their most | 149.8 mA |
+| the rail: the module at its ceiling, the sensor, the display and the light at their most | 150.6 mA |
 | the converter's output at an input of 2.0 V and more | 400 mA |
-| the converter's input from the cells at 2.1 V | 277 mA |
-| with a coil pulse at −20 °C, coil −10 %, and the bridge | 400 mA |
+| the converter's input from the cells at 2.1 V | 278 mA |
+| with a coil pulse at −20 °C, coil −10 %, and the bridge | 402 mA |
 
 ## The relay's coil
 

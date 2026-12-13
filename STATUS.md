@@ -33,8 +33,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is open
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the converter's inductor, the front light,
-  its LEDs and its MOSFET, the cells' divider and its switch, the buttons, the lid switch, the
-  filter capacitor,
+  not fitted at first, made or bought, its LEDs' resistors and its MOSFET, the cells' divider and
+  its switch, the buttons, the lid switch, the filter capacitor,
 - **the light sensor:** the threshold of a dark room, its window in the box, and how much of the
   front light's own light reaches it,
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and

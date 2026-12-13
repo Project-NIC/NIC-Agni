@@ -80,8 +80,9 @@ own LCD controller.
   and the like, suit LEDs in series.
 - **A PTC as the LED's resistor** — falling in the cold, it makes up for part of the LED's rising
   voltage, but with some 0.4 V across it and 0.35–0.45 %/K (Vishay PTS, platinum, IEC 60751;
-  KOA LT73, up to 4500 ppm/K) only a third: some 6.5 mA instead of 5.1 mA for a typical LED at
-  −20 °C, and nothing of the spread between LEDs. The PTS gives no power rating.
+  KOA LT73, up to 4500 ppm/K) only a third: some 6.5 mA instead of 5.1 mA at −20 °C for a sample
+  LED (OSRAM LW L28G) given 10 mA at 25 °C, and nothing of the spread between LEDs. The PTS gives
+  no power rating.
 - **An external LCD driver** — NXP PCF8551 and PCF8553 have no charge pump, so the glass would get
   only the supply; NXP's parts with a pump (PCA8547, PCA9620) start at 2.5 V.
 - **A graphic module, Newhaven NHD-C12832A1Z** — 2.7–3.3 V and 0.4 mA typical (Newhaven's sheet).

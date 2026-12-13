@@ -41,16 +41,11 @@ I_LCD_STB_UA = 7.0      # uA, a still picture, VCOM inverted every second, 25 C,
 #                         (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1, IDD_stb)
 I_LCD_OPR_UA = 57.5     # uA, the whole screen rewritten every second, 25 C, at most (same, IDD_opr)
 T_REWRITE_S = 60.0      # s, ASSUMPTION: one whole rewrite a minute at most
-# the front light, if fitted: ASSUMPTION one white LED through its resistor, switched by a MOSFET
-V_LED_MIN = 2.60        # V, the lowest LED forward voltage at 10 mA (OSRAM LW L28G, version 1.2,
-#                         a sample white LED; its real LED is open)
-DV_LED_HOT = -0.05      # V, its forward voltage at +40 C against 25 C, read from its graph
-R_LED = 39.0            # ohm, the LED's resistor, set so that the lowest LED at +40 C stays under
-#                         the sample's 20 mA
-R_FET = 0.048           # ohm, the MOSFET on, at most, VGS 2.5 V (AOS AO3400A, Rev 3.1)
-I_FET_OFF_UA = 1.0      # uA, the MOSFET off, at most, VDS 30 V, 25 C (same; 5 uA at 55 C; at 3.3 V
-#                         the sheet gives nothing)
-I_LIGHT_MA = (V_RAIL - V_LED_MIN - DV_LED_HOT) / (R_LED + R_FET) * 1000  # full duty, at most
+# the front light and the light sensor: not fitted at first, the sums take them fitted
+I_LIGHT_MA = 20.0       # mA, ASSUMPTION: the most the front light's LEDs may take at full duty;
+#                         the light itself, made or bought, is open
+I_FET_OFF_UA = 1.0      # uA, its MOSFET off, at most, VDS 30 V, 25 C (AOS AO3400A, Rev 3.1; 5 uA
+#                         at 55 C; at 3.3 V the sheet gives nothing)
 I_OPT_UA = 2.5          # uA, TI OPT3001, the light sensor, converting in the dark, at most
 #                         (SBOS681C, 6.5); 3.7 typical at full scale, no maximum given
 T_OPT_S = 0.113         # s, a reading at most: 110 ms and 3 ms (same, note 5)
