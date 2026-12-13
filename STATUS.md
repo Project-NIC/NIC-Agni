@@ -19,12 +19,12 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - what the unit must do ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
   the processor's day and the open window, the display always showing with its screen, its blink and
-  its menu, the sensor, the relay and its bridge, the five buttons in a cross and their rights, the
-  settings, the safeguards against tricks, the phone and its password, the network, one at a time,
-  what goes over the air and its reports; the cells: their reading, their states, the sleep when
-  they are empty, the dips, their kinds, and a pulse cut before the converter stops; one board,
-  the cells at its edge, one lid switch, the terminals covered, a label in the cells' bay; the
-  pins, VCOM from the low-power timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  its menu, the sensor, the relay, its bridge and its daily test pulse, the five buttons in a cross
+  and their rights, the settings, the safeguards against tricks, the phone and its password, the
+  network, one at a time, what goes over the air and its reports; the cells: their reading, their
+  states, the sleep when they are empty, the dips, their kinds, and a pulse cut before the converter
+  stops; one board, the cells at its edge, one lid switch, the terminals covered, a label in the
+  cells' bay; the pins, VCOM from the low-power timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the buttons, the lid switch
@@ -52,6 +52,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   speaks when the cells are bad,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),
+- **the test pulse:** whether it is heard, and whether TE's sheet says anything of a pulse the way
+  the relay stands,
 - **the module, to read:** whether its step-down converter wants 4.7 µF more outside (ST AN5246,
   AN5165); the range of the clock's calibration, the wake lines, PB3 after a reset, the clock's
   1 Hz output (RM0434); ST's errata in their current revision,

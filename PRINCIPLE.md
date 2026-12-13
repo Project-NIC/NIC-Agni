@@ -92,13 +92,16 @@ above them the values of the cells' kind.
 
 - **Empty at 2.1 V under the coil's load:** below it the coil loses its margin
   ([The relay](#the-relay)). The relay is reset while it still can, and the cells are shown empty.
+  The load is met at every pulse, a test pulse each day included, so empty cells are found within
+  a day even when the heating does not switch.
 - **A pulse is cut at 1.8 V:** through every pulse an analog watchdog of the ADC watches the cells
   in hardware (DS11929 3.14), and the processor ends the pulse when they reach 1.8 V, 0.12 V above
   the highest input the converter stops at, 1.68 V (SLVSET3D 6.5). Were the converter to stop, its
   output capacitor alone would hold the rail some 7 ms with the processor awake, against a pulse of
-  20 ms: the processor would restart and lose its RAM. A cut pulse leaves the relay's state
-  unknown, so the cells count as empty, and the relay is reset by a new pulse once a minute until
-  one is whole.
+  20 ms: the processor would restart and lose its RAM. A cut pulse counts the cells as empty. A
+  cut switching leaves the relay's state unknown; a cut test pulse leaves it as it was. The relay
+  is then reset by a new pulse once a minute until one is whole, unless a test pulse found it
+  reset already.
 
 **The states:** good, medium and bad from the values of the cells' kind (below), empty from the
 limits above.
@@ -297,6 +300,12 @@ with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C
 
 - **A bistable relay with one coil:** a pulse one way sets it, a pulse the other way resets it;
   between pulses it draws nothing and keeps its state.
+- **A test pulse each day:** when the relay has not switched for 24 hours, the processor sends one
+  pulse the way it already stands, at a fixed hour of the day. It moves nothing, holds the relay
+  where the firmware has it, and shows the cells' dip under the coil's load
+  ([The cells](#the-cells)). The six pulses a day of the sums cover it
+  ([`calc/out/numbers.md`](calc/out/numbers.md)). Whether it is heard is **open**, tried on the
+  first unit; whether TE's sheet says anything of a pulse the way the relay stands is **to read**.
 - **The bridge drives the coil both ways** and returns the coil's energy to the cells through its
   own diodes when it stops, so no suppressor is needed. The bridge sleeps by itself when both its
   inputs are low.
