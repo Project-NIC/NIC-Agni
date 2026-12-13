@@ -52,18 +52,18 @@ připojit do místní sítě Zigbee. Ovládá jeden výstup.
 ## Jak to funguje
 
 Procesor skoro pořád spí a každých 10 s se probudí, změří teplotu a vlhkost, porovná teplotu
-s programem a v případě potřeby pošle puls do relé. Běží přímo ze dvou baterií, bez stabilizátoru;
-jeho vlastní hlídač napětí ho zastaví tam, kde baterie končí. Relé je bistabilní, takže mezi pulsy
-nic nebere; malý budič můstku obrací proud v jeho jediné cívce. Displej zůstává zhasnutý, dokud se
-nezmáčkne tlačítko. Podržení hlavního tlačítka otevře okno pro telefon na dvě minuty; stránka
-prokáže heslo pomocí HMAC z náhodného čísla, takže heslo nikdy neletí vzduchem. Dlouhé podržení
-vypne výstup pro nouzi. Ostatní tlačítka, jsou-li osazená, smějí jen to, co povolí telefon; z výroby
-nic. V síti Zigbee pracuje zařízení jako spící koncové zařízení: v nastaveném intervalu se ptá svého
-rodiče na zprávy a ozve se, když teplota přejde práh nebo se změní o krok, a jinak jednou za
-nastavenou dobu, že žije; zařízení bez sítě nic z toho nepoužívá. Krabice se nedá zneužít k triku:
-otevření víka baterií, slabé baterie ani nový start nenechají výstup zapnutý, a když byly baterie
-venku, zařízení drží nouzovou teplotu, dokud se znovu nenastaví čas. Každá taková událost se uloží i
-s časem.
+s programem a v případě potřeby pošle puls do relé. Běží z 3,3 V, které ze dvou baterií dělá měnič
+snižující i zvyšující napětí; cívka relé bere puls přímo z baterií. Relé je bistabilní, takže mezi
+pulsy nic nebere; malý budič můstku obrací proud v jeho jediné cívce. Displej, paměťový LCD, ukazuje
+pořád a bere několik mikroampér; krátký stisk hlavního tlačítka rozsvítí jeho přední světlo, je-li
+osazené. Podržení hlavního tlačítka otevře okno pro telefon na dvě minuty; stránka prokáže heslo
+pomocí HMAC z náhodného čísla, takže heslo nikdy neletí vzduchem. Dlouhé podržení vypne výstup pro
+nouzi. Ostatní tlačítka, jsou-li osazená, smějí jen to, co povolí telefon; z výroby nic. V síti
+Zigbee pracuje zařízení jako spící koncové zařízení: v nastaveném intervalu se ptá svého rodiče na
+zprávy a ozve se, když teplota přejde práh nebo se změní o krok, a jinak jednou za nastavenou dobu,
+že žije; zařízení bez sítě nic z toho nepoužívá. Krabice se nedá zneužít k triku: otevření víka
+baterií, slabé baterie ani nový start nenechají výstup zapnutý, a když byly baterie venku, zařízení
+drží nouzovou teplotu, dokud se znovu nenastaví čas. Každá taková událost se uloží i s časem.
 
 ## Kde co najít
 

@@ -17,12 +17,14 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 
 | block | what it does | talks to the processor over |
 |---|---|---|
-| the cells | two AA cells, the only supply | the supply line itself, measured against the processor's reference |
+| the cells | two AA cells, the only supply | an analog input, through a divider switched on for the reading |
 | the polarity guard | a P-channel MOSFET in the plus line; cells put in the wrong way feed nothing | — |
+| the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
-| the display | **open:** a segment LCD on the processor's own LCD controller, or a dot display with its own controller | its segment and common lines, or a bus |
+| the display | a memory LCD of 240 × 300 dots, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
+| the front light | optional: a light guide over the display, its LEDs fed by a constant-current driver | a timer's PWM on the driver |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
-| the relay's bridge | an H-bridge driver for the relay's one coil | two inputs, both timer outputs |
+| the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
 | the buttons | the main button; up to six more if fitted: the arrows, Esc, the second button | a pin each, each wakes it |
 | the lid switch | pressed by the cells' cover | a pin that wakes it |
@@ -32,29 +34,35 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 
 ## The supply
 
-The cells feed the processor straight, through the polarity guard alone: no regulator. Every block
-works over the cells' whole range: the processor from 1.71 to 3.6 V; the sensor from 1.08 V; a
-segment glass's voltage would be made by the LCD controller's own step-up; the radio works over the
-whole range.
+The cells feed a buck-boost converter through the polarity guard; it makes **3.3 V** for the
+processor, the sensor and the display. The relay's coil and its bridge are fed from the cells
+straight.
 
-- **The processor does not start below some 2.1 V:** its brown-out reset is set to its level BOR1
-  in the option bytes. It starts above 2.06–2.14 V and resets below 1.96–2.04 V.
+- **Why 3.3 V:** the display wants 3.0–3.6 V and reads a high above 0.75 of its supply (Kyocera
+  TQ3C-8EAF0-E1YCA08-00, 6-1); with the processor on the same rail, the lines between them want no
+  translator. The sensor works from 1.08 to 3.6 V (SHT4x datasheet V7.3).
+- **The converter** takes 1.8 to 5.5 V, so fresh lithium cells are no matter. It starts above
+  1.73–1.77 V and stops 90–110 mV lower, at 1.62–1.68 V; it draws at most 1 µA itself (TI
+  TPS63900, SLVSET3D, 6.5).
 - **The firmware calls the cells empty at 2.1 V under the coil's load:** the voltage is measured
   while the coil is pulsed; the output is switched off while it still can and the cells are shown
-  empty. A segment glass's step-up wants a supply above 2.0 V.
+  empty. The coil wants the 2.1 V, not the converter ([The relay](#the-relay)).
 - **The relay's pulse is carried by the cells,** not by a capacitor: 20 ms at some 100 mA with a
-  drop of 0.1 V would want some 20 mF. A pulse that pulls the cells under the brown-out level must
-  not repeat at every start: the check before the first pulse after a start is **open**
+  drop of 0.1 V would want some 20 mF. A pulse that pulls the cells under the converter's lockout
+  must not repeat at every start: the check before the first pulse after a start is **open**
   (`STATUS.md`).
-- **The processor's own step-down converter runs only with the radio:** receiving at 3.3 V, the
-  processor draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33). In Stop 2 it goes to
-  bypass by itself (table 7, note 9); below 1.95 V it must be in bypass, which it enters by itself
-  under a brown-out level set for it (table 24, note 2; 3.7.4). Its coil is in the module (DS13252
-  3.2.1). What it saves at the cells' voltage, and whether it wants 4.7 µF more outside, are **to
-  read** (ST AN5246, AN5165); the sums take the bypass, the worst case.
-- **The cells' voltage** is measured against the processor's internal reference, which is
-  calibrated in production: no divider.
-- **Fresh lithium cells** may stand at the processor's 3.6 V limit: **open** (`STATUS.md`).
+- **The peak:** the module at the 130 mA its supply pins may take (DS11929 table 21), the sensor,
+  the display and the front light at their most, and a coil pulse at −20 °C draw some 0.38 A from
+  the cells at 2.1 V; the converter gives 400 mA at an input of 2.0 V and more (SLVSET3D, 6.3)
+  ([`calc/out/numbers.md`](calc/out/numbers.md)). What the cells' resistance makes of it at −20 °C
+  is **open**: the lithium cell's sheet gives 120–240 mΩ at 21 °C alone (Energizer L91GL0618).
+- **The processor's own step-down converter runs with the radio:** receiving at 3.3 V, the
+  processor draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33); it must be in bypass only
+  below 1.95 V (table 24, note 2), which the rail never is. In Stop 2 it goes to bypass by itself
+  (table 7, note 9). Its coil is in the module (DS13252 3.2.1); whether it wants 4.7 µF more
+  outside is **to read** (ST AN5246, AN5165).
+- **The cells' voltage** is above the processor's 3.3 V when they are fresh, so it is measured
+  through a divider, switched on only for the reading; the switch is **open**.
 
 ## The processor's day
 
@@ -73,17 +81,37 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
 - **ST's errata** (ES0394, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the crystal is not
   used, as it runs on LSI1, which may become unstable after a short drop of the supply; PC13, PH3
   and PA2 carry nothing that toggles, as that disturbs the crystal.
-- **Asleep the unit draws some 4 µA,** about 6 µA on average with the readings, the phone, the
-  relay and the display as assumed in [`calc/budget.py`](calc/budget.py): some 55 mAh a year. On a
-  Zigbee network, asking its parent every 7.5 s and awake an assumed 10 ms each time, some 18 µA
-  with the step-down converter in bypass: some 160 mAh a year
-  ([`calc/out/numbers.md`](calc/out/numbers.md)).
+- **Asleep the rail draws some 12 µA at most at 25 °C,** the display 7 µA of it and the processor
+  in Stop 2 4.4 µA. With the readings, the phone, the relay, a whole rewrite of the display a
+  minute and the front light, as assumed in [`calc/budget.py`](calc/budget.py), the cells give
+  some 25 µA at 2.4 V and 28 µA at 2.1 V: some 220–250 mAh a year. On a Zigbee network, asking its
+  parent every 7.5 s and awake an assumed 10 ms each time, some 35–39 µA: some 300–340 mAh a year
+  ([`calc/out/numbers.md`](calc/out/numbers.md)). The sheets give these maxima at 25 °C alone; at
+  40 °C, for the processor asleep and for the display, they are **open**.
 
 ## The display
 
-**Open:** a segment glass on the processor's LCD controller, or a dot display with its own
-controller, which the menus of the buttons want ([`PARTS.md`](PARTS.md)). Whichever it is, it is
-**off** until a button is pressed, and stays on for some seconds.
+**A reflective memory LCD,** Kyocera TN0227ANVNANN-GN00: 2.27", 240 × 300 dots, black and
+white, no light of its own ([`PARTS.md`](PARTS.md)). It **always shows:** each dot keeps its state
+in the panel's own memory, and only the lines that change are written. It is read by daylight or a
+room's light; in the dark, by the front light where it is fitted.
+
+- **Its lines,** all at 3.3 V: SCLK, SI and SCS, the SPI from the processor; RST, which turns the
+  picture black while the memory is kept; VCOM, a square wave of 50 % with a period of 1 s, which
+  the panel needs whether the picture changes or not (TQ3C-8EAF0-E1YCA08-00, 6-2, 8, 9-3). VCOM is
+  low while RST is high.
+- **At power-on** the panel's memory holds black and white at random (6-2): RST holds it black
+  until the firmware has written the whole screen.
+- **VCOM comes from a peripheral that runs in Stop 2,** the clock's 1 Hz output or the low-power
+  timer, so that the processor is not woken for it; which pin of the module is **open**.
+- **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
+  25 °C (6-1); the sums take a whole rewrite a minute at most.
+- **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. A
+  short press lights it for some seconds. Its LEDs are fed by a constant-current driver from the
+  3.3 V: a white LED wants some 3 V (Newhaven's white backlight, 2.8–3.2 V at 60 mA), which would
+  leave a resistor only tenths of a volt, so the current would follow each LED and the cold. A
+  timer's PWM on the driver sets the brightness, which is set from the phone. The light, its driver
+  and their figures are **open**; the sums take 10 mA for 5 s twice a day.
 
 | what it shows | how |
 |---|---|
@@ -96,11 +124,7 @@ controller, which the menus of the buttons want ([`PARTS.md`](PARTS.md)). Whiche
 | the output switched off by hand | `OFF` in the large digits |
 | a fault | `E` and a number, such as `E1` for the sensor |
 
-A segment glass needs some 48 segments. The module's outer row, which a two-layer board reaches,
-brings out COM0–COM3 on PA8, PA9, PA10 and PB9, VLCD on PC3 or PB2 with some 1 µF to ground, and 24
-segment lines besides PA2, which is not used (ES0394 2.2.16): 4 × 24 = 96 segments (DS13252
-table 1; DS11929 tables 16, 18, 3.18). Three of the 24, PB10, PB11 and PC5, want 3.3 pF at the pin
-(DS13252 6.2.4). A backlight, where fitted, follows the display (**open**).
+The menus of the buttons are drawn on it in dots.
 
 ## The sensor
 
@@ -126,7 +150,10 @@ away what is left.
   own diodes when it stops, so no suppressor is needed. The bridge sleeps by itself when both its
   inputs are low.
 - **At the cells' end** the coil still gets some 2.0 V against the 1.65 V that sets it, a margin of
-  some 20 % ([`calc/out/numbers.md`](calc/out/numbers.md)).
+  some 20 %; at +40 °C the copper's resistance, and with it the set voltage, rise by some 7 %, and
+  the margin falls to some 14 % ([`calc/out/numbers.md`](calc/out/numbers.md)). The temperature at
+  which the coil's figures are given is taken as 23 °C (**open**), the relay's own range is
+  **open**. At −20 °C the coil draws some 120 mA at its rated voltage.
 - **With fresh cells** the bridge is switched by the timer at tens of kHz, so that the coil's
   average stays at its rated 2.2 V (a duty of some 64 % at 3.6 V); the coil's inductance smooths
   the current. Whether a short pulse at the full voltage is allowed instead is asked of the relay's
@@ -136,7 +163,7 @@ away what is left.
 
 | the main button | what happens |
 |---|---|
-| a short press | the display comes on for some seconds |
+| a short press | the front light, where fitted, comes on for some seconds |
 | a hold of 5–10 s, then let go | the phone's window opens for 2 minutes; the Bluetooth sign shows at 5 s |
 | a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; the program does not cancel it |
 
@@ -149,7 +176,7 @@ and the second button. **What they may do is set from the phone or the gateway:*
 | within limits | change the set temperature within a range set beforehand, such as ±2 °C |
 | free | everything in the menu; the main button is then also OK and the menu |
 
-The menus follow the display (**open**). Every change of the buttons' rights is kept in the events.
+The menus' layout is **open**. Every change of the buttons' rights is kept in the events.
 
 **The second button**, if fitted, does what is set from the phone, such as **+2 °C for 2 hours**
 after a hold of 2 s, with its safeguards:

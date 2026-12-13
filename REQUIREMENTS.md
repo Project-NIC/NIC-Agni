@@ -35,12 +35,12 @@ guess.
 
 | quantity | range | accuracy |
 |---|---|---|
-| the room's temperature | indoors; the range **open** | some ±0.3 K without calibration; one offset set from the phone |
+| the room's temperature | −20 to +40 °C | some ±0.3 K without calibration; one offset set from the phone |
 | the room's humidity | as the sensor gives it | reported to the phone and the network; it switches nothing |
 | how often | a reading every 10 s | a room changes over minutes |
 | the cells' voltage | 1.8–3.6 V | enough to call them empty in time |
 
-The operating temperature range of the unit is **open**.
+The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room in summer.
 
 ## The power
 
@@ -49,14 +49,17 @@ The operating temperature range of the unit is **open**.
 - **Years** on one set, on a network too; the cells' own shelf life is the limit, not the unit.
 - The unit works down to some **1.05 V a cell** (2.1 V the pair), which also keeps NiMH from deep
   discharge.
+- **Below −18 °C only lithium cells:** alkaline ones are made for −18 °C and up, lithium ones for
+  −40 °C and up; NiMH in the cold is **open**.
 
 ## What a person sees and presses
 
-- **A display**, off until a button is pressed: the room's temperature, the set temperature and a
-  few symbols, and the menus where the buttons are allowed. Readable in daylight without light of
-  its own; a backlight may be fitted. Its kind is **open**.
-- **One main button:** a short press shows the display; a hold opens the phone's window; a long hold
-  switches the output off. Where the buttons are allowed, it is also OK and the menu.
+- **A display that always shows** the room's temperature, the set temperature and a few symbols,
+  and the menus where the buttons are allowed. Readable in daylight without light of its own; a
+  front light may be fitted, its brightness set from the phone.
+- **One main button:** a short press lights the front light, where fitted, for some seconds; a hold
+  opens the phone's window; a long hold switches the output off. Where the buttons are allowed, it
+  is also OK and the menu.
 - **Up to six more buttons, if fitted:** the arrows up, down, left and right, Esc, and the second
   button, whose function is set from the phone, such as a raise of the temperature for a while.
 - **What the buttons may do** is set from the phone or the gateway: nothing, as it comes; the set

@@ -1,38 +1,60 @@
 # NIC-Agni — the sums
 
 Written by `calc/budget.py`; do not edit by hand. The sources and the assumptions
-are named in the script.
+are named in the script. The maxima are those at 25 °C, the only ones the sheets
+give for the module's sleep and for the display.
 
-## The current drawn
+## The 3.3 V rail
 
 | what | average, µA |
 |---|---|
-| asleep: Stop 2 with the clock, the crystal's drive, BOR1, the bridge | 3.955 |
-| a reading every 10 s, awake 2 ms | 0.380 |
+| asleep: Stop 2 with the clock, the crystal's drive | 4.650 |
+| a reading every 10 s, awake 2 ms | 0.480 |
 | the sensor, powered from a pin for one measurement, at most | 0.230 |
-| the phone window, 12 a year | 0.361 |
-| the relay, 6 pulses a day | 0.139 |
-| the display with the backlight, 2 presses a day | 1.158 |
-| **total** | **6.22** |
+| the display, a whole rewrite every 60 s | 7.842 |
+| the front light, if fitted, 2 presses a day | 1.157 |
+| the phone window, 12 a year | 0.205 |
+| **the rail** | **14.56** |
 
-Over a year: **55 mAh** from the two cells in series.
+## From the cells
+
+| what | at 2.4 V, µA | at 2.1 V, µA |
+|---|---|---|
+| the rail through the converter, efficiency 85 % | 23.56 | 26.93 |
+| the converter's own quiescent current, at most | 1.000 | 1.000 |
+| the relay's coil, 6 pulses a day | 0.139 | 0.139 |
+| the bridge asleep, at most | 0.055 | 0.055 |
+| the bridge driving the pulses, at most | 0.005 | 0.005 |
+| **total** | **24.8** | **28.1** |
+| over a year, mAh | 217 | 246 |
 
 ## On a Zigbee network
 
-| what | average, µA |
-|---|---|
-| a wake to the parent every 7.5 s, awake 10 ms | 12.267 |
-| **total, with the above** | **18.49** |
-| a unit that only reports: a wake every 60 min instead | 0.026 |
+| what | at 2.4 V, µA | at 2.1 V, µA |
+|---|---|---|
+| a wake to the parent every 7.5 s, awake 10 ms, 6.00 µA on the rail | 9.71 | 11.09 |
+| **total, with the above** | **34.5** | **39.2** |
+| over a year, mAh | 302 | 344 |
+| a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
-Over a year with a wake every 7.5 s: **162 mAh**.
+## The peak
+
+| what | value |
+|---|---|
+| the rail: the module at its ceiling, the sensor, the display and the light at their most | 140.6 mA |
+| the converter's output at an input of 2.0 V and more | 400 mA |
+| the converter's input from the cells at 2.1 V | 260 mA |
+| with a coil pulse at −20 °C, coil −10 %, and the bridge | 383 mA |
 
 ## The relay's coil
 
 | what | value |
 |---|---|
-| the coil's current at its rated 2.2 V | 100 mA |
+| the coil's current at its rated 2.2 V, 23 °C | 100 mA |
+| the same at −20 °C | 120 mA |
 | the coil's voltage at the cells' end, 2.1 V, coil −10 %, bridge 1.05 Ω | 1.99 V |
 | its margin over the set voltage, 1.65 V | 21 % |
+| at 40 °C: the coil's voltage, the set voltage | 2.00 V, 1.76 V |
+| its margin then | 14 % |
 | the coil's voltage with fresh cells, 3.6 V | 3.44 V |
 | the PWM's duty for a 2.2 V average then | 64 % |

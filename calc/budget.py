@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NIC-Agni: the sums the pages cite — the current drawn and the relay's coil.
+"""NIC-Agni: the sums the pages cite — the current drawn, the peak and the relay's coil.
 
 Run from the repository's root: python3 calc/budget.py
 It writes calc/out/numbers.md. Every figure below names its source; an ASSUMPTION is a number
@@ -8,55 +8,74 @@ chosen here, to be replaced by a measurement on a built unit.
 
 import os
 
-# --- the supply: two AA cells straight on the processor ---------------------------------------
-V_BAT_MAX = 3.6     # V, the processor's highest operating supply (ST DS11929 Rev 18, table 24)
-V_BAT_END = 2.1     # V, where the firmware calls the cells empty: above BOR1's falling threshold,
-#                     1.96-2.04 V (DS11929 table 35), and above 2.0 V for the LCD's step-up
-#                     (DS11929 3.7.2, 3.18)
+# --- the supply: a buck-boost converter makes 3.3 V from two AA cells --------------------------
+V_RAIL = 3.3            # V, the converter's output: the module, the sensor and the display
+ETA = 0.85              # ASSUMPTION: the converter's efficiency, below its typical > 90 % at a
+#                         10 uA load (TI TPS63900, SLVSET3D, 1 Features; Figure 8-7, VO 3.3 V);
+#                         TI gives no minimum
+I_Q_UA = 1.0            # uA, the converter's quiescent current into VIN, at most (SLVSET3D, 6.5)
+V_BAT_MID = 2.4         # V, the cells half spent, 1.2 V a cell
+V_BAT_END = 2.1         # V, where the firmware calls the cells empty, so that the relay's coil
+#                         keeps its margin (below); the converter itself runs down to its
+#                         undervoltage lockout, 1.62-1.68 V falling (SLVSET3D, 6.5)
+V_BAT_MAX = 3.6         # V, ASSUMPTION: two fresh lithium cells, 1.8 V each, open circuit; the
+#                         Energizer L91 sheet gives it only as a chart (L91GL0618)
 
-# --- asleep ------------------------------------------------------------------------------------
-I_STOP2_RTC_UA = 2.55   # uA, Stop 2, RTC on the 32 kHz crystal at low drive, 3.6 V, 25 C
-#                         (DS11929 table 43)
+# --- asleep, on the rail -----------------------------------------------------------------------
+I_STOP2_RTC_UA = 4.40   # uA, Stop 2, RTC on the 32 kHz crystal at low drive, 25 C, at most, the
+#                         3.6 V column (ST DS11929 Rev 18, table 43); no maximum at 40 C is given
 I_LSE_DRIVE_UA = 0.25   # uA, the module's crystal wants the medium-high drive (ST DS13252 Rev 8,
 #                         3.3): 500 nA against 250 nA at low drive (DS11929 table 57)
-I_BOR1_UA = 1.1         # uA typ., a BOR level above BOR0 (DS11929 table 35; 1.6 max)
-I_DRV_SLEEP_UA = 0.055  # uA, DRV8210 asleep, the top of its typical range at VM 5 V (TI SLVSFY8B)
 
 # --- each wake: the temperature read -----------------------------------------------------------
 T_WAKE_S = 10.0         # s, a reading every 10 s
 T_AWAKE_S = 0.002       # s, ASSUMPTION: awake 2 ms a reading
-I_RUN_MA = 1.9          # mA, Run, range 2, 16 MHz, from flash, 3.3 V, 25 C (DS11929 table 37)
+I_RUN_MA = 2.40         # mA, Run, range 2, 16 MHz, from flash, at most (DS11929 table 37)
 I_SHT_UP_UA = 50.0      # uA, Sensirion SHT45 powering up (SHT4x datasheet V7.3, table 4)
 T_SHT_UP_S = 0.001      # s, its power-up time at most (same, table 5)
 I_SHT_MEAS_UA = 500.0   # uA, measuring, at most (table 4)
 T_SHT_MEAS_S = 0.0045   # s, a measurement of medium repeatability, at most (table 5)
 
+# --- the display: Kyocera TN0227ANVNANN-GN00, always showing -----------------------------------
+I_LCD_STB_UA = 7.0      # uA, a still picture, VCOM inverted every second, 25 C, at most
+#                         (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1, IDD_stb)
+I_LCD_OPR_UA = 57.5     # uA, the whole screen rewritten every second, 25 C, at most (same, IDD_opr)
+T_REWRITE_S = 60.0      # s, ASSUMPTION: one whole rewrite a minute at most
+I_LIGHT_MA = 10.0       # mA, ASSUMPTION: the front light, if fitted, at full brightness; its LEDs
+#                         and its constant-current driver are open
+T_LIGHT_S = 5.0         # s, the light on after a short press
+N_PRESS_DAY = 2         # ASSUMPTION: short presses a day
+
 # --- the phone window --------------------------------------------------------------------------
 T_BLE_S = 120.0         # s, the window opened by the button
-I_BLE_MA = 7.9          # mA, receiving, SMPS not used, 3.3 V (DS11929 table 30): the worst case
+I_BLE_MA = 4.5          # mA, receiving, the module's SMPS on, 3.3 V (DS11929 table 30): typical,
+#                         ST gives no maximum for the radio
 N_BLE_YEAR = 12         # ASSUMPTION: windows a year
 
-# --- the relay ---------------------------------------------------------------------------------
+# --- the relay, fed from the cells -------------------------------------------------------------
 R_COIL = 22.0           # ohm +-10 %, TE PE014F02, coil code F02 (TE/Schrack PE bistable, Rev. 0717)
 V_COIL_RATED = 2.2      # V, rated (same sheet)
 V_COIL_SET = 1.65       # V, set and reset voltage (same sheet)
 T_PULSE_S = 0.020       # s, the shortest energization (same sheet)
+T_COIL_REF_C = 23.0     # C, ASSUMPTION: the temperature the coil's figures are given at
+ALPHA_CU = 0.00393      # 1/K, copper's temperature coefficient (IEC 60028)
 R_DRV = 1.05            # ohm, DRV8210 high side + low side, the larger of its packages (SLVSFY8B)
+I_DRV_SLEEP_UA = 0.055  # uA, DRV8210 in SOT563 (DRL) asleep, at most, VM 5 V, 27 C (SLVSFY8B, 7.5)
+I_DRV_ON_MA = 3.6       # mA, DRV8210 driving, at most (same)
 N_PULSES_DAY = 6        # ASSUMPTION: switchings a day
-
-# --- the display -------------------------------------------------------------------------------
-N_PRESS_DAY = 2         # ASSUMPTION: presses a day
-T_SHOW_S = 5.0          # s, the display shown after a press
-I_LCD_UA = 3.0          # uA, the LCD's step-up at VDD 2.2 V, no glass (DS11929 table 88)
-I_LIGHT_MA = 10.0       # mA, ASSUMPTION: the backlight, if fitted; its LED and driver are open
 
 # --- the network: a Zigbee end device, only when the unit is joined to one ---------------------
 T_POLL_S = 7.5          # s, ASSUMPTION: a wake to the parent every 7.5 s, under the 7.68 s a parent
 #                         holds a message (Silicon Labs, Zigbee, End Devices and Polling)
 T_POLL_AWAKE_S = 0.010  # s, ASSUMPTION: awake 10 ms a wake; ST's own figure is to read
-I_POLL_MA = 9.2         # mA, 802.15.4 receiving, SMPS in bypass, 3.3 V (DS11929 table 33): the
-#                         worst case
+I_POLL_MA = 4.5         # mA, 802.15.4 receiving, the SMPS on, 3.3 V (DS11929 table 33): typical
 T_ALIVE_S = 3600.0      # s, ASSUMPTION: a unit that only reports, once an hour
+
+# --- the peak: all at their most at once ----------------------------------------------------------
+I_MODULE_MAX_MA = 130.0  # mA, the most the module's supply pins may take (DS11929 table 21)
+I_CONV_OUT_MA = 400.0    # mA, the converter's output at VI >= 2.0 V, VO 3.6 V (SLVSET3D, 6.3)
+T_COLD_C = -20.0         # C, the coldest the unit works at (REQUIREMENTS)
+T_HOT_C = 40.0           # C, the warmest
 
 YEAR_S = 365.0 * 24 * 3600
 
@@ -65,79 +84,140 @@ def mah_year(avg_ua):
     return avg_ua * YEAR_S / 3600.0 / 1000.0
 
 
+def from_cells(rail_ua, v_bat):
+    """The cells' current for a load on the rail, through the converter."""
+    return rail_ua * V_RAIL / (ETA * v_bat)
+
+
 def main():
-    rows = []
+    rail = []
 
     # asleep
-    sleep_ua = I_STOP2_RTC_UA + I_LSE_DRIVE_UA + I_BOR1_UA + I_DRV_SLEEP_UA
-    rows.append(("asleep: Stop 2 with the clock, the crystal's drive, BOR1, the bridge", sleep_ua))
+    rail.append(("asleep: Stop 2 with the clock, the crystal's drive",
+                 I_STOP2_RTC_UA + I_LSE_DRIVE_UA))
 
     # the readings
-    read_ua = I_RUN_MA * 1000 * T_AWAKE_S / T_WAKE_S
-    rows.append(("a reading every 10 s, awake 2 ms", read_ua))
+    rail.append(("a reading every 10 s, awake 2 ms", I_RUN_MA * 1000 * T_AWAKE_S / T_WAKE_S))
     sht_ua = (I_SHT_UP_UA * T_SHT_UP_S + I_SHT_MEAS_UA * T_SHT_MEAS_S) / T_WAKE_S
-    rows.append(("the sensor, powered from a pin for one measurement, at most", sht_ua))
+    rail.append(("the sensor, powered from a pin for one measurement, at most", sht_ua))
 
-    # the phone window, the relay, the display: as averages over a year
+    # the display and the phone window
+    lcd_ua = I_LCD_STB_UA + (I_LCD_OPR_UA - I_LCD_STB_UA) * 1.0 / T_REWRITE_S
+    rail.append((f"the display, a whole rewrite every {T_REWRITE_S:g} s", lcd_ua))
+    light_ua = I_LIGHT_MA * 1000 * T_LIGHT_S * N_PRESS_DAY / 86400
+    rail.append((f"the front light, if fitted, {N_PRESS_DAY} presses a day", light_ua))
     ble_ua = I_BLE_MA * 1000 * T_BLE_S * N_BLE_YEAR / YEAR_S
-    rows.append((f"the phone window, {N_BLE_YEAR} a year", ble_ua))
-    i_coil_ma = V_COIL_RATED / R_COIL * 1000
-    relay_ua = i_coil_ma * 1000 * T_PULSE_S * N_PULSES_DAY / 86400
-    rows.append((f"the relay, {N_PULSES_DAY} pulses a day", relay_ua))
-    lcd_ua = (I_LCD_UA + I_LIGHT_MA * 1000) * T_SHOW_S * N_PRESS_DAY / 86400
-    rows.append((f"the display with the backlight, {N_PRESS_DAY} presses a day", lcd_ua))
+    rail.append((f"the phone window, {N_BLE_YEAR} a year", ble_ua))
 
-    total_ua = sum(r[1] for r in rows)
+    rail_ua = sum(r[1] for r in rail)
+
+    # straight from the cells
+    i_coil_ma = V_COIL_RATED / R_COIL * 1000
+    direct = [
+        ("the converter's own quiescent current, at most", I_Q_UA),
+        (f"the relay's coil, {N_PULSES_DAY} pulses a day",
+         i_coil_ma * 1000 * T_PULSE_S * N_PULSES_DAY / 86400),
+        ("the bridge asleep, at most", I_DRV_SLEEP_UA),
+        ("the bridge driving the pulses, at most",
+         I_DRV_ON_MA * 1000 * T_PULSE_S * N_PULSES_DAY / 86400),
+    ]
+    direct_ua = sum(d[1] for d in direct)
+
+    volts = (V_BAT_MID, V_BAT_END)
+    total = [from_cells(rail_ua, v) + direct_ua for v in volts]
 
     # on a Zigbee network
-    poll_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_POLL_S
-    alive_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
-    net_ua = total_ua + poll_ua
+    poll_rail_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_POLL_S
+    poll = [from_cells(poll_rail_ua, v) for v in volts]
+    net = [t + p for t, p in zip(total, poll)]
+    alive_rail_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
+
+    # the peak: the module at its ceiling, the sensor and the display at their most, the coil cold
+    peak_rail_ma = I_MODULE_MAX_MA + I_SHT_MEAS_UA / 1000 + I_LCD_OPR_UA / 1000 + I_LIGHT_MA
+    peak_conv_ma = from_cells(peak_rail_ma, V_BAT_END)
+    k_cold = 1 + ALPHA_CU * (T_COLD_C - T_COIL_REF_C)
+    r_coil_cold_low = R_COIL * 0.9 * k_cold
+    i_coil_cold_ma = V_BAT_END / (r_coil_cold_low + R_DRV) * 1000
+    peak_ma = peak_conv_ma + i_coil_cold_ma + I_DRV_ON_MA
 
     # the coil at the cells' end, the coil's resistance at its lowest
     r_low = R_COIL * 0.9
     v_coil_end = V_BAT_END * r_low / (r_low + R_DRV)
     margin_end = v_coil_end / V_COIL_SET - 1
+    # the same when warm: the copper's resistance and so the set voltage rise together
+    k_hot = 1 + ALPHA_CU * (T_HOT_C - T_COIL_REF_C)
+    r_low_hot = r_low * k_hot
+    v_coil_end_hot = V_BAT_END * r_low_hot / (r_low_hot + R_DRV)
+    v_set_hot = V_COIL_SET * k_hot
+    margin_hot = v_coil_end_hot / v_set_hot - 1
     # the PWM's duty that keeps the coil's average at its rated voltage with fresh cells
     v_coil_full = V_BAT_MAX * R_COIL / (R_COIL + R_DRV)
     duty_full = V_COIL_RATED / v_coil_full
+    i_coil_cold_rated_ma = V_COIL_RATED / (R_COIL * k_cold) * 1000
 
     out = []
     out.append("# NIC-Agni — the sums")
     out.append("")
     out.append("Written by `calc/budget.py`; do not edit by hand. The sources and the assumptions")
-    out.append("are named in the script.")
+    out.append("are named in the script. The maxima are those at 25 °C, the only ones the sheets")
+    out.append("give for the module's sleep and for the display.")
     out.append("")
-    out.append("## The current drawn")
+    out.append(f"## The {V_RAIL} V rail")
     out.append("")
     out.append("| what | average, µA |")
     out.append("|---|---|")
-    for name, ua in rows:
+    for name, ua in rail:
         out.append(f"| {name} | {ua:.3f} |")
-    out.append(f"| **total** | **{total_ua:.2f}** |")
+    out.append(f"| **the rail** | **{rail_ua:.2f}** |")
     out.append("")
-    out.append(f"Over a year: **{mah_year(total_ua):.0f} mAh** from the two cells in series.")
+    out.append("## From the cells")
+    out.append("")
+    out.append(f"| what | at {V_BAT_MID} V, µA | at {V_BAT_END} V, µA |")
+    out.append("|---|---|---|")
+    out.append(f"| the rail through the converter, efficiency {ETA * 100:.0f} % | "
+               f"{from_cells(rail_ua, V_BAT_MID):.2f} | {from_cells(rail_ua, V_BAT_END):.2f} |")
+    for name, ua in direct:
+        out.append(f"| {name} | {ua:.3f} | {ua:.3f} |")
+    out.append(f"| **total** | **{total[0]:.1f}** | **{total[1]:.1f}** |")
+    out.append(f"| over a year, mAh | {mah_year(total[0]):.0f} | {mah_year(total[1]):.0f} |")
     out.append("")
     out.append("## On a Zigbee network")
     out.append("")
-    out.append("| what | average, µA |")
-    out.append("|---|---|")
-    out.append(f"| a wake to the parent every {T_POLL_S:g} s, awake {T_POLL_AWAKE_S * 1000:.0f} ms "
-               f"| {poll_ua:.3f} |")
-    out.append(f"| **total, with the above** | **{net_ua:.2f}** |")
+    out.append(f"| what | at {V_BAT_MID} V, µA | at {V_BAT_END} V, µA |")
+    out.append("|---|---|---|")
+    out.append(f"| a wake to the parent every {T_POLL_S:g} s, awake "
+               f"{T_POLL_AWAKE_S * 1000:.0f} ms, {poll_rail_ua:.2f} µA on the rail | "
+               f"{poll[0]:.2f} | {poll[1]:.2f} |")
+    out.append(f"| **total, with the above** | **{net[0]:.1f}** | **{net[1]:.1f}** |")
+    out.append(f"| over a year, mAh | {mah_year(net[0]):.0f} | {mah_year(net[1]):.0f} |")
     out.append(f"| a unit that only reports: a wake every {T_ALIVE_S / 60:.0f} min instead | "
-               f"{alive_ua:.3f} |")
+               f"{from_cells(alive_rail_ua, V_BAT_MID):.3f} | "
+               f"{from_cells(alive_rail_ua, V_BAT_END):.3f} |")
     out.append("")
-    out.append(f"Over a year with a wake every {T_POLL_S:g} s: **{mah_year(net_ua):.0f} mAh**.")
+    out.append("## The peak")
+    out.append("")
+    out.append("| what | value |")
+    out.append("|---|---|")
+    out.append(f"| the rail: the module at its ceiling, the sensor, the display and the light "
+               f"at their most | {peak_rail_ma:.1f} mA |")
+    out.append(f"| the converter's output at an input of 2.0 V and more | {I_CONV_OUT_MA:.0f} mA |")
+    out.append(f"| the converter's input from the cells at {V_BAT_END} V | {peak_conv_ma:.0f} mA |")
+    out.append(f"| with a coil pulse at −{abs(T_COLD_C):.0f} °C, coil −10 %, and the bridge | "
+               f"{peak_ma:.0f} mA |")
     out.append("")
     out.append("## The relay's coil")
     out.append("")
     out.append("| what | value |")
     out.append("|---|---|")
-    out.append(f"| the coil's current at its rated {V_COIL_RATED} V | {i_coil_ma:.0f} mA |")
+    out.append(f"| the coil's current at its rated {V_COIL_RATED} V, {T_COIL_REF_C:.0f} °C | "
+               f"{i_coil_ma:.0f} mA |")
+    out.append(f"| the same at −{abs(T_COLD_C):.0f} °C | {i_coil_cold_rated_ma:.0f} mA |")
     out.append(f"| the coil's voltage at the cells' end, {V_BAT_END} V, coil −10 %, "
                f"bridge {R_DRV} Ω | {v_coil_end:.2f} V |")
     out.append(f"| its margin over the set voltage, {V_COIL_SET} V | {margin_end * 100:.0f} % |")
+    out.append(f"| at {T_HOT_C:.0f} °C: the coil's voltage, the set voltage | "
+               f"{v_coil_end_hot:.2f} V, {v_set_hot:.2f} V |")
+    out.append(f"| its margin then | {margin_hot * 100:.0f} % |")
     out.append(f"| the coil's voltage with fresh cells, {V_BAT_MAX} V | {v_coil_full:.2f} V |")
     out.append(f"| the PWM's duty for a {V_COIL_RATED} V average then | "
                f"{duty_full * 100:.0f} % |")

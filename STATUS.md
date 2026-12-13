@@ -17,23 +17,34 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is closed
 
 - what the unit must do ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
-- how it works: the supply straight from the cells, the processor's day, the sensor, the relay and
-  its bridge, the buttons and their rights, the safeguards against tricks, the phone and its
+- how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the
+  cells; the processor's day, the display always showing, the sensor, the relay and its bridge, the
+  buttons and their rights, the safeguards against tricks, the phone and its
   password, the network and its reports ([`PRINCIPLE.md`](PRINCIPLE.md)),
-- its parts: the processor in ST's module, its radio stack, the polarity guard, the relay, the
-  relay's bridge, the sensor
-  ([`PARTS.md`](PARTS.md)),
-- the module's pads for a two-layer board: the LCD controller's lines on the outer row, the
-  step-down converter running only with the radio, ST's errata on the crystal
+- its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
+  relay, the relay's bridge, the sensor, the display ([`PARTS.md`](PARTS.md)),
+- the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
+  ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
+- the module: its step-down converter running with the radio, ST's errata on the crystal
   ([`PRINCIPLE.md`](PRINCIPLE.md)),
-- the sums: the current drawn and the relay's coil ([`calc/out/numbers.md`](calc/out/numbers.md)).
+- the sums: the current drawn, the peak and the relay's coil
+  ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 ## What is open
 
-- **the parts still open** in [`PARTS.md`](PARTS.md): the display, a segment glass or a dot display;
-  the backlight, the buttons, the lid switch, the filter capacitor,
-- **the module, to read:** what the step-down converter saves at the cells' voltage and whether it
-  wants 4.7 µF more outside (ST AN5246, AN5165); the range of the clock's calibration (RM0434); ST's
+- **the parts still open** in [`PARTS.md`](PARTS.md): the converter's inductor, the front light and
+  its constant-current driver, the cells' divider and its switch, the buttons, the lid switch, the
+  filter capacitor,
+- **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
+  the display's currents at −20 and +40 °C,
+- **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some
+  0.38 A; NiMH below 0 °C,
+- **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
+  (23 °C taken),
+- **VCOM:** which of the module's pads gives the display its 1 Hz in Stop 2, the clock's output or
+  the low-power timer,
+- **the module, to read:** whether its step-down converter wants 4.7 µF more outside (ST AN5246,
+  AN5165); the range of the clock's calibration (RM0434); ST's
   errata in their current revision, ES0394 Rev 17,
 - **the network:** which concurrent mode of ST's stack; how long one wake to the parent takes, from
   ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how joining is
@@ -42,9 +53,6 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **direct binding** to a radiator valve or a relay: it depends on the valve,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,
-- **fresh lithium cells:** a Li-FeS2 cell stands at some 1.7–1.8 V with no load, so a fresh pair
-  may sit at the processor's 3.6 V limit (its absolute maximum is 4.0 V, DS11929 table 20); the
-  cell maker's sheet gives no figure,
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
   offers shorter pulses at higher voltages on request; until the maker answers, the coil is held
   at its rated voltage by PWM,
@@ -52,7 +60,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   cells' end, some −2.1 V, only its typical curve,
 - **the insulation for 230 VAC** against IEC 60730-1,
 - **the first pulse after a start:** how the firmware keeps a pulse that pulls the cells under the
-  brown-out level from repeating at every start,
+  converter's lockout from repeating at every start,
 - **the pins,** for drawing the board,
 - **the settings,** as one table in a region of the flash set apart for it: the clock's rules, the
   program, the temperatures, the second button, the buttons' rights, the network and its reports,
@@ -63,8 +71,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   [`MUF`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md),
 - **the page's frames,** designed, shown byte by byte and agreed before any code,
 - **the firmware and the page,**
-- **the board and the box,** to be drawn,
-- the operating temperature range.
+- **the board and the box,** to be drawn, the box with room for the front light's guide.
 
 ## Awaiting measurement
 
@@ -74,7 +81,7 @@ What only a built unit can tell:
 - the cells' sag at their end while the relay is pulsed,
 - the filter capacitor's leakage at the cells' voltage, after hours under voltage,
 - the sensor's place in the box and the offset it needs,
-- what the display and its backlight draw,
+- what the display and the front light draw,
 - what one wake to the parent draws on a network.
 
 ## What anyone can check

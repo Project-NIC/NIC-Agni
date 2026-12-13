@@ -35,9 +35,13 @@ Every figure names its maker's document.
 
 ## The processor
 
+The processors below were weighed while the display was to be a segment glass on the processor's
+own LCD controller.
+
 - **The bare STM32WB55RG** — ST's module STM32WB5MMG carries the same processor with its antenna,
   its matching, both crystals and the radio's certificates (DS13252).
-- **Nordic nRF54L15, TI CC2340, Silicon Labs BG22** — no LCD controller.
+- **Nordic nRF54L15, TI CC2340, Silicon Labs BG22** — no LCD controller. Now that the display has
+  its own, the module stays: the nRF54L15 would save some 13 mAh a year on a network.
 - **WCH CH592** — an LCD of 20 × 4, but its LCD pins share the debug and reset pins, its Bluetooth
   library is closed, and no step-up for the glass was found.
 - **Renesas RA4W1** — its LCD drives 4 × 9 = 36 segments, and wants 2.5 V or more on the glass at a
@@ -49,6 +53,27 @@ Every figure names its maker's document.
 
 ## The display
 
+- **A segment glass on the processor's LCD controller** — no glass with the content was found in
+  stock, and a glass made to order is a custom part.
+- **E-paper** — the panels found work from 0 to 50 °C, such as Good Display's GDEY0154D67 (its
+  sheet, Revision 1.0, 7-2). Its GDEM0154D67WT works from −25 to 50 °C, but its refresh is given
+  only at +25 °C, and it draws 3.2 mA typical at −15 °C (its sheet, Revision 1.0). Left by the
+  owner.
+- **A graphic STN module with its charge pump** — Newhaven's NHD-C12865AR, NHD-C12864WC,
+  NHD-C12864WO, NHD-C128128BZ, NHD-C160100DiZ and NHD-C12864KGZ draw 0.1–2 mA (Newhaven's
+  sheets): always showing, some 14 Ah a year at 1 mA. The NHD-C12864KGZ, lit, would want the
+  display dark between presses and the rail at 3.0 V, its supply's top being 3.3 V; Sitronix's
+  controller ST7567A works at 2.0–3.6 V (V1.3, 13), its modules found at 2.7 V or more.
+- **Sharp's memory LCDs** — LS013B7DH03 is 1.28" and has −20 °C at the edge of its range
+  (Application Information, p. 5); LS022B7DH03 works from −15 °C (LD-2022Z02A); LS018B7DH02 wants
+  5 V (LD-29604).
+- **JDI's memory LCDs** — LPM013M126C draws 105 µW at most (Ver.03), the Kyocera some 23 µW;
+  LPM027M128C is no longer made.
+- **Azumo's light for the Kyocera** — found only in its development kit 13262-01_A1, with a board,
+  some 315 USD.
+- **The front light fed through a resistor** — a white LED wants some 3 V (Newhaven's white
+  backlight, 2.8–3.2 V at 60 mA, NHD-C12864KGZ-FSW-GBW), which leaves a resistor on the 3.3 V
+  tenths of a volt: the current would follow each LED and the cold.
 - **An external LCD driver** — NXP PCF8551 and PCF8553 have no charge pump, so the glass would get
   only the supply; NXP's parts with a pump (PCA8547, PCA9620) start at 2.5 V.
 - **A graphic module, Newhaven NHD-C12832A1Z** — 2.7–3.3 V and 0.4 mA typical (Newhaven's sheet).
@@ -57,12 +82,18 @@ Every figure names its maker's document.
 
 ## The supply
 
-- **A regulator** — every block works over the cells' range, and the brown-out reset stops the
-  processor where the cells end. A buck to 1.8 V would have stopped the LCD's step-up, which wants
-  more than 2.0 V; a buck-boost (TI TPS63900) was needed only while the cells were to run to 1.8 V;
-  a linear regulator (TI TPS7A02) only adds its drop; TI TPS7A20 draws 6.5 µA on its own.
-- **One 3.6 V lithium cell, Saft LS14250** — 3.67 V with no load, above the processor's 3.6 V, and
-  35 mA continuous at most against the relay's pulse (Saft's sheet); not a cell found in every shop.
+- **The cells straight on every block** — the display wants 3.0–3.6 V and a high above 0.75 of its
+  supply (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1); the cells give 2.1–3.6 V.
+- **The module at 1.8 V, the display on a 3.3 V of its own** — a second converter and a translator
+  for the display's lines; below 1.95 V the module's step-down converter must be in bypass
+  (DS11929 table 24, note 2), and its radio then draws 9.2 mA against 4.5 mA (table 33). On a
+  network some 34 µA from the cells against some 31 µA with everything on 3.3 V, by the same sum.
+- **A linear regulator** — it cannot make 3.3 V from cells below it (TI TPS7A02); TI TPS7A20 draws
+  6.5 µA on its own.
+- **The brown-out reset at BOR1** — the converter's lockout stops the rail where the cells end;
+  BOR1 would add 1.1 µA (DS11929 table 35).
+- **One 3.6 V lithium cell, Saft LS14250** — 35 mA continuous at most against the relay's pulse
+  (Saft's sheet); not a cell found in every shop.
 - **A diode against wrong polarity** — it loses its drop at the cells' end; the MOSFET loses
   almost nothing.
 - **An inductor between the cells and the filter capacitor** — the capacitor with the cells' own
