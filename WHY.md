@@ -145,6 +145,13 @@ own LCD controller.
   and the flash only the starts and the cells' events.
 - **A kind learned by itself** — one switching shows a cell's resistance, not its chemistry's
   voltages at rest; the dip alone is learned.
+- **A latch that holds the converter off while the cells are empty** — two MOSFETs and resistors
+  of megaohms would hold it only against a leakage far below the 1 µA AOS guarantee, and one built
+  against that guarantee takes a dozen parts; the processor's sleep and the events' log do the same.
+  Nor would taking the cells out reset it: the capacitors on the cells' line would hold it for
+  minutes.
+- **The processor's Shutdown while the cells are empty** — it would stop the display's VCOM while
+  the display stays powered.
 
 ## The relay
 

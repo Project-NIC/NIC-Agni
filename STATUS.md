@@ -21,8 +21,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   the processor's day and the open window, the display always showing with its screen, its blink and
   its menu, the sensor, the relay and its bridge, the five buttons in a cross and their rights, the
   settings, the safeguards against tricks, the phone and its password, the network, one at a time,
-  what goes over the air and its reports; the cells: their reading, their states, the dips, their
-  kinds, and a pulse cut before the converter stops ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  what goes over the air and its reports; the cells: their reading, their states, the sleep when
+  they are empty, the dips, their kinds, and a pulse cut before the converter stops
+  ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors ([`PARTS.md`](PARTS.md)),

@@ -108,10 +108,17 @@ limits above.
 | good | the voltage at rest and the dips within the kind's values | nothing | everything |
 | medium | the voltage at rest below the kind's *medium* | a cell, half | everything |
 | bad | the voltage at rest below the kind's *bad*, or a dip deeper than its *deepest dip* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
-| empty | 2.1 V under the coil's load, or a pulse cut | a cell, crossed | the relay reset, the output off; it reads and reports on |
+| empty | 2.1 V under the coil's load, or a pulse cut | a cell, crossed | the relay reset, the output off; then it sleeps until the cover is opened (below) |
 
 - **Good and medium follow the readings,** up and down; **bad and empty hold** until the cells'
   cover is opened, which the lid switch tells, and through a restart (below).
+- **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
+  event, sends one last report, clears the screen and sleeps in Stop 2, woken by the lid switch
+  alone: no readings, no radio, no pulses. The rail then draws what it draws asleep, some 13 µA at
+  most ([The processor's day](#the-processors-day)), the display's VCOM still inverted each second.
+  The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
+  and the converter start again, the start finds the state in the events' log (below) and sleeps
+  again.
 - **Over the air** go the state and the voltage at rest, in each *alive* report and at once when
   the state changes; which attributes of Zigbee's Power Configuration and of BTHome carry them is
   **to read**.
@@ -136,7 +143,9 @@ limits above.
   at the start and the temperature. A restart at low cells shows as one on the phone.
 - **The cells' events,** bad, empty and a cut pulse, go into the events' log with the last dip. A
   start takes the state back from it, unless the lid has been opened since, so bad and empty hold
-  through a restart. The log's place in the flash is **open** with its record. Starts and such
+  through a restart. Empty is written only once a whole pulse has reset the relay, so a start that
+  takes it back sends no pulse and goes back to sleep; after a cut pulse alone the start resets the
+  relay. The log's place in the flash is **open** with its record. Starts and such
   events come a few times in the cells' life, so the flash does not wear.
 
 **The cells' kind,** chosen in the menu: alkaline as it comes, lithium or NiMH. Each kind is a table
@@ -388,7 +397,7 @@ Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, th
     the cells are still in;
   - **empty cells:** at 2.1 V under the coil's load, or after a cut pulse, the relay is reset
     ([The cells](#the-cells)).
-- **Every start resets the relay first.**
+- **Every start resets the relay first,** except one with the cells empty ([The cells](#the-cells)).
 - **Without the clock, the emergency temperature:** after the cells have been out, the unit holds
   one fixed temperature, set beforehand from the phone and kept in the flash, until the clock is set
   again, from the phone or, where the buttons are free, at the unit. Taking the cells out gives
