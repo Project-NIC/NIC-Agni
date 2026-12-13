@@ -35,6 +35,8 @@ I_SHT_UP_UA = 50.0      # uA, Sensirion SHT45 powering up (SHT4x datasheet V7.3,
 T_SHT_UP_S = 0.001      # s, its power-up time at most (same, table 5)
 I_SHT_MEAS_UA = 500.0   # uA, measuring, at most (table 4)
 T_SHT_MEAS_S = 0.0045   # s, a measurement of medium repeatability, at most (table 5)
+C_SHT_NF = 100.0        # nF, the sensor's decoupling capacitor, charged from its pin at each
+                        # reading (PARTS.md, decoupling)
 
 # --- the display: Kyocera TN0227ANVNANN-GN00, always showing -----------------------------------
 I_LCD_STB_UA = 7.0      # uA, a still picture, VCOM inverted every second, 25 C, at most
@@ -70,7 +72,11 @@ ALPHA_CU = 0.00393      # 1/K, copper's temperature coefficient (IEC 60028)
 R_DRV = 1.05            # ohm, DRV8210 high side + low side, the larger of its packages (SLVSFY8B)
 I_DRV_SLEEP_UA = 0.055  # uA, DRV8210 in SOT563 (DRL) asleep, at most, VM 5 V, 27 C (SLVSFY8B, 7.5)
 I_DRV_ON_MA = 3.6       # mA, DRV8210 driving, at most (same)
+I_GUARD_GATE_UA = 0.1   # uA, the polarity guard's gate, at most, VGS 12 V: its gate sees the
+                        # cells' whole voltage (HONGJIACHENG HL2305, Rev 2.0)
 N_PULSES_DAY = 6        # ASSUMPTION: switchings a day
+N_PULSES_MOST = 200     # ASSUMPTION: the most switchings a day, 100 on and 100 off, a unit
+                        # beside a heater
 
 # --- the cells' reading: a divider switched on by two MOSFETs, read by the ADC ------------------
 R_DIV = 20.0e3          # ohm, the divider, 10 k and 10 k
@@ -136,6 +142,8 @@ def main():
     rail.append(("a reading every 10 s, awake 2 ms", I_RUN_MA * 1000 * T_AWAKE_S / T_WAKE_S))
     sht_ua = (I_SHT_UP_UA * T_SHT_UP_S + I_SHT_MEAS_UA * T_SHT_MEAS_S) / T_WAKE_S
     rail.append(("the sensor, powered from a pin for one measurement, at most", sht_ua))
+    rail.append(("the sensor's decoupling capacitor, charged at each reading",
+                 C_SHT_NF * 1e-3 * V_RAIL / T_WAKE_S))
 
     # the display and the phone window
     lcd_ua = I_LCD_STB_UA + (I_LCD_OPR_UA - I_LCD_STB_UA) * 1.0 / T_REWRITE_S
@@ -168,6 +176,7 @@ def main():
         (f"the relay's coil, {N_PULSES_DAY} pulses a day",
          i_coil_ma * 1000 * T_PULSE_S * N_PULSES_DAY / 86400),
         ("the bridge asleep, at most", I_DRV_SLEEP_UA),
+        ("the polarity guard's gate, at most", I_GUARD_GATE_UA),
         ("the bridge driving the pulses, at most",
          I_DRV_ON_MA * 1000 * T_PULSE_S * N_PULSES_DAY / 86400),
     ]
@@ -188,6 +197,14 @@ def main():
     poll = [from_cells(poll_rail_ua, v) for v in volts]
     net = [t + p for t, p in zip(total, poll)]
     alive_rail_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
+
+    # switching most: each pulse more takes the coil, the bridge and the cells' watch
+    n_more = N_PULSES_MOST - N_PULSES_DAY
+    more_rail_ua = watch_rail_uc * n_more / 86400
+    more_direct_ua = ((i_coil_ma + I_DRV_ON_MA) * 1000 * T_PULSE_S + watch_cells_uc) \
+        * n_more / 86400
+    most = [t + from_cells(more_rail_ua, v) + more_direct_ua for t, v in zip(total, volts)]
+    most_net = [m + p for m, p in zip(most, poll)]
 
     # the peaks, kept apart: the radio sending, the front light on, the coil pulsed cold with the
     # processor awake; the cells see the largest
@@ -264,6 +281,17 @@ def main():
     out.append(f"| a unit that only reports: a wake every {T_ALIVE_S / 60:.0f} min instead | "
                f"{from_cells(alive_rail_ua, V_BAT_MID):.3f} | "
                f"{from_cells(alive_rail_ua, V_BAT_END):.3f} |")
+    out.append("")
+    out.append("## Switching most")
+    out.append("")
+    out.append(f"| what | at {V_BAT_MID} V, µA | at {V_BAT_END} V, µA |")
+    out.append("|---|---|---|")
+    out.append(f"| {N_PULSES_MOST} pulses a day instead of {N_PULSES_DAY}, a unit beside a "
+               f"heater: the total | {most[0]:.1f} | {most[1]:.1f} |")
+    out.append(f"| over a year, mAh | {mah_year(most[0]):.0f} | {mah_year(most[1]):.0f} |")
+    out.append(f"| the same on a Zigbee network | {most_net[0]:.1f} | {most_net[1]:.1f} |")
+    out.append(f"| over a year, mAh | {mah_year(most_net[0]):.0f} | "
+               f"{mah_year(most_net[1]):.0f} |")
     out.append("")
     out.append("## Switched on in the menu")
     out.append("")

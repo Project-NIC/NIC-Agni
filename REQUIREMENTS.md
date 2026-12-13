@@ -48,8 +48,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - **Two AA cells:** alkaline, lithium (Li-FeS2) or rechargeable NiMH; cells that can be bought
   anywhere.
 - **Years** on one set, on a network too; the cells' own shelf life is the limit, not the unit.
-- The unit works down to some **1.05 V a cell** (2.1 V the pair), which also keeps NiMH from deep
-  discharge.
+- The cells are called empty at some **1.05 V a cell** (2.1 V the pair) under the relay's load;
+  the unit then sleeps, drawing little, until they are changed. NiMH cells left in are still drawn
+  down to where the converter stops, 0.81–0.84 V a cell.
 - **The cells' state,** good, medium, bad or empty, shown in the bar and sent over the air; their
   kind set in the menu; bad and empty hold until the cells are changed, a restart too.
 - **Below −18 °C only lithium cells:** alkaline ones are made for −18 °C and up, lithium ones for

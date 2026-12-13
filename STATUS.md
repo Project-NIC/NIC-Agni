@@ -22,7 +22,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   its menu, the sensor, the relay and its bridge, the five buttons in a cross and their rights, the
   settings, the safeguards against tricks, the phone and its password, the network, one at a time,
   what goes over the air and its reports; the cells: their reading, their states, the sleep when
-  they are empty, the dips, their kinds, and a pulse cut before the converter stops
+  they are empty, the dips, their kinds, and a pulse cut before the converter stops; one board,
+  the cells at its edge, one lid switch, the terminals covered, a label in the cells' bay
   ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
@@ -31,7 +32,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - the module: its step-down converter running with the radio, ST's errata on the crystal
   ([`PRINCIPLE.md`](PRINCIPLE.md)),
-- the sums: the current drawn, the peak and the relay's coil
+- the sums: the current drawn, switching most, the peak and the relay's coil
   ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 ## What is open

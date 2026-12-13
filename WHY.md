@@ -127,6 +127,19 @@ own LCD controller.
   by 1.1 V under 100 mA. A polymer guarantees a large leakage: Panasonic's OS-CON 6SEP150M, 150 µF,
   6.3 V, at most 472 µA. A hybrid polymer is made from 16 or 25 V up and guarantees 0.01·C·U after
   2 minutes at its rated voltage (Panasonic ZA, TDK B40910).
+- **A guard against two lithium-ion 14500 cells, 8.4 V** — no clamp fits under the converter's
+  5.9 V (SLVSET3D 6.1) and leaks nothing at 3.6 V. By JLCPCB's catalogue, the makers' sheets not
+  read: 5 V TVS diodes (SMAJ5.0A, SMBJ5.0A, SMF5.0A) leak 400–800 µA at 5 V; Brightking's
+  P6SMB6.8CA leaks 1 µA at 5.8 V but breaks down only from 6.45 V; a 5.6 V Zener (BZT52C5V6)
+  leaks 1 µA at 2 V already. JLCPCB's basic and preferred libraries hold no fuse, resettable or
+  not. A label in the cells' bay says what goes in.
+- **Analog Devices LTC3129, a buck-boost converter up to 15 V** — it starts at 2.25 V typical and
+  2.42 V at most, and runs down to 1.92 V only once started, with a diode from its output to its
+  supply (Linear Technology 3129fc, Electrical Characteristics), so half-spent cells of 2.1–2.4 V
+  put in might not start it, where TPS63900 starts from 1.77 V. It takes 1.3 µA typical and
+  2.0 µA at most asleep, against 1 µA at most, and some 9–12 $ at JLCPCB. The rest of the board
+  would not take 8.4 V either: the filter capacitor is rated 6.3 V, and the cells' divider would
+  put 4.2 V on the ADC's input.
 
 ## The cells
 

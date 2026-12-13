@@ -28,7 +28,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
 | the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right; a sixth, the second button, if fitted | a pin each, each wakes it |
-| the lid switch | pressed by the cells' cover | a pin that wakes it |
+| the lid switch | open while the front, the cells' cover, is on; closed as it comes off | a pin that wakes it |
 | the radio | Bluetooth LE and Zigbee, in the processor, one firmware | — |
 | the page | the phone's side: a web page using Web Bluetooth, installed as an app | the radio |
 | the gateway | optional: a Zigbee gateway on a local computer, or a Bluetooth listener | the radio |
@@ -191,8 +191,9 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
   [`calc/budget.py`](calc/budget.py), the cells give some 30 µA at 2.4 V and 34 µA at 2.1 V: some
   270–300 mAh a year. On a Zigbee network, asking its parent every 7.5 s and awake an assumed
   10 ms each time, some 40–45 µA: some 350–400 mAh a year
-  ([`calc/out/numbers.md`](calc/out/numbers.md)). The sheets give these maxima at 25 °C alone; at
-  40 °C, for the processor asleep and for the display, they are **open**.
+  ([`calc/out/numbers.md`](calc/out/numbers.md)). Switching 200 times a day, beside a heater, adds
+  some 5 µA: some 310–340 mAh a year, some 390–440 on a network. The sheets give these maxima at
+  25 °C alone; at 40 °C, for the processor asleep and for the display, they are **open**.
 
 ## The display
 
@@ -389,12 +390,27 @@ buttons are free, from the menu. What the menu looks like is **open**.
 Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, the holds of 5 and
 10 s; the cells empty at 2.1 V under the coil's load, and a pulse cut at 1.8 V.
 
+## The board
+
+- **One board carries everything,** the cells' holder at its edge. It hangs on the boiler's wires,
+  and the whole insert comes out of the box on them; for a single unit one board costs least.
+- **One lid switch watches the front.** The cells cannot be reached without taking the front off,
+  so no switch under each cell is needed. The switch is open while the front is on and closes as
+  it comes off: closed, it would draw 60–130 µA through the processor's pull-up of 25–55 kΩ
+  (DS11929 table 72).
+- **The 230 V terminals are covered** and the boiler's wires relieved of strain, as the board hangs
+  on them while the cells are changed; what the insulation must be is **open**
+  ([`REQUIREMENTS.md`](REQUIREMENTS.md#the-insulation)).
+- **A label in the cells' bay:** only AA cells of 1.5 V, or NiMH. Two lithium-ion 14500 cells fit
+  the same holder and give 8.4 V when full, over the converter's 5.9 V at most (SLVSET3D 6.1); the
+  unit has no guard against them ([`WHY.md`](WHY.md#the-supply)).
+
 ## Against the tricks
 
 - **Without power the output is off.** The relay keeps its state, so the unit switches it off
   itself before power is lost:
-  - **the lid switch:** the cells' cover presses it; as the cover moves, the relay is reset while
-    the cells are still in;
+  - **the lid switch:** the cells' cover holds it open; as the cover moves, the relay is reset
+    while the cells are still in;
   - **empty cells:** at 2.1 V under the coil's load, or after a cut pulse, the relay is reset
     ([The cells](#the-cells)).
 - **Every start resets the relay first,** except one with the cells empty ([The cells](#the-cells)).
