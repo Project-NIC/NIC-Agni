@@ -26,6 +26,9 @@ I_STOP2_RTC_UA = 4.40   # uA, Stop 2, RTC on the 32 kHz crystal at low drive, 25
 #                         3.6 V column (ST DS11929 Rev 18, table 43); no maximum at 40 C is given
 I_LSE_DRIVE_UA = 0.25   # uA, the module's crystal wants the medium-high drive (ST DS13252 Rev 8,
 #                         3.3): 500 nA against 250 nA at low drive (DS11929 table 57)
+I_LPTIM_UA = 0.1        # uA, the low-power timer 1 giving the display's VCOM in Stop 2, worked
+#                         out: 2.1-3.4 uA/MHz at 32.8 kHz, typical, given for Run alone (DS11929
+#                         Rev 18, table 50); no figure for Stop 2 is given
 
 # --- each wake: the temperature read -----------------------------------------------------------
 T_WAKE_S = 10.0         # s, a reading every 10 s
@@ -137,6 +140,7 @@ def main():
     # asleep
     rail.append(("asleep: Stop 2 with the clock, the crystal's drive",
                  I_STOP2_RTC_UA + I_LSE_DRIVE_UA))
+    rail.append(("asleep: the low-power timer for the display's VCOM", I_LPTIM_UA))
 
     # the readings
     rail.append(("a reading every 10 s, awake 2 ms", I_RUN_MA * 1000 * T_AWAKE_S / T_WAKE_S))

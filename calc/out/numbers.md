@@ -9,6 +9,7 @@ give for the module's sleep and for the display.
 | what | average, µA |
 |---|---|
 | asleep: Stop 2 with the clock, the crystal's drive | 4.650 |
+| asleep: the low-power timer for the display's VCOM | 0.100 |
 | a reading every 10 s, awake 2 ms | 0.480 |
 | the sensor, powered from a pin for one measurement, at most | 0.230 |
 | the sensor's decoupling capacitor, charged at each reading | 0.033 |
@@ -18,13 +19,13 @@ give for the module's sleep and for the display.
 | the light sensor, its pin on through the light, at most | 0.059 |
 | the phone window, 12 a year | 0.205 |
 | the cells read every 10 s and watched through each pulse: the ADC, the N-channel MOSFET's gate | 0.009 |
-| **the rail** | **16.82** |
+| **the rail** | **16.92** |
 
 ## From the cells
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| the rail through the converter, efficiency 85 % | 27.21 | 31.10 |
+| the rail through the converter, efficiency 85 % | 27.38 | 31.29 |
 | the converter's own quiescent current, at most | 1.000 | 1.000 |
 | the relay's coil, 6 pulses a day | 0.139 | 0.139 |
 | the bridge asleep, at most | 0.055 | 0.055 |
@@ -32,26 +33,26 @@ give for the module's sleep and for the display.
 | the bridge driving the pulses, at most | 0.005 | 0.005 |
 | the same: the divider and the P-channel MOSFET's gate, at 3.6 V | 0.007 | 0.007 |
 | the cells' divider off: its two MOSFETs, at most | 2.000 | 2.000 |
-| **total** | **30.5** | **34.4** |
-| over a year, mAh | 267 | 301 |
+| **total** | **30.7** | **34.6** |
+| over a year, mAh | 269 | 303 |
 
 ## On a Zigbee network
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
 | a wake to the parent every 7.5 s, awake 10 ms, 6.00 µA on the rail | 9.71 | 11.09 |
-| **total, with the above** | **40.2** | **45.5** |
-| over a year, mAh | 352 | 399 |
+| **total, with the above** | **40.4** | **45.7** |
+| over a year, mAh | 354 | 400 |
 | a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
 ## Switching most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| 200 pulses a day instead of 6, a unit beside a heater: the total | 35.2 | 39.1 |
-| over a year, mAh | 308 | 342 |
-| the same on a Zigbee network | 44.9 | 50.2 |
-| over a year, mAh | 393 | 440 |
+| 200 pulses a day instead of 6, a unit beside a heater: the total | 35.4 | 39.3 |
+| over a year, mAh | 310 | 344 |
+| the same on a Zigbee network | 45.1 | 50.4 |
+| over a year, mAh | 395 | 441 |
 
 ## Switched on in the menu
 

@@ -185,12 +185,12 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
 - **ST's errata** (ES0394, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the crystal is not
   used, as it runs on LSI1, which may become unstable after a short drop of the supply; PC13, PH3
   and PA2 carry nothing that toggles, as that disturbs the crystal.
-- **Asleep the rail draws some 13 µA at most at 25 °C,** the display 7 µA of it, the processor
-  in Stop 2 4.4 µA and the front light's MOSFET 1 µA. With the readings, the phone, the relay, a
-  whole rewrite of the display a minute and the front light, as assumed in
-  [`calc/budget.py`](calc/budget.py), the cells give some 30 µA at 2.4 V and 34 µA at 2.1 V: some
-  270–300 mAh a year. On a Zigbee network, asking its parent every 7.5 s and awake an assumed
-  10 ms each time, some 40–45 µA: some 350–400 mAh a year
+- **Asleep the rail draws some 13 µA at most at 25 °C,** the display 7 µA of it, the processor in
+  Stop 2 4.4 µA, its timer for the display's VCOM some 0.1 µA and the front light's MOSFET 1 µA.
+  With the readings, the phone, the relay, a whole rewrite of the display a minute and the front
+  light, as assumed in [`calc/budget.py`](calc/budget.py), the cells give some 31 µA at 2.4 V and
+  35 µA at 2.1 V: some 270–300 mAh a year. On a Zigbee network, asking its parent every 7.5 s and
+  awake an assumed 10 ms each time, some 40–46 µA: some 350–400 mAh a year
   ([`calc/out/numbers.md`](calc/out/numbers.md)). Switching 200 times a day, beside a heater, adds
   some 5 µA: some 310–340 mAh a year, some 390–440 on a network. The sheets give these maxima at
   25 °C alone; at 40 °C, for the processor asleep and for the display, they are **open**.
@@ -208,8 +208,11 @@ room's light; in the dark, by the front light where it is fitted.
   low while RST is high.
 - **At power-on** the panel's memory holds black and white at random (6-2): RST holds it black
   until the firmware has written the whole screen.
-- **VCOM comes from a peripheral that runs in Stop 2,** the clock's 1 Hz output or the low-power
-  timer, so that the processor is not woken for it; which pin of the module is **open**.
+- **VCOM comes from the low-power timer 1,** which runs in Stop 2 while the other timers stop
+  (DS11929 3.20.3, table 7), so that the processor is not woken for it: its 16-bit counter on the
+  32 kHz crystal gives 1 s and 50 % exactly. It leaves on PB2 ([The pins](#the-pins)), which
+  carries the clock's own output too (table 18), so the choice stays in the firmware; that output's
+  duty at 1 Hz is **to read** (RM0434). The timer draws some 0.1 µA, worked out from table 50.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. The
@@ -352,7 +355,7 @@ after a hold of 2 s, with its safeguards:
 - every press kept in the events with its time.
 
 Any pin wakes the processor from Stop 2, but a pin number has one wake line, shared by the ports, so
-no two buttons share a number: one port's pins 0–5 in a row serve (RM0434, the EXTI, **to read**).
+no two buttons share a number, nor the lid switch ([The pins](#the-pins)).
 
 ## The settings
 
@@ -404,6 +407,48 @@ Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, th
 - **A label in the cells' bay:** only AA cells of 1.5 V, or NiMH. Two lithium-ion 14500 cells fit
   the same holder and give 8.4 V when full, over the converter's 5.9 V at most (SLVSET3D 6.1); the
   unit has no guard against them ([`WHY.md`](WHY.md#the-supply)).
+
+## The pins
+
+The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2), their functions
+(DS11929 Rev 18, table 18) and the analog input (table 16):
+
+| pad | pin | line | function |
+|---|---|---|---|
+| 2 | PA1 | the relay's bridge, IN2 | TIM2_CH2, AF1 |
+| 3 | PA0 | the relay's bridge, IN1 | TIM2_CH1, AF1 |
+| 7 | PC3 | the cells' divider, on | output |
+| 8 | PC2 | the cells' divider, its middle | ADC1_IN3 |
+| 10 | NRST | programming | — |
+| 18, 19, 20 | PB7, PB5, PB4 | buttons | inputs, wake lines 7, 5, 4 |
+| 22, 23, 24 | PC10, PC11, PC12 | buttons | inputs, wake lines 10, 11, 12 |
+| 25, 26 | PA13, PA14 | programming, SWDIO and SWCLK | AF0 |
+| 27 | PA15 | the lid switch | input, wake line 15 |
+| 35 | PB13 | the sensors' I²C, SCL | I2C3_SCL, AF4 |
+| 36 | PC6 | the sensors' supply and their I²C pull-ups | output |
+| 37 | PB14 | the sensors' I²C, SDA | I2C3_SDA, AF4 |
+| 48 | PB2 | the display's VCOM | LPTIM1_OUT, AF1; RTC_OUT, AF0 |
+| 50 | PA8 | the front light's MOSFET | TIM1_CH1, AF1 |
+| 52, 53, 54 | PA7, PA6, PA5 | the display's SI, SCS, SCLK | SPI1_MOSI AF5, output, SPI1_SCK AF5 |
+| 55 | PA4 | the display's RST | output |
+
+- **Only the outer ring of pads,** 1 to 60, so that a board of two layers reaches them all
+  (DS13252 6.2.6).
+- **Left free:** PB10, PB11 and PC5, which would each want a capacitor of 3.3 pF beside its pad
+  (6.2.4); PC13, PH3 and PA2, which disturb the crystal when they toggle (ES0394); PB0 and PB1,
+  which only revision X brings out (figure 2), so that the board takes either revision. Seventeen
+  pins of the outer ring stay free besides, PB3 among them, kept from the buttons as after a reset
+  it is the debug port's JTDO, its state then **to read** (RM0434).
+- **Each side of the module serves one part of the board,** as figure 2 shows it from below: the
+  bridge and the cells' divider on the right, beside the analog supply; the buttons, the lid
+  switch and programming at the bottom; the sensors on the left; the display and the front light
+  at the top. The display's SPI takes three neighbouring pads of one port, the sensors' I²C three
+  neighbouring pads.
+- **Seven wake lines:** a pin number has one wake line, shared by the ports, sixteen lines of one
+  port each (ST's GPIO driver, `stm32wbxx_hal_gpio.c`; RM0434 **to read**), so the six buttons and
+  the lid switch take seven numbers.
+- **After a reset,** until the firmware sets the pins, the bridge's inputs are held low by their
+  own pull-downs of 100 kΩ (SLVSFY8B, 7.5), so the bridge sleeps.
 
 ## Against the tricks
 

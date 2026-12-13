@@ -23,8 +23,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   settings, the safeguards against tricks, the phone and its password, the network, one at a time,
   what goes over the air and its reports; the cells: their reading, their states, the sleep when
   they are empty, the dips, their kinds, and a pulse cut before the converter stops; one board,
-  the cells at its edge, one lid switch, the terminals covered, a label in the cells' bay
-  ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  the cells at its edge, one lid switch, the terminals covered, a label in the cells' bay; the
+  pins, VCOM from the low-power timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the buttons, the lid switch
@@ -52,10 +52,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   speaks when the cells are bad,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),
-- **VCOM:** which of the module's pads gives the display its 1 Hz in Stop 2, the clock's output or
-  the low-power timer,
 - **the module, to read:** whether its step-down converter wants 4.7 µF more outside (ST AN5246,
-  AN5165); the range of the clock's calibration (RM0434); ST's errata in their current revision,
+  AN5165); the range of the clock's calibration, the wake lines, PB3 after a reset, the clock's
+  1 Hz output (RM0434); ST's errata in their current revision,
   ES0394 Rev 17,
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
