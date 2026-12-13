@@ -22,7 +22,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
-| the front light | optional: a light guide over the display, its LEDs fed by a constant-current driver | a timer's PWM on the driver |
+| the front light | optional: a light guide over the display, each of its LEDs through a resistor, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the sensor's temperature |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
@@ -52,7 +52,7 @@ straight.
   must not repeat at every start: the check before the first pulse after a start is **open**
   (`STATUS.md`).
 - **The peak:** the module at the 130 mA its supply pins may take (DS11929 table 21), the sensor,
-  the display and the front light at their most, and a coil pulse at −20 °C draw some 0.38 A from
+  the display and the front light at their most, and a coil pulse at −20 °C draw some 0.40 A from
   the cells at 2.1 V; the converter gives 400 mA at an input of 2.0 V and more (SLVSET3D, 6.3)
   ([`calc/out/numbers.md`](calc/out/numbers.md)). What the cells' resistance makes of it at −20 °C
   is **open**: the lithium cell's sheet gives 120–240 mΩ at 21 °C alone (Energizer L91GL0618).
@@ -81,11 +81,12 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
 - **ST's errata** (ES0394, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the crystal is not
   used, as it runs on LSI1, which may become unstable after a short drop of the supply; PC13, PH3
   and PA2 carry nothing that toggles, as that disturbs the crystal.
-- **Asleep the rail draws some 12 µA at most at 25 °C,** the display 7 µA of it and the processor
-  in Stop 2 4.4 µA. With the readings, the phone, the relay, a whole rewrite of the display a
-  minute and the front light, as assumed in [`calc/budget.py`](calc/budget.py), the cells give
-  some 25 µA at 2.4 V and 28 µA at 2.1 V: some 220–250 mAh a year. On a Zigbee network, asking its
-  parent every 7.5 s and awake an assumed 10 ms each time, some 35–39 µA: some 300–340 mAh a year
+- **Asleep the rail draws some 13 µA at most at 25 °C,** the display 7 µA of it, the processor
+  in Stop 2 4.4 µA and the front light's MOSFET 1 µA. With the readings, the phone, the relay, a
+  whole rewrite of the display a minute and the front light, as assumed in
+  [`calc/budget.py`](calc/budget.py), the cells give some 28 µA at 2.4 V and 32 µA at 2.1 V: some
+  250–280 mAh a year. On a Zigbee network, asking its parent every 7.5 s and awake an assumed
+  10 ms each time, some 38–43 µA: some 330–380 mAh a year
   ([`calc/out/numbers.md`](calc/out/numbers.md)). The sheets give these maxima at 25 °C alone; at
   40 °C, for the processor asleep and for the display, they are **open**.
 
@@ -107,11 +108,18 @@ room's light; in the dark, by the front light where it is fitted.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. A
-  short press lights it for some seconds. Its LEDs are fed by a constant-current driver from the
-  3.3 V: a white LED wants some 3 V (Newhaven's white backlight, 2.8–3.2 V at 60 mA), which would
-  leave a resistor only tenths of a volt, so the current would follow each LED and the cold. A
-  timer's PWM on the driver sets the brightness, which is set from the phone. The light, its driver
-  and their figures are **open**; the sums take 10 mA for 5 s twice a day.
+  short press lights it for some seconds. Each LED is fed from the 3.3 V through its own resistor
+  and switched on the low side by a MOSFET, driven by a timer's PWM.
+- **The current follows each LED and the cold:** a white LED's voltage spreads from part to part
+  and rises in the cold (OSRAM LW L28G, a sample: 2.60–3.20 V at 10 mA, some +0.2 V at −20 °C
+  from its graph). The resistor is set for the worst case: 39 Ω holds the lowest LED at +40 °C to
+  some 19 mA, under the sample's 20 mA, and gives a typical one some 10 mA at 25 °C and 5 mA at
+  −20 °C. The PWM's duty is set from the sensor's temperature, so that the brightness stays about
+  level, and from the phone.
+- **Open:** the light's own LEDs, a type whose highest voltage still leaves current at −20 °C,
+  the duty against the temperature, and the MOSFET's leakage at 3.3 V (AOS AO3400A gives 1 µA at
+  most at 30 V and 25 °C, 5 µA at 55 °C). The sums take one LED at 19.2 mA for 5 s twice a day and
+  the MOSFET's 1 µA all the time.
 
 | what it shows | how |
 |---|---|

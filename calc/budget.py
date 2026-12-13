@@ -41,8 +41,16 @@ I_LCD_STB_UA = 7.0      # uA, a still picture, VCOM inverted every second, 25 C,
 #                         (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1, IDD_stb)
 I_LCD_OPR_UA = 57.5     # uA, the whole screen rewritten every second, 25 C, at most (same, IDD_opr)
 T_REWRITE_S = 60.0      # s, ASSUMPTION: one whole rewrite a minute at most
-I_LIGHT_MA = 10.0       # mA, ASSUMPTION: the front light, if fitted, at full brightness; its LEDs
-#                         and its constant-current driver are open
+# the front light, if fitted: ASSUMPTION one white LED through its resistor, switched by a MOSFET
+V_LED_MIN = 2.60        # V, the lowest LED forward voltage at 10 mA (OSRAM LW L28G, version 1.2,
+#                         a sample white LED; its real LED is open)
+DV_LED_HOT = -0.05      # V, its forward voltage at +40 C against 25 C, read from its graph
+R_LED = 39.0            # ohm, the LED's resistor, set so that the lowest LED at +40 C stays under
+#                         the sample's 20 mA
+R_FET = 0.048           # ohm, the MOSFET on, at most, VGS 2.5 V (AOS AO3400A, Rev 3.1)
+I_FET_OFF_UA = 1.0      # uA, the MOSFET off, at most, VDS 30 V, 25 C (same; 5 uA at 55 C; at 3.3 V
+#                         the sheet gives nothing)
+I_LIGHT_MA = (V_RAIL - V_LED_MIN - DV_LED_HOT) / (R_LED + R_FET) * 1000  # full duty, at most
 T_LIGHT_S = 5.0         # s, the light on after a short press
 N_PRESS_DAY = 2         # ASSUMPTION: short presses a day
 
@@ -105,7 +113,9 @@ def main():
     lcd_ua = I_LCD_STB_UA + (I_LCD_OPR_UA - I_LCD_STB_UA) * 1.0 / T_REWRITE_S
     rail.append((f"the display, a whole rewrite every {T_REWRITE_S:g} s", lcd_ua))
     light_ua = I_LIGHT_MA * 1000 * T_LIGHT_S * N_PRESS_DAY / 86400
-    rail.append((f"the front light, if fitted, {N_PRESS_DAY} presses a day", light_ua))
+    rail.append((f"the front light, if fitted, {I_LIGHT_MA:.1f} mA at most, "
+                 f"{N_PRESS_DAY} presses a day", light_ua))
+    rail.append(("the front light's MOSFET off, at most", I_FET_OFF_UA))
     ble_ua = I_BLE_MA * 1000 * T_BLE_S * N_BLE_YEAR / YEAR_S
     rail.append((f"the phone window, {N_BLE_YEAR} a year", ble_ua))
 

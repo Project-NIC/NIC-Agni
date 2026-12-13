@@ -71,9 +71,17 @@ own LCD controller.
   LPM027M128C is no longer made.
 - **Azumo's light for the Kyocera** — found only in its development kit 13262-01_A1, with a board,
   some 315 USD.
-- **The front light fed through a resistor** — a white LED wants some 3 V (Newhaven's white
-  backlight, 2.8–3.2 V at 60 mA, NHD-C12864KGZ-FSW-GBW), which leaves a resistor on the 3.3 V
-  tenths of a volt: the current would follow each LED and the cold.
+- **A constant-current driver for the front light** — it would hold the current against each
+  LED's voltage and the cold, but a resistor and a MOSFET are simpler, hardly fail, and off draw no
+  more by the sheets: TI LM27951, a 3/2× pump, 1 µA at most off and 1.9 mA of its own lit
+  (SNVS416C, 6.5); Maxim MAX1573, 10 µA at most off (19-2847 Rev 2), and MAX1570, 5 µA
+  (19-2526 Rev 1); ISSI IS31FL3190 on I²C, 2.5 µA (Rev. B); TI LM2755, 9.5 µA (SNVS433D); Awinic
+  AW9364, 330 µA of its own lit, typical (V2.4). Boost converters as current sources, TI TPS61040
+  and the like, suit LEDs in series.
+- **A PTC as the LED's resistor** — falling in the cold, it makes up for part of the LED's rising
+  voltage, but with some 0.4 V across it and 0.35–0.45 %/K (Vishay PTS, platinum, IEC 60751;
+  KOA LT73, up to 4500 ppm/K) only a third: some 6.5 mA instead of 5.1 mA for a typical LED at
+  −20 °C, and nothing of the spread between LEDs. The PTS gives no power rating.
 - **An external LCD driver** — NXP PCF8551 and PCF8553 have no charge pump, so the glass would get
   only the supply; NXP's parts with a pump (PCA8547, PCA9620) start at 2.5 V.
 - **A graphic module, Newhaven NHD-C12832A1Z** — 2.7–3.3 V and 0.4 mA typical (Newhaven's sheet).

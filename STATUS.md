@@ -32,13 +32,13 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 ## What is open
 
-- **the parts still open** in [`PARTS.md`](PARTS.md): the converter's inductor, the front light and
-  its constant-current driver, the cells' divider and its switch, the buttons, the lid switch, the
+- **the parts still open** in [`PARTS.md`](PARTS.md): the converter's inductor, the front light,
+  its LEDs and its MOSFET, the cells' divider and its switch, the buttons, the lid switch, the
   filter capacitor,
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
   the display's currents at −20 and +40 °C,
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some
-  0.38 A; NiMH below 0 °C,
+  0.40 A; NiMH below 0 °C,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),
 - **VCOM:** which of the module's pads gives the display its 1 Hz in Stop 2, the clock's output or
