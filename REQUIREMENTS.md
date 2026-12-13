@@ -38,7 +38,7 @@ guess.
 |---|---|---|
 | the room's temperature | −20 to +40 °C | some ±0.3 K without calibration; one offset set from the phone |
 | the room's humidity | as the sensor gives it | reported to the phone and the network; it switches nothing |
-| how often | a reading every 10 s | a room changes over minutes |
+| how often | a reading every 10 s | a room changes over minutes; an open window, in a small room some 2 °C in one |
 | the cells' voltage | 1.8–3.6 V | enough to call them empty in time |
 
 The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room in summer.
@@ -55,17 +55,23 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 
 ## What a person sees and presses
 
-- **A display that always shows** the room's temperature, the set temperature and a few symbols,
-  and the menus where the buttons are allowed. Readable in daylight without light of its own; a
-  front light may be fitted, its brightness set from the phone.
-- **One main button:** a short press lights the front light, where fitted, for some seconds when
-  the room is dark; a hold opens the phone's window; a long hold switches the output off. Where
-  the buttons are allowed, it is also OK and the menu.
-- **Up to six more buttons, if fitted:** the arrows up, down, left and right, Esc, and the second
-  button, whose function is set from the phone, such as a raise of the temperature for a while.
+- **A display that always shows** the room's temperature, the set temperature, the date and the
+  time, and a bar of symbols, and the menus where the buttons are allowed. Readable in daylight
+  without light of its own; a front light may be fitted, its brightness set from the phone.
+- **Five buttons in a cross:** Menu in the middle, larger, with the on/off sign; a short press opens
+  the menu where the buttons are allowed, a hold opens the phone's window, a long hold switches the
+  output off. Around it, if fitted, up and down, Esc on the left and OK on the right, each meaning
+  the same in every menu. Any press lights the front light, where fitted, for some seconds when the
+  room is dark.
+- **A sixth, the second button, if fitted,** whose function is set from the phone, such as a raise
+  of the temperature for a while.
 - **What the buttons may do:** everything in the menu, the week's program too, as it comes; the set
   temperature within a range set beforehand; or nothing. Only the phone or the gateway locks, limits
-  or unlocks them. The main button keeps its own functions.
+  or unlocks them. Menu keeps its two holds.
+- **A blink of the display,** switched on in the menu: once a minute, so that a person at work sees
+  that the unit lives.
+- **An open window:** a fast fall of the temperature stops the heating for a while, where it is
+  switched on.
 - **No code:** no code at the unit unlocks the buttons; once they are locked, nothing at the unit
   changes the program.
 
@@ -83,8 +89,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 ## The network
 
 - **Optional:** a Zigbee 3.0 network with its gateway on a local computer, with no cloud; or a
-  Bluetooth listener that reads the unit's reports. One firmware serves both; a unit joined to no
-  network does not use them and draws as before.
+  Bluetooth listener that reads the unit's reports; one or the other, never both. One firmware
+  carries both, and the phone reaches the unit over Bluetooth while it stays on its Zigbee network;
+  a unit joined to no network does not use them and draws as before.
 - **The reports:** when the temperature crosses a threshold and when it comes back, when it changes
   by a set step, and otherwise, once in a set time, that the unit is alive, with the temperature,
   the humidity and the cells; the gateway notices a unit gone silent.

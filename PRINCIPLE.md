@@ -27,7 +27,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
-| the buttons | the main button; up to six more if fitted: the arrows, Esc, the second button | a pin each, each wakes it |
+| the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right; a sixth, the second button, if fitted | a pin each, each wakes it |
 | the lid switch | pressed by the cells' cover | a pin that wakes it |
 | the radio | Bluetooth LE and Zigbee, in the processor, one firmware | — |
 | the page | the phone's side: a web page using Web Bluetooth, installed as an app | the radio |
@@ -76,6 +76,10 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
   the temperature with the program and the hysteresis, pulses the relay if the state must change,
   refreshes the watchdog and sleeps again. The reading runs at a low clock in the processor's
   lower voltage range; how fast and how long is tried on a built unit.
+- **An open window:** where it is switched on, a fast fall of the temperature, such as 2 °C in a
+  minute in a small room, stops the heating for a set time, such as 20 minutes, or until the
+  temperature rises again; the window shows in the bar. The fall, the time, and how well the sensor
+  in its box feels the cold air are **open**.
 - **The radio runs in the phone's window,** and on a network at its own wakes, in the processor's
   upper voltage range, where the radio can run; then the processor goes back to sleep.
 - **The independent watchdog** runs in Stop 2 too, at most some 32 s, refreshed at each reading.
@@ -125,18 +129,37 @@ room's light; in the dark, by the front light where it is fitted.
   temperature, and the MOSFET's leakage at 3.3 V (AOS AO3400A gives 1 µA at most at 30 V and
   25 °C, 5 µA at 55 °C).
 
+**The screen:** a bar of symbols at the top; below it the room's temperature in large digits; below
+that the set temperature, the date and the time.
+
 | what it shows | how |
 |---|---|
-| the room's temperature | the large digits, three with a point |
+| the room's temperature | the large digits, three with a point, in °C or °F |
 | the set temperature | the small digits, three with a point |
-| the heating on | a flame |
-| the cells low | a cell |
-| the phone's window open | the Bluetooth sign, blinking |
-| the clock not set | a clock |
+| the date and the time | the time in 24 hours, or in 12 with AM or PM |
+| the program's step | in the bar: the sun for a day step, the moon for a night one; how a step is marked is **open** |
+| the heating on | in the bar: a flame, while the unit asks for heat |
+| an open window | in the bar: a window |
+| the buttons locked | in the bar: a lock |
+| the network | in the bar: the Zigbee or the Bluetooth sign |
+| the cells low | in the bar: a cell |
+| the phone's window open | in the bar: the Bluetooth sign, blinking |
+| the clock not set | in the bar: a clock |
 | the output switched off by hand | `OFF` in the large digits |
 | a fault | `E` and a number, such as `E1` for the sensor |
 
-The menus of the buttons are drawn on it in dots.
+- **The blink,** switched on in the menu: once a minute the whole picture is inverted for half a
+  second, so that a person at work sees from the corner of an eye that the unit lives, through the
+  box's glass and in daylight. The second of its two whole rewrites is the minute's own: some
+  1.4–1.6 µA more from the cells ([`calc/out/numbers.md`](calc/out/numbers.md)). Off as it comes.
+- **The menu:** five or six rows at once, the chosen one inverted; a row that opens a further menu
+  ends in `>`; the bottom line names what OK and Esc do there. Without a press for 30 s the screen
+  goes back to the main one, and a value being changed is not kept. An arrow held down repeats,
+  faster after a while.
+- **The main menu:** the program; the temperature; the clock (the time, the date, 12 or 24 hours);
+  the display (the front light, °C or °F, the blink); the network (none, Zigbee or Bluetooth, and
+  joining); the information (the firmware, the cells, the events). The password, the buttons' rights
+  and their limits are set only from the phone ([the settings](#the-settings)).
 
 ## The sensor
 
@@ -152,7 +175,9 @@ away what is left.
 - **The humidity** is reported to the phone and the network; it switches nothing.
 - **Its place:** behind the box's vents, away from the wall and from the board's warm parts, with
   slots cut in the board around it; the unit itself draws too little to warm it. Its response, 2 s
-  to 63 % on its own, depends on how it is fitted (table 2).
+  to 63 % on its own, depends on how it is fitted (table 2). A box closed tight lets the room's air
+  reach it through an opening with a membrane, the sensor at the board's edge; how is settled when
+  the board is drawn (**open**).
 
 **TI OPT3001**, the light sensor, is fitted with the front light: it says whether the room is dark
 enough to light it, and how bright. It shares the SHT45's pin, its I²C and its pull-ups, at 0x45
@@ -186,23 +211,39 @@ with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C
 
 ## The buttons
 
-| the main button | what happens |
+Five buttons in a cross, and a sixth beside it if fitted:
+
+|  | up |  |
+|---|---|---|
+| **Esc** | **Menu** | **OK** |
+|  | down |  |
+
+- **Menu,** larger than the rest and marked with the on/off sign, is always fitted; the four around
+  it are fitted together or not at all; the second button is optional.
+- **Each means the same in every menu:** up and down move through the rows or change a value; OK, on
+  the right, opens a row, starts changing a value, keeps it and moves on to its next field (the
+  hours, then the minutes); Esc, on the left, goes back one step without keeping; Menu goes back to
+  the main screen without keeping.
+- **Outside the menu** up and down change the set temperature until the program's next step, where
+  the buttons' rights allow it.
+- **Every press** lights the front light, where fitted, for some seconds if the room is dark.
+
+| the Menu button | what happens |
 |---|---|
-| a short press | the front light, where fitted, comes on for some seconds if the room is dark |
+| a short press | the menu, where the buttons are free |
 | a hold of 5–10 s, then let go | the phone's window opens for 2 minutes; the Bluetooth sign shows at 5 s |
 | a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; the program does not cancel it |
 
-**Up to six more buttons**, each optional on the board: the arrows up, down, left and right, Esc,
-and the second button. **As it comes they may do everything, so a unit at home is set at its own
-buttons; only the phone or the gateway locks, limits or unlocks them:**
+**As it comes they may do everything, so a unit at home is set at its own buttons; only the phone or
+the gateway locks, limits or unlocks them:**
 
 | setting | what the buttons may do |
 |---|---|
-| free, as it comes | everything in the menu, the week's program too; the main button is then also OK and the menu |
-| within limits | change the set temperature within a range set beforehand, such as ±2 °C |
-| locked | nothing; the main button keeps its own functions above |
+| free, as it comes | everything in the menu, the week's program too |
+| within limits | up and down change the set temperature within a range set beforehand, such as ±2 °C |
+| locked | nothing; Menu keeps its two holds |
 
-The menus' layout is **open**. Every change of the buttons' rights is kept in the events.
+Every change of the buttons' rights is kept in the events.
 
 **The second button**, if fitted, does what is set from the phone, such as **+2 °C for 2 hours**
 after a hold of 2 s, with its safeguards:
@@ -213,7 +254,7 @@ after a hold of 2 s, with its safeguards:
 - every press kept in the events with its time.
 
 Any pin wakes the processor from Stop 2, but a pin number has one wake line, shared by the ports, so
-no two buttons share a number: one port's pins 0–6 in a row serve (RM0434, the EXTI, **to read**).
+no two buttons share a number: one port's pins 0–5 in a row serve (RM0434, the EXTI, **to read**).
 
 ## The settings
 
@@ -228,6 +269,7 @@ buttons are free, from the menu. What the menu looks like is **open**.
 | the hysteresis | **open** | **open** | yes | yes |
 | the emergency temperature, without the clock | one fixed temperature | **open** | yes | no |
 | the sensor's offset | **open** | 0 | yes | no |
+| the open window | off, on; the fall and the time | **open** | yes | yes |
 | the buttons' rights | free, within limits, locked | free | no | yes |
 | the limits for *within limits* | such as ±2 °C | **open** | no | yes |
 | the second button | off, or a function such as +2 °C for 2 hours, with its ceiling and its presses a day | off | yes | no |
@@ -235,8 +277,11 @@ buttons are free, from the menu. What the menu looks like is **open**.
 | how long it lights | seconds | 5 s | yes | no |
 | its brightness | a table against the sensor's temperature and the room's light | **open** | yes | no |
 | a dark room | lux, for the light sensor | **open** | yes | no |
+| the units | °C, °F | °C | yes | yes |
+| the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
+| the blink | off, once a minute | off | yes | no |
 | the output | switching, locked as a thermometer | switching | yes | yes |
-| the network | none, Zigbee 3.0, a Bluetooth listener, both | none | yes; joining is started only at the unit | no |
+| the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
 | the wake to the parent on Zigbee | seconds | 7.5 s | yes | yes |
 | the reports | a threshold, a step, the time between *alive* reports | **open** | yes | yes |
 | the password | 8 to 16 characters | **open** | no | no |
@@ -274,10 +319,16 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 
 ## The network
 
-- **One firmware** carries Bluetooth LE and a Zigbee end device: ST's stack BLE_Zigbee_RFD, in its
-  dynamic or static concurrent mode; on the module's 1 MB it starts at 0x0808C000 or 0x0808E000,
-  which leaves 560 or 568 kB for the program (ST, STM32WB5x Copro Wireless Binaries, release notes,
-  V1.25.0). Which mode is **open**.
+- **One firmware** carries Bluetooth LE and a Zigbee end device: ST's stack BLE_Zigbee_RFD in its
+  dynamic concurrent mode, so that the phone reaches the unit over Bluetooth while it stays on its
+  Zigbee network; on the module's 1 MB it starts at 0x0808C000, which leaves 560 kB for the program
+  (ST, STM32WB5x Copro Wireless Binaries, release notes, V1.25.0). Whether it draws more asleep than
+  Zigbee alone is **open**, asked of ST.
+- **One network at a time:** Zigbee or a Bluetooth listener, never both; Bluetooth beside Zigbee
+  serves only the phone's window.
+- **The program's room:** how much of the 560 kB the program with its menus, its fonts and its
+  clusters takes is known from a build; an update over the air that keeps the new image beside the
+  old would halve it. How updates come, and the RAM left to the program, are **open**.
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
   at a set interval it asks its parent, a mains-powered device of the network, for messages. A
@@ -285,6 +336,17 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   should answer within seconds asks every few seconds, and a unit that only reports asks at its
   reports' interval. A parent drops a child silent for too long; the timeout of the gateway used is
   **open**.
+
+**What goes over the air:**
+
+| over | what | for |
+|---|---|---|
+| Bluetooth LE | the unit's own service; its frames **open** | the phone's page |
+| Bluetooth LE | BTHome v2 in advertisements, a candidate (**to read**) | a Bluetooth listener |
+| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the set temperature, whether it heats), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock), OTA Upgrade (the firmware); On/Off as a client for direct binding | the gateway |
+
+Which attributes of each is **to read** in the ZCL. The radio carries Bluetooth LE and IEEE 802.15.4
+alone: no Wi-Fi, Z-Wave, Thread or Matter in this firmware.
 
 **The reports**, set from the phone or the gateway:
 
@@ -296,9 +358,9 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 
 The gateway notices a missing *alive*: empty cells or a dead unit.
 
-- **A Bluetooth listener**, beside Zigbee or instead of it: the unit sends its reports in
-  advertisements, which any listener hears without a connection; the format BTHome v2 is a candidate
-  (**to read**). For settings back, the unit listens a moment after its advertisement.
+- **A Bluetooth listener**, instead of Zigbee: the unit sends its reports in advertisements, which
+  any listener hears without a connection; the format BTHome v2 is a candidate (**to read**). For
+  settings back, the unit listens a moment after its advertisement.
 - **Joining a network** is started only at the unit; how is **open**, and so is how the gateway's
   settings are secured.
 - **The thermometer:** the output locked from the phone; the relay may be left unfitted. The cells

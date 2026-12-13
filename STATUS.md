@@ -18,9 +18,10 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 - what the unit must do ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
-  the processor's day, the display always showing, the sensor, the relay and its bridge, the buttons
-  and their rights, the settings, the safeguards against tricks, the phone and its password, the
-  network and its reports ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  the processor's day and the open window, the display always showing with its screen, its blink and
+  its menu, the sensor, the relay and its bridge, the five buttons in a cross and their rights, the
+  settings, the safeguards against tricks, the phone and its password, the network, one at a time,
+  what goes over the air and its reports ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
@@ -50,10 +51,11 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   ES0394 Rev 17,
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
-- **the network:** which concurrent mode of ST's stack; how long one wake to the parent takes, from
-  ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how joining is
-  started at the unit and how the gateway's settings are secured; the Bluetooth listener's format,
-  BTHome v2 a candidate,
+- **the network:** whether ST's dynamic concurrent mode draws more asleep than Zigbee alone; which
+  attributes of the Zigbee clusters; how long one wake to the parent takes, from ST's figures (10 ms
+  assumed in the sums); the parent's timeout of the gateway used; how joining is started at the unit
+  and how the gateway's settings are secured; the Bluetooth listener's format, BTHome v2 a
+  candidate,
 - **direct binding** to a radiator valve, an electric heater or a relay: it depends on the device,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,
@@ -66,6 +68,10 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the first pulse after a start:** how the firmware keeps a pulse that pulls the cells under the
   converter's lockout from repeating at every start,
 - **the pins,** for drawing the board,
+- **the program's room:** how much of the 560 kB the program takes, how updates come over the air,
+  and the RAM left to it,
+- **the screen and the menu:** how a step of the program is marked day or night; the open window's
+  fall and time; the menus below the main one,
 - **the settings' place in the flash:** the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) in
   a region set apart for it, with the password's hash; the values marked open there,
 - **the boot log:** the last starts, as
@@ -75,8 +81,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the page's frames,** designed, shown byte by byte and agreed before any code,
 - **the firmware and the page,**
 - **the board and the box,** to be drawn, the box with room for the front light's guide; a box
-  closed tight wants a membrane before the sensor and, around the 230 V contact, a material that
-  meets IEC 60730-1 against burning.
+  closed tight wants the sensor at the board's edge behind a membrane and, around the 230 V contact,
+  a material that meets IEC 60730-1 against burning.
 
 ## Awaiting measurement
 

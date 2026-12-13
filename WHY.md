@@ -53,6 +53,8 @@ own LCD controller.
 
 ## The display
 
+- **A light that blinks at each wake** — in a box closed tight it would want a window of its own,
+  and it is lost in daylight; the display's blink is seen through the same glass.
 - **A segment glass on the processor's LCD controller** — no glass with the content was found in
   stock, and a glass made to order is a custom part.
 - **E-paper** — the panels found work from 0 to 50 °C, such as Good Display's GDEY0154D67 (its
@@ -142,6 +144,8 @@ own LCD controller.
 
 - **A reading every second** — it would draw as much as the sleep itself; a room changes over
   minutes.
+- **A reading once a minute, set in the menu** — it would save some 1 µA of the cells' 28 µA, and an
+  open window wants frequent readings.
 - **An NTC beside a 0.1 % resistor** — read as a ratio of the supply it needs no reference, but
   with a 10 kΩ NTC at ±1 % and B at ±1 % (Murata NCP15XH103F03RC, its sheet not read) the sums gave
   some 0.33 K at 20 °C at the worst, before the drop on the pin that powers it and the ADC's own
@@ -153,3 +157,13 @@ own LCD controller.
 - **The buttons locked as it comes** — a unit at home would want a phone before its first use; they
   are free as it comes, and the phone or the gateway locks them where people would change the
   setting.
+- **Arrows to the left and the right, and a main button that is also OK** — OK and Esc do what the
+  side arrows would, and a button with two meanings confuses; four in a cross with Menu in the
+  middle serve the menu and the week's program, each meaning the same everywhere.
+
+## The network
+
+- **Zigbee and a Bluetooth listener at once** — nobody needs two networks; the unit is on one, and
+  Bluetooth beside Zigbee serves only the phone's window.
+- **ST's static concurrent mode** — it runs Bluetooth or Zigbee, one at a time, so Zigbee would stop
+  for the phone's window and start again; the dynamic mode keeps it on, for 8 kB of flash.

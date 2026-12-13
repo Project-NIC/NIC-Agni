@@ -39,6 +39,12 @@ give for the module's sleep and for the display.
 | over a year, mAh | 333 | 379 |
 | a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
+## Switched on in the menu
+
+| what | at 2.4 V, µA | at 2.1 V, µA |
+|---|---|---|
+| the display's blink, once in 60 s, a whole rewrite more | 1.36 | 1.56 |
+
 ## The peak
 
 | what | value |

@@ -41,6 +41,8 @@ I_LCD_STB_UA = 7.0      # uA, a still picture, VCOM inverted every second, 25 C,
 #                         (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1, IDD_stb)
 I_LCD_OPR_UA = 57.5     # uA, the whole screen rewritten every second, 25 C, at most (same, IDD_opr)
 T_REWRITE_S = 60.0      # s, ASSUMPTION: one whole rewrite a minute at most
+T_BLINK_S = 60.0        # s, the display's blink, if switched on: inverted and back, the second
+#                          rewrite being the minute's own, so one whole rewrite more
 # the front light and the light sensor: not fitted at first, the sums take them fitted
 I_LIGHT_MA = 20.0       # mA, ASSUMPTION: the most the front light's LEDs may take at full duty;
 #                         the light itself, made or bought, is open
@@ -213,6 +215,15 @@ def main():
     out.append(f"| a unit that only reports: a wake every {T_ALIVE_S / 60:.0f} min instead | "
                f"{from_cells(alive_rail_ua, V_BAT_MID):.3f} | "
                f"{from_cells(alive_rail_ua, V_BAT_END):.3f} |")
+    out.append("")
+    out.append("## Switched on in the menu")
+    out.append("")
+    out.append(f"| what | at {V_BAT_MID} V, µA | at {V_BAT_END} V, µA |")
+    out.append("|---|---|---|")
+    blink_rail_ua = (I_LCD_OPR_UA - I_LCD_STB_UA) * 1.0 / T_BLINK_S
+    out.append(f"| the display's blink, once in {T_BLINK_S:g} s, a whole rewrite more | "
+               f"{from_cells(blink_rail_ua, V_BAT_MID):.2f} | "
+               f"{from_cells(blink_rail_ua, V_BAT_END):.2f} |")
     out.append("")
     out.append("## The peak")
     out.append("")
