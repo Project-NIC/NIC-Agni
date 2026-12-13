@@ -72,6 +72,26 @@ I_DRV_SLEEP_UA = 0.055  # uA, DRV8210 in SOT563 (DRL) asleep, at most, VM 5 V, 2
 I_DRV_ON_MA = 3.6       # mA, DRV8210 driving, at most (same)
 N_PULSES_DAY = 6        # ASSUMPTION: switchings a day
 
+# --- the cells' reading: a divider switched on by two MOSFETs, read by the ADC ------------------
+R_DIV = 20.0e3          # ohm, the divider, 10 k and 10 k
+R_GATE = 100.0e3        # ohm, each MOSFET's gate resistor: the P-channel's to the cells, the
+#                         N-channel's to ground
+Q_GATE_P_NC = 7.0       # nC, AOS AO3401A, the P-channel on the cells' plus, at -4.5 V, typical
+#                         alone (Rev 3.1); less at the cells' voltage
+Q_GATE_N_NC = 7.0       # nC, AOS AO3400A, the N-channel at its gate, at 4.5 V, at most (Rev 3.1)
+I_DIV_FET_OFF_UA = 1.0  # uA, each of the two off, at most, VDS 30 V, 25 C (AOS AO3401A and
+#                         AO3400A, Rev 3.1); at the cells' voltage the sheets give nothing
+N_SAMPLES = 256         # samples a reading, added up in the ADC to 16 bits (DS11929 3.14)
+F_SAMPLES_HZ = 1.0e6    # samples a second
+I_ADC_UA = 260.0        # uA, the ADC at 1 Msps, at most: 220 from VDDA, 40 from VREF+
+#                         (DS11929 table 77)
+T_DIV_ON_S = 0.0003     # s, ASSUMPTION: the divider on for a reading: its settling, the samples
+#                         and the P-channel's turn-off through its 100 k
+V_CUT = 1.8             # V, where a coil pulse is cut
+C_OUT_WORST_UF = 13.6   # uF, the converter's output capacitor at 3.3 V at worst: 17.7 typical,
+#                         less its tolerance and 15 % for the cold (PARTS.md)
+V_DD_MIN = 1.71         # V, the processor's lowest supply (DS11929 table 24)
+
 # --- the network: a Zigbee end device, only when the unit is joined to one ---------------------
 T_POLL_S = 7.5          # s, ASSUMPTION: a wake to the parent every 7.5 s, under the 7.68 s a parent
 #                         holds a message (Silicon Labs, Zigbee, End Devices and Polling)
@@ -89,6 +109,7 @@ I_CONV_LIM_MA = 100.0    # mA, the converter's average input current limit, set 
 #                          typical alone, no tolerance given (SLVSET3D 6.5, 7.3.4, table 7-2)
 V_CONV_STOP = 1.62       # V, the lowest input it runs at: it stops 90-110 mV below its start,
 #                          1.73-1.77 V (SLVSET3D 6.5)
+V_CONV_STOP_MAX = 1.68   # V, the highest input it may stop at (same)
 T_COLD_C = -20.0         # C, the coldest the unit works at (REQUIREMENTS)
 T_HOT_C = 40.0           # C, the warmest
 
@@ -128,6 +149,15 @@ def main():
     rail.append(("the light sensor, its pin on through the light, at most", pin_ua))
     ble_ua = I_BLE_MA * 1000 * T_BLE_S * N_BLE_YEAR / YEAR_S
     rail.append((f"the phone window, {N_BLE_YEAR} a year", ble_ua))
+    # the cells read at each reading and watched through each pulse: the ADC and the N-channel's
+    # gate on the rail, the divider and the P-channel's gate on the cells
+    t_adc_s = N_SAMPLES / F_SAMPLES_HZ
+    read_rail_uc = (I_ADC_UA * t_adc_s + V_RAIL / R_GATE * 1e6 * T_DIV_ON_S
+                    + Q_GATE_N_NC * 1e-3)
+    watch_rail_uc = (I_ADC_UA + V_RAIL / R_GATE * 1e6) * T_PULSE_S + Q_GATE_N_NC * 1e-3
+    rail.append(("the cells read every 10 s and watched through each pulse: the ADC, the "
+                 "N-channel MOSFET's gate",
+                 read_rail_uc / T_WAKE_S + watch_rail_uc * N_PULSES_DAY / 86400))
 
     rail_ua = sum(r[1] for r in rail)
 
@@ -141,6 +171,13 @@ def main():
         ("the bridge driving the pulses, at most",
          I_DRV_ON_MA * 1000 * T_PULSE_S * N_PULSES_DAY / 86400),
     ]
+    div_cells_ua = (V_BAT_MAX / R_DIV + V_BAT_MAX / R_GATE) * 1e6
+    read_cells_uc = div_cells_ua * T_DIV_ON_S + Q_GATE_P_NC * 1e-3
+    watch_cells_uc = div_cells_ua * T_PULSE_S + Q_GATE_P_NC * 1e-3
+    direct.append(("the same: the divider and the P-channel MOSFET's gate, at "
+                   f"{V_BAT_MAX} V",
+                   read_cells_uc / T_WAKE_S + watch_cells_uc * N_PULSES_DAY / 86400))
+    direct.append(("the cells' divider off: its two MOSFETs, at most", 2 * I_DIV_FET_OFF_UA))
     direct_ua = sum(d[1] for d in direct)
 
     volts = (V_BAT_MID, V_BAT_END)
@@ -184,6 +221,10 @@ def main():
     v_coil_full = V_BAT_MAX * R_COIL / (R_COIL + R_DRV)
     duty_full = V_COIL_RATED / v_coil_full
     i_coil_cold_rated_ma = V_COIL_RATED / (R_COIL * k_cold) * 1000
+
+    # one reading of the cells, and what holds the rail when a pulse stops the converter
+    read_nc = (read_rail_uc + read_cells_uc) * 1000
+    hold_ms = C_OUT_WORST_UF * (V_RAIL - V_DD_MIN) / (I_RUN_MA + others_ma)
 
     out = []
     out.append("# NIC-Agni — the sums")
@@ -253,6 +294,21 @@ def main():
     out.append(f"| the peak, the coil, the radio and the light kept apart | "
                f"{peak_ma:.0f} mA |")
     out.append(f"| all at once, were they not kept apart | {peak_both_ma:.0f} mA |")
+    out.append("")
+    out.append("## The cells' reading")
+    out.append("")
+    out.append("| what | value |")
+    out.append("|---|---|")
+    out.append(f"| the divider on for a reading, {N_SAMPLES} samples at "
+               f"{F_SAMPLES_HZ / 1e6:g} Msps | {T_DIV_ON_S * 1000:.1f} ms |")
+    out.append(f"| a reading's charge at {V_BAT_MAX} V: the divider, the gates and their "
+               f"resistors, the ADC | {read_nc:.0f} nC |")
+    out.append(f"| the rail held by the converter's output capacitor alone, "
+               f"{C_OUT_WORST_UF} µF, from {V_RAIL} to {V_DD_MIN} V, the processor awake | "
+               f"{hold_ms:.0f} ms |")
+    out.append(f"| a coil pulse, the shortest | {T_PULSE_S * 1000:.0f} ms |")
+    out.append(f"| a pulse cut at {V_CUT} V, above the converter's highest stop, "
+               f"{V_CONV_STOP_MAX} V | {(V_CUT - V_CONV_STOP_MAX) * 1000:.0f} mV over it |")
     out.append("")
     out.append("## The relay's coil")
     out.append("")

@@ -21,9 +21,11 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   the processor's day and the open window, the display always showing with its screen, its blink and
   its menu, the sensor, the relay and its bridge, the five buttons in a cross and their rights, the
   settings, the safeguards against tricks, the phone and its password, the network, one at a time,
-  what goes over the air and its reports ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  what goes over the air and its reports; the cells: their reading, their states, the dips, their
+  kinds, and a pulse cut before the converter stops ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
-  relay, the relay's bridge, the sensor, the light sensor, the display ([`PARTS.md`](PARTS.md)),
+  relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
+  switch ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - the module: its step-down converter running with the radio, ST's errata on the crystal
@@ -34,8 +36,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is open
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the converter's inductor, the front light,
-  not fitted at first, made or bought, its LEDs' resistors and its MOSFET, the cells' divider and
-  its switch, the buttons, the lid switch, the filter capacitor,
+  not fitted at first, made or bought, its LEDs' resistors and its MOSFET, the buttons, the lid
+  switch, the filter capacitor,
 - **the light sensor:** the threshold of a dark room, its window in the box, and how much of the
   front light's own light reaches it,
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
@@ -43,6 +45,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
   for 20 ms, the coil, the radio and the front light kept apart, the converter's input limited to
   100 mA; NiMH below 0 °C,
+- **the cells' values:** *medium*, *bad* and *deepest dip* for alkaline, lithium and NiMH cells,
+  from their sheets; whether a learned dip's margin holds in the cold; how much rarer the radio
+  speaks when the cells are bad,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),
 - **VCOM:** which of the module's pads gives the display its 1 Hz in Stop 2, the clock's output or
@@ -64,8 +69,6 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the polarity guard at the cells' end:** AO3401A is guaranteed from −2.5 V on its gate; at the
   cells' end, some −2.1 V, only its typical curve,
 - **the insulation for 230 VAC** against IEC 60730-1,
-- **the first pulse after a start:** how the firmware keeps a pulse that pulls the cells under the
-  converter's lockout from repeating at every start,
 - **the pins,** for drawing the board,
 - **the program's room:** how much of the 560 kB the program takes, how updates come over the air,
   and the RAM left to it,
@@ -76,7 +79,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the boot log:** the last starts, as
   [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) of NIC-SDK has it,
 - **the events' log:** its record, in
-  [`MUF`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md),
+  [`MUF`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), and its place in the flash, so
+  that the cells' state outlives a restart,
 - **the page's frames,** designed, shown byte by byte and agreed before any code,
 - **the firmware and the page,**
 - **the board and the box,** to be drawn, the box with room for the front light's guide; a box
@@ -88,7 +92,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 What only a built unit can tell:
 
 - how long a reading keeps the processor awake, at what clock, and what it draws,
-- the cells' sag at their end while the relay is pulsed,
+- the cells' sag at their end while the relay is pulsed, how fast they fall in the cold, and
+  whether the cut at 1.8 V comes in time,
+- what the cells' divider leaks at the cells' voltage, the sums taking 1 µA for each MOSFET,
 - the capacitors' leakage at their voltage, after hours under voltage,
 - the processor asleep in a warm room, and on a Zigbee network with ST's dynamic stack,
 - what the radio draws sending, and what the converter takes from the cells at the radio's and the

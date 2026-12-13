@@ -50,6 +50,8 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - **Years** on one set, on a network too; the cells' own shelf life is the limit, not the unit.
 - The unit works down to some **1.05 V a cell** (2.1 V the pair), which also keeps NiMH from deep
   discharge.
+- **The cells' state,** good, medium, bad or empty, shown in the bar and sent over the air; their
+  kind set in the menu; bad and empty hold until the cells are changed, a restart too.
 - **Below −18 °C only lithium cells:** alkaline ones are made for −18 °C and up, lithium ones for
   −40 °C and up; NiMH in the cold is **open**.
 

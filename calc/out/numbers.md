@@ -16,27 +16,30 @@ give for the module's sleep and for the display.
 | the front light's MOSFET off, at most | 1.000 |
 | the light sensor, its pin on through the light, at most | 0.059 |
 | the phone window, 12 a year | 0.205 |
-| **the rail** | **16.78** |
+| the cells read every 10 s and watched through each pulse: the ADC, the N-channel MOSFET's gate | 0.009 |
+| **the rail** | **16.79** |
 
 ## From the cells
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| the rail through the converter, efficiency 85 % | 27.15 | 31.02 |
+| the rail through the converter, efficiency 85 % | 27.16 | 31.04 |
 | the converter's own quiescent current, at most | 1.000 | 1.000 |
 | the relay's coil, 6 pulses a day | 0.139 | 0.139 |
 | the bridge asleep, at most | 0.055 | 0.055 |
 | the bridge driving the pulses, at most | 0.005 | 0.005 |
-| **total** | **28.3** | **32.2** |
-| over a year, mAh | 248 | 282 |
+| the same: the divider and the P-channel MOSFET's gate, at 3.6 V | 0.007 | 0.007 |
+| the cells' divider off: its two MOSFETs, at most | 2.000 | 2.000 |
+| **total** | **30.4** | **34.2** |
+| over a year, mAh | 266 | 300 |
 
 ## On a Zigbee network
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
 | a wake to the parent every 7.5 s, awake 10 ms, 6.00 µA on the rail | 9.71 | 11.09 |
-| **total, with the above** | **38.1** | **43.3** |
-| over a year, mAh | 333 | 379 |
+| **total, with the above** | **40.1** | **45.3** |
+| over a year, mAh | 351 | 397 |
 | a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
 ## Switched on in the menu
@@ -58,6 +61,16 @@ give for the module's sleep and for the display.
 | a coil pulse at −20 °C, coil −10 %, the bridge and the processor awake, from the cells | 129 mA |
 | the peak, the coil, the radio and the light kept apart | 129 mA |
 | all at once, were they not kept apart | 190 mA |
+
+## The cells' reading
+
+| what | value |
+|---|---|
+| the divider on for a reading, 256 samples at 1 Msps | 0.3 ms |
+| a reading's charge at 3.6 V: the divider, the gates and their resistors, the ADC | 155 nC |
+| the rail held by the converter's output capacitor alone, 13.6 µF, from 3.3 to 1.71 V, the processor awake | 7 ms |
+| a coil pulse, the shortest | 20 ms |
+| a pulse cut at 1.8 V, above the converter's highest stop, 1.68 V | 120 mV over it |
 
 ## The relay's coil
 

@@ -126,6 +126,24 @@ own LCD controller.
   6.3 V, at most 472 µA. A hybrid polymer is made from 16 or 25 V up and guarantees 0.01·C·U after
   2 minutes at its rated voltage (Panasonic ZA, TDK B40910).
 
+## The cells
+
+- **The processor's VBAT input and its own divider** — no part outside, but it is specified from
+  1.55 to 3.6 V (DS11929 tables 24, 86), and two fresh lithium cells stand at some 3.65 V
+  (Energizer L91GL0618, its pulse chart); its divider's ratio may also be off by ±10 %.
+- **One MOSFET, its gate on an open-drain pin** — the pin would stand at the cells' voltage, above
+  its own supply while they are fresh, and may leak 650 nA there (DS11929 table 72).
+- **Bipolar transistors as the divider's switch** — their drop in saturation, tens of millivolts
+  that move with the temperature, would sit in every reading.
+- **A load switch or an analog switch** — JLCPCB's basic library has none, and each extended part
+  costs a fee on a single piece.
+- **A percentage of the cells** — it jumps with the load and the temperature; a state says what to
+  do.
+- **The dips in the flash** — a record at every switching would wear it; the RAM holds the dips,
+  and the flash only the starts and the cells' events.
+- **A kind learned by itself** — one switching shows a cell's resistance, not its chemistry's
+  voltages at rest; the dip alone is learned.
+
 ## The relay
 
 - **TE IM40, IM48** — signal relays, not for 230 VAC at 1–2 A.
@@ -150,7 +168,7 @@ own LCD controller.
 
 - **A reading every second** — it would draw as much as the sleep itself; a room changes over
   minutes.
-- **A reading once a minute, set in the menu** — it would save some 1 µA of the cells' 28 µA, and an
+- **A reading once a minute, set in the menu** — it would save some 1 µA of the cells' 30 µA, and an
   open window wants frequent readings.
 - **An NTC beside a 0.1 % resistor** — read as a ratio of the supply it needs no reference, but
   with a 10 kΩ NTC at ±1 % and B at ±1 % (Murata NCP15XH103F03RC, its sheet not read) the sums gave
