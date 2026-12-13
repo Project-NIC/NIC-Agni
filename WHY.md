@@ -93,6 +93,12 @@ own LCD controller.
 
 ## The supply
 
+- **The converter without an input limit** — its switch then peaks at 1.33–1.6 A and its inductor
+  must saturate at 2 A or more (SLVSET3D 6.3, 6.5); at 100 mA it needs 1 A, spares the cells a rush
+  at start, and the loads, kept apart, stay near half of it. The next step up is no limit: there is
+  no 150 mA.
+- **A 22 µF in 0603 at the converter's output** — at 3.3 V a 0603 keeps too little of its value; a
+  1206 keeps 17.7 µF, so one part serves.
 - **The cells straight on every block** — the display wants 3.0–3.6 V and a high above 0.75 of its
   supply (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1); the cells give 2.1–3.6 V.
 - **The module at 1.8 V, the display on a 3.3 V of its own** — a second converter and a translator

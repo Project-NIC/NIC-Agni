@@ -79,13 +79,16 @@ T_POLL_AWAKE_S = 0.010  # s, ASSUMPTION: awake 10 ms a wake; ST's own figure is 
 I_POLL_MA = 4.5         # mA, 802.15.4 receiving, the SMPS on, 3.3 V (DS11929 table 33): typical
 T_ALIVE_S = 3600.0      # s, ASSUMPTION: a unit that only reports, once an hour
 
-# --- the peak: the coil is pulsed only while the radio is quiet and the front light off ---------
+# --- the peak: the coil, the radio sending and the front light, each apart from the others ---------
 I_RUN_R1_MA = 2.91       # mA, Run, range 1, 16 MHz, from flash, at most at 85 C, 2.65 at 25 C;
 #                          Bluetooth LE needs range 1 (DS11929 table 37; table 7, note 3)
 I_TX_MAX_MA = 12.7       # mA, the radio sending at +6 dBm, Bluetooth LE, the module's SMPS in
 #                          bypass as after a reset, 3.3 V (DS11929 table 30; 802.15.4 11.7 mA,
 #                          table 33): typical, ST gives no maximum
-I_CONV_OUT_MA = 400.0    # mA, the converter's output at VI >= 2.0 V, VO 3.6 V (SLVSET3D, 6.3)
+I_CONV_LIM_MA = 100.0    # mA, the converter's average input current limit, set by CFG1 and CFG2;
+#                          typical alone, no tolerance given (SLVSET3D 6.5, 7.3.4, table 7-2)
+V_CONV_STOP = 1.62       # V, the lowest input it runs at: it stops 90-110 mV below its start,
+#                          1.73-1.77 V (SLVSET3D 6.5)
 T_COLD_C = -20.0         # C, the coldest the unit works at (REQUIREMENTS)
 T_HOT_C = 40.0           # C, the warmest
 
@@ -149,18 +152,23 @@ def main():
     net = [t + p for t, p in zip(total, poll)]
     alive_rail_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
 
-    # the peaks, kept apart: the radio sending with the front light on, or the coil pulsed cold
-    # with the processor awake; the cells see the larger
+    # the peaks, kept apart: the radio sending, the front light on, the coil pulsed cold with the
+    # processor awake; the cells see the largest
     others_ma = (I_SHT_MEAS_UA + I_LCD_OPR_UA + I_OPT_UA) / 1000
-    peak_rail_ma = I_RUN_R1_MA + I_TX_MAX_MA + others_ma + I_LIGHT_MA
-    peak_conv_ma = from_cells(peak_rail_ma, V_BAT_END)
+    radio_rail_ma = I_RUN_R1_MA + I_TX_MAX_MA + others_ma
+    light_rail_ma = I_RUN_R1_MA + others_ma + I_LIGHT_MA
+    conv_rail_ma = max(radio_rail_ma, light_rail_ma)
+    peak_conv_ma = from_cells(conv_rail_ma, V_BAT_END)
+    conv_stop_ma = from_cells(conv_rail_ma, V_CONV_STOP)
+    all_rail_ma = radio_rail_ma + I_LIGHT_MA
+    all_stop_ma = from_cells(all_rail_ma, V_CONV_STOP)
     k_cold = 1 + ALPHA_CU * (T_COLD_C - T_COIL_REF_C)
     r_coil_cold_low = R_COIL * 0.9 * k_cold
     i_coil_cold_ma = V_BAT_END / (r_coil_cold_low + R_DRV) * 1000
     peak_coil_ma = (i_coil_cold_ma + I_DRV_ON_MA
                     + from_cells(I_RUN_MA + others_ma, V_BAT_END))
     peak_ma = max(peak_conv_ma, peak_coil_ma)
-    peak_both_ma = peak_conv_ma + i_coil_cold_ma + I_DRV_ON_MA
+    peak_both_ma = from_cells(all_rail_ma, V_BAT_END) + i_coil_cold_ma + I_DRV_ON_MA
 
     # the coil at the cells' end, the coil's resistance at its lowest
     r_low = R_COIL * 0.9
@@ -229,15 +237,22 @@ def main():
     out.append("")
     out.append("| what | value |")
     out.append("|---|---|")
-    out.append(f"| the rail: the processor in range 1, the radio sending at +6 dBm, the sensor, "
-               f"the display and the light at their most | {peak_rail_ma:.1f} mA |")
-    out.append(f"| the converter's output at an input of 2.0 V and more | {I_CONV_OUT_MA:.0f} mA |")
-    out.append(f"| the converter's input from the cells at {V_BAT_END} V | {peak_conv_ma:.0f} mA |")
+    out.append(f"| the rail: the processor in range 1 with the radio sending at +6 dBm, the sensor "
+               f"and the display at their most | {radio_rail_ma:.1f} mA |")
+    out.append(f"| the rail: the processor in range 1 with the front light, the sensor and the "
+               f"display at their most | {light_rail_ma:.1f} mA |")
+    out.append(f"| the converter's input from the cells, the larger, at {V_BAT_END} V | "
+               f"{peak_conv_ma:.0f} mA |")
+    out.append(f"| the same at {V_CONV_STOP} V, the lowest input the converter runs at | "
+               f"{conv_stop_ma:.0f} mA |")
+    out.append(f"| the converter's input limit, typical alone | {I_CONV_LIM_MA:.0f} mA |")
+    out.append(f"| the radio and the light at once at {V_CONV_STOP} V, were they not kept apart | "
+               f"{all_stop_ma:.0f} mA |")
     out.append(f"| a coil pulse at −{abs(T_COLD_C):.0f} °C, coil −10 %, the bridge and the "
                f"processor awake, from the cells | {peak_coil_ma:.0f} mA |")
-    out.append(f"| the peak, the coil pulsed apart from the radio and the light | "
+    out.append(f"| the peak, the coil, the radio and the light kept apart | "
                f"{peak_ma:.0f} mA |")
-    out.append(f"| both at once, were they not kept apart | {peak_both_ma:.0f} mA |")
+    out.append(f"| all at once, were they not kept apart | {peak_both_ma:.0f} mA |")
     out.append("")
     out.append("## The relay's coil")
     out.append("")

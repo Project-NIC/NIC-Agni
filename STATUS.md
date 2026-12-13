@@ -41,7 +41,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
   the display's currents at −20 and +40 °C,
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
-  for 20 ms, the coil pulsed apart from the radio and the front light; NiMH below 0 °C,
+  for 20 ms, the coil, the radio and the front light kept apart, the converter's input limited to
+  100 mA; NiMH below 0 °C,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),
 - **VCOM:** which of the module's pads gives the display its 1 Hz in Stop 2, the clock's output or
@@ -51,17 +52,15 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   ES0394 Rev 17,
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
-- **the network:** whether ST's dynamic concurrent mode draws more asleep than Zigbee alone; which
-  attributes of the Zigbee clusters; how long one wake to the parent takes, from ST's figures (10 ms
-  assumed in the sums); the parent's timeout of the gateway used; how joining is started at the unit
-  and how the gateway's settings are secured; the Bluetooth listener's format, BTHome v2 a
-  candidate,
+- **the network:** which attributes of the Zigbee clusters; how long one wake to the parent takes,
+  from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how
+  joining is started at the unit and how the gateway's settings are secured; the Bluetooth
+  listener's format, BTHome v2 a candidate,
 - **direct binding** to a radiator valve, an electric heater or a relay: it depends on the device,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
-  offers shorter pulses at higher voltages on request; until the maker answers, the coil is held
-  at its rated voltage by PWM,
+  offers shorter pulses at higher voltages on request; the coil is held at its rated voltage by PWM,
 - **the polarity guard at the cells' end:** AO3401A is guaranteed from −2.5 V on its gate; at the
   cells' end, some −2.1 V, only its typical curve,
 - **the insulation for 230 VAC** against IEC 60730-1,
@@ -90,9 +89,12 @@ What only a built unit can tell:
 
 - how long a reading keeps the processor awake, at what clock, and what it draws,
 - the cells' sag at their end while the relay is pulsed,
-- the filter capacitor's leakage at the cells' voltage, after hours under voltage,
+- the capacitors' leakage at their voltage, after hours under voltage,
+- the processor asleep in a warm room, and on a Zigbee network with ST's dynamic stack,
+- what the radio draws sending, and what the converter takes from the cells at the radio's and the
+  front light's peaks, against its limit of 100 mA,
 - the sensor's place in the box and the offset it needs,
-- what the display and the front light draw,
+- what the display and the front light draw, the display at −20 and +40 °C too,
 - what one wake to the parent draws on a network.
 
 ## What anyone can check

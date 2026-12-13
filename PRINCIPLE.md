@@ -52,14 +52,17 @@ straight.
   drop of 0.1 V would want some 20 mF. A pulse that pulls the cells under the converter's lockout
   must not repeat at every start: the check before the first pulse after a start is **open**
   (`STATUS.md`).
-- **The peak:** the coil is pulsed only while the radio is quiet and the front light off, so the
-  cells see the larger of two. The processor in range 1 with the radio sending at +6 dBm, 12.7 mA
-  typical and no maximum given (DS11929 tables 30, 37), and the sensor, the display and the front
-  light at their most draw some 67 mA from the cells at 2.1 V; a coil pulse at −20 °C with the
-  processor awake, some 0.13 A for 20 ms. Both at once would be some 0.19 A. The converter gives
-  400 mA at an input of 2.0 V and more (SLVSET3D, 6.3)
-  ([`calc/out/numbers.md`](calc/out/numbers.md)). What the cells' resistance makes of it at −20 °C
-  is **open**: the lithium cell's sheet gives 120–240 mΩ at 21 °C alone (Energizer L91GL0618).
+- **The peak:** the coil, the radio sending and the front light are kept apart, so the cells see the
+  largest of three. On the converter, the processor in range 1 with the radio sending at +6 dBm,
+  12.7 mA typical and no maximum given (DS11929 tables 30, 37), or with the front light, and the
+  sensor and the display at their most, take some 23 mA of the rail at most; from the cells some
+  43 mA at 2.1 V and 56 mA at 1.62 V, the lowest input the converter runs at. Its input is limited
+  to 100 mA, typical alone, no tolerance given (SLVSET3D 6.5, 7.3.4), which also keeps the cells
+  from a rush at start; the radio and the light at once would take some 87 mA at 1.62 V, too near
+  it. A coil pulse at −20 °C with the processor awake draws some 0.13 A for 20 ms from the cells
+  straight. All at once would be some 0.19 A ([`calc/out/numbers.md`](calc/out/numbers.md)). What
+  the cells' resistance makes of it at −20 °C is **open**: the lithium cell's sheet gives 120–240 mΩ
+  at 21 °C alone (Energizer L91GL0618).
 - **The processor's own step-down converter runs with the radio:** receiving at 3.3 V, the
   processor draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33); it must be in bypass only
   below 1.95 V (table 24, note 2), which the rail never is. In Stop 2 it goes to bypass by itself
@@ -118,7 +121,7 @@ room's light; in the dark, by the front light where it is fitted.
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. The
   board keeps its places, not fitted at first: a connector for its LEDs, a resistor for each, a
   MOSFET on the low side driven by a timer's PWM, and the light sensor. A short press lights it for
-  some seconds, unless the light sensor finds the room bright.
+  some seconds, unless the light sensor finds the room bright; while the radio sends, it is off.
 - **The current through a resistor follows each LED and the cold:** a white LED's voltage
   spreads from part to part and rises in the cold. The PWM's duty is set from the sensor's
   temperature, so that the brightness stays about level, from the room's light, read on while the
@@ -205,9 +208,9 @@ with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C
   which the coil's figures are given is taken as 23 °C (**open**), the relay's own range is
   **open**. At −20 °C the coil draws some 120 mA at its rated voltage.
 - **With fresh cells** the bridge is switched by the timer at tens of kHz, so that the coil's
-  average stays at its rated 2.2 V (a duty of some 64 % at 3.6 V); the coil's inductance smooths
-  the current. Whether a short pulse at the full voltage is allowed instead is asked of the relay's
-  maker (**open**).
+  average stays at its rated 2.2 V (a duty of some 64 % at 3.6 V); the coil's inductance smooths the
+  current. Whether a short pulse at the full voltage is allowed instead is not known from its sheet
+  (**open**); the PWM stays.
 
 ## The buttons
 
@@ -323,7 +326,7 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   dynamic concurrent mode, so that the phone reaches the unit over Bluetooth while it stays on its
   Zigbee network; on the module's 1 MB it starts at 0x0808C000, which leaves 560 kB for the program
   (ST, STM32WB5x Copro Wireless Binaries, release notes, V1.25.0). Whether it draws more asleep than
-  Zigbee alone is **open**, asked of ST.
+  Zigbee alone is **open**, measured on the first unit.
 - **One network at a time:** Zigbee or a Bluetooth listener, never both; Bluetooth beside Zigbee
   serves only the phone's window.
 - **The program's room:** how much of the 560 kB the program with its menus, its fonts and its
