@@ -27,7 +27,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
-  switch, the converter's inductor and capacitors ([`PARTS.md`](PARTS.md)),
+  switch, the converter's inductor and capacitors, the buttons, the lid switch
+  ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - the module: its step-down converter running with the radio, ST's errata on the crystal
@@ -38,8 +39,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is open
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted at first, made
-  or bought, its LEDs' resistors and its MOSFET, the buttons, the lid switch, the filter
-  capacitor,
+  or bought, its LEDs' resistors and its MOSFET, the filter capacitor,
 - **the light sensor:** the threshold of a dark room, its window in the box, and how much of the
   front light's own light reaches it,
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and

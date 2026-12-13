@@ -28,7 +28,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
 | the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right; a sixth, the second button, if fitted | a pin each, each wakes it |
-| the lid switch | open while the front, the cells' cover, is on; closed as it comes off | a pin that wakes it |
+| the lid switch | a lever microswitch, open while the front, the cells' cover, is on; closed as it comes off | a pin that wakes it |
 | the radio | Bluetooth LE and Zigbee, in the processor, one firmware | — |
 | the page | the phone's side: a web page using Web Bluetooth, installed as an app | the radio |
 | the gateway | optional: a Zigbee gateway on a local computer, or a Bluetooth listener | the radio |
@@ -396,8 +396,8 @@ Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, th
   and the whole insert comes out of the box on them; for a single unit one board costs least.
 - **One lid switch watches the front.** The cells cannot be reached without taking the front off,
   so no switch under each cell is needed. The switch is open while the front is on and closes as
-  it comes off: closed, it would draw 60–130 µA through the processor's pull-up of 25–55 kΩ
-  (DS11929 table 72).
+  it comes off; closed, it draws 1.0 mA through a pull-up of 3.3 kΩ, the least its gold contacts
+  want (Omron D2F), and only while the cells are changed.
 - **The 230 V terminals are covered** and the boiler's wires relieved of strain, as the board hangs
   on them while the cells are changed; what the insulation must be is **open**
   ([`REQUIREMENTS.md`](REQUIREMENTS.md#the-insulation)).
