@@ -57,9 +57,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - **A display that always shows** the room's temperature, the set temperature and a few symbols,
   and the menus where the buttons are allowed. Readable in daylight without light of its own; a
   front light may be fitted, its brightness set from the phone.
-- **One main button:** a short press lights the front light, where fitted, for some seconds; a hold
-  opens the phone's window; a long hold switches the output off. Where the buttons are allowed, it
-  is also OK and the menu.
+- **One main button:** a short press lights the front light, where fitted, for some seconds when
+  the room is dark; a hold opens the phone's window; a long hold switches the output off. Where
+  the buttons are allowed, it is also OK and the menu.
 - **Up to six more buttons, if fitted:** the arrows up, down, left and right, Esc, and the second
   button, whose function is set from the phone, such as a raise of the temperature for a while.
 - **What the buttons may do** is set from the phone or the gateway: nothing, as it comes; the set

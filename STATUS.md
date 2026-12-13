@@ -22,7 +22,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   buttons and their rights, the safeguards against tricks, the phone and its
   password, the network and its reports ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
-  relay, the relay's bridge, the sensor, the display ([`PARTS.md`](PARTS.md)),
+  relay, the relay's bridge, the sensor, the light sensor, the display ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - the module: its step-down converter running with the radio, ST's errata on the crystal
@@ -35,6 +35,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the parts still open** in [`PARTS.md`](PARTS.md): the converter's inductor, the front light,
   its LEDs and its MOSFET, the cells' divider and its switch, the buttons, the lid switch, the
   filter capacitor,
+- **the light sensor:** the threshold of a dark room, its window in the box, and how much of the
+  front light's own light reaches it,
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
   the display's currents at −20 and +40 °C,
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some

@@ -22,8 +22,9 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
-| the front light | optional: a light guide over the display, each of its LEDs through a resistor, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the sensor's temperature |
+| the front light | optional: a light guide over the display, each of its LEDs through a resistor, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the sensor's temperature and the room's light |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
+| the light sensor | the room's light, beside the front light; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
 | the buttons | the main button; up to six more if fitted: the arrows, Esc, the second button | a pin each, each wakes it |
@@ -108,14 +109,15 @@ room's light; in the dark, by the front light where it is fitted.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. A
-  short press lights it for some seconds. Each LED is fed from the 3.3 V through its own resistor
+  short press lights it for some seconds, unless the light sensor finds the room bright. Each LED
+  is fed from the 3.3 V through its own resistor
   and switched on the low side by a MOSFET, driven by a timer's PWM.
 - **The current follows each LED and the cold:** a white LED's voltage spreads from part to part
   and rises in the cold (OSRAM LW L28G, a sample: 2.60–3.20 V at 10 mA, some +0.2 V at −20 °C
   from its graph). The resistor is set for the worst case: 39 Ω holds the lowest LED at +40 °C to
   some 19 mA, under the sample's 20 mA, and gives a typical one some 10 mA at 25 °C and 5 mA at
   −20 °C. The PWM's duty is set from the sensor's temperature, so that the brightness stays about
-  level, and from the phone.
+  level, from the room's light, read on while the light is on, and from the phone.
 - **Open:** the light's own LEDs, a type whose highest voltage still leaves current at −20 °C,
   the duty against the temperature, and the MOSFET's leakage at 3.3 V (AOS AO3400A gives 1 µA at
   most at 30 V and 25 °C, 5 µA at 55 °C). The sums take one LED at 19.2 mA for 5 s twice a day and
@@ -150,6 +152,19 @@ away what is left.
   slots cut in the board around it; the unit itself draws too little to warm it. Its response, 2 s
   to 63 % on its own, depends on how it is fitted (table 2).
 
+**TI OPT3001**, the light sensor, goes with the front light: it says whether the room is dark
+enough to light it, and how bright. It shares the SHT45's pin, its I²C and its pull-ups, at 0x45
+with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C, table 1).
+
+- **Powered with the SHT45,** it starts shut down and draws at most 0.47 µA so, 2.5 µA converting
+  in the dark at 3.6 V; 3.7 µA typical at full scale, with no maximum given (6.5). It works from
+  1.6 V; its SDA, SCL and ADDR take up to 6 V whatever its supply, so the bus held low while the
+  pin is off does no harm (6.1).
+- **On a short press** the pin stays on: one reading takes 100 ms, at most 110 ms, and 3 ms more
+  (6.5, note 5), then the light comes on or not; while it is on, the readings go on.
+- **Open:** the threshold of a dark room, the sensor's window in the box, and how much of the
+  front light's own light reaches it.
+
 ## The relay
 
 - **A bistable relay with one coil:** a pulse one way sets it, a pulse the other way resets it;
@@ -171,7 +186,7 @@ away what is left.
 
 | the main button | what happens |
 |---|---|
-| a short press | the front light, where fitted, comes on for some seconds |
+| a short press | the front light, where fitted, comes on for some seconds if the room is dark |
 | a hold of 5–10 s, then let go | the phone's window opens for 2 minutes; the Bluetooth sign shows at 5 s |
 | a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; the program does not cancel it |
 

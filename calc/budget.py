@@ -51,6 +51,9 @@ R_FET = 0.048           # ohm, the MOSFET on, at most, VGS 2.5 V (AOS AO3400A, R
 I_FET_OFF_UA = 1.0      # uA, the MOSFET off, at most, VDS 30 V, 25 C (same; 5 uA at 55 C; at 3.3 V
 #                         the sheet gives nothing)
 I_LIGHT_MA = (V_RAIL - V_LED_MIN - DV_LED_HOT) / (R_LED + R_FET) * 1000  # full duty, at most
+I_OPT_UA = 2.5          # uA, TI OPT3001, the light sensor, converting in the dark, at most
+#                         (SBOS681C, 6.5); 3.7 typical at full scale, no maximum given
+T_OPT_S = 0.113         # s, a reading at most: 110 ms and 3 ms (same, note 5)
 T_LIGHT_S = 5.0         # s, the light on after a short press
 N_PRESS_DAY = 2         # ASSUMPTION: short presses a day
 
@@ -116,6 +119,9 @@ def main():
     rail.append((f"the front light, if fitted, {I_LIGHT_MA:.1f} mA at most, "
                  f"{N_PRESS_DAY} presses a day", light_ua))
     rail.append(("the front light's MOSFET off, at most", I_FET_OFF_UA))
+    # the sensors' pin held on while the light is on; the SHT45 taken at its most measuring
+    pin_ua = (I_OPT_UA + I_SHT_MEAS_UA) * (T_OPT_S + T_LIGHT_S) * N_PRESS_DAY / 86400
+    rail.append(("the light sensor, its pin on through the light, at most", pin_ua))
     ble_ua = I_BLE_MA * 1000 * T_BLE_S * N_BLE_YEAR / YEAR_S
     rail.append((f"the phone window, {N_BLE_YEAR} a year", ble_ua))
 
@@ -143,7 +149,8 @@ def main():
     alive_rail_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
 
     # the peak: the module at its ceiling, the sensor and the display at their most, the coil cold
-    peak_rail_ma = I_MODULE_MAX_MA + I_SHT_MEAS_UA / 1000 + I_LCD_OPR_UA / 1000 + I_LIGHT_MA
+    peak_rail_ma = (I_MODULE_MAX_MA + (I_SHT_MEAS_UA + I_LCD_OPR_UA + I_OPT_UA) / 1000
+                    + I_LIGHT_MA)
     peak_conv_ma = from_cells(peak_rail_ma, V_BAT_END)
     k_cold = 1 + ALPHA_CU * (T_COLD_C - T_COIL_REF_C)
     r_coil_cold_low = R_COIL * 0.9 * k_cold
