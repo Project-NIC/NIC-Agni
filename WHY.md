@@ -116,6 +116,8 @@ own LCD controller.
   (Saft's sheet); not a cell found in every shop.
 - **A diode against wrong polarity** — it loses its drop at the cells' end; the MOSFET loses
   almost nothing.
+- **AOS AO3401A as the polarity guard** — it is guaranteed from −2.5 V on its gate alone (Rev 3.1),
+  and at the cells' end the gate gets some −2.1 V; HL2305 is guaranteed at −1.8 V.
 - **An inductor between the cells and the filter capacitor** — the capacitor with the cells' own
   resistance already filters the PWM's ripple; the relay's 20 ms pulse at the cells' end is direct
   current, where an inductor only adds its resistance; with the capacitor it makes a resonance to

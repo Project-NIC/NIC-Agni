@@ -66,8 +66,6 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   coil's,
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
   offers shorter pulses at higher voltages on request; the coil is held at its rated voltage by PWM,
-- **the polarity guard at the cells' end:** AO3401A is guaranteed from −2.5 V on its gate; at the
-  cells' end, some −2.1 V, only its typical curve,
 - **the insulation for 230 VAC** against IEC 60730-1,
 - **the pins,** for drawing the board,
 - **the program's room:** how much of the 560 kB the program takes, how updates come over the air,
