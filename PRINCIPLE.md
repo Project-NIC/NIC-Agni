@@ -52,9 +52,12 @@ straight.
   drop of 0.1 V would want some 20 mF. A pulse that pulls the cells under the converter's lockout
   must not repeat at every start: the check before the first pulse after a start is **open**
   (`STATUS.md`).
-- **The peak:** the module at the 130 mA its supply pins may take (DS11929 table 21), the sensor,
-  the display and the front light at their most, and a coil pulse at −20 °C draw some 0.40 A from
-  the cells at 2.1 V; the converter gives 400 mA at an input of 2.0 V and more (SLVSET3D, 6.3)
+- **The peak:** the coil is pulsed only while the radio is quiet and the front light off, so the
+  cells see the larger of two. The processor in range 1 with the radio sending at +6 dBm, 12.7 mA
+  typical and no maximum given (DS11929 tables 30, 37), and the sensor, the display and the front
+  light at their most draw some 67 mA from the cells at 2.1 V; a coil pulse at −20 °C with the
+  processor awake, some 0.13 A for 20 ms. Both at once would be some 0.19 A. The converter gives
+  400 mA at an input of 2.0 V and more (SLVSET3D, 6.3)
   ([`calc/out/numbers.md`](calc/out/numbers.md)). What the cells' resistance makes of it at −20 °C
   is **open**: the lithium cell's sheet gives 120–240 mΩ at 21 °C alone (Energizer L91GL0618).
 - **The processor's own step-down converter runs with the radio:** receiving at 3.3 V, the
@@ -190,13 +193,14 @@ with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C
 | a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; the program does not cancel it |
 
 **Up to six more buttons**, each optional on the board: the arrows up, down, left and right, Esc,
-and the second button. **What they may do is set from the phone or the gateway:**
+and the second button. **As it comes they may do everything, so a unit at home is set at its own
+buttons; only the phone or the gateway locks, limits or unlocks them:**
 
 | setting | what the buttons may do |
 |---|---|
-| locked, as it comes | nothing; the main button keeps its own functions above |
+| free, as it comes | everything in the menu, the week's program too; the main button is then also OK and the menu |
 | within limits | change the set temperature within a range set beforehand, such as ±2 °C |
-| free | everything in the menu; the main button is then also OK and the menu |
+| locked | nothing; the main button keeps its own functions above |
 
 The menus' layout is **open**. Every change of the buttons' rights is kept in the events.
 
@@ -211,6 +215,35 @@ after a hold of 2 s, with its safeguards:
 Any pin wakes the processor from Stop 2, but a pin number has one wake line, shared by the ports, so
 no two buttons share a number: one port's pins 0–6 in a row serve (RM0434, the EXTI, **to read**).
 
+## The settings
+
+Each is set from the phone and, where the column says so, from the gateway; at the unit, where the
+buttons are free, from the menu. What the menu looks like is **open**.
+
+| setting | values | as it comes | at the unit | from the gateway |
+|---|---|---|---|---|
+| the clock | the date and the time | not set, the clock sign shows | yes | yes |
+| the week's program | times and temperatures for each day | **open** | yes | yes |
+| the set temperature | −20 to +40 °C | from the program | yes; within limits too | yes |
+| the hysteresis | **open** | **open** | yes | yes |
+| the emergency temperature, without the clock | one fixed temperature | **open** | yes | no |
+| the sensor's offset | **open** | 0 | yes | no |
+| the buttons' rights | free, within limits, locked | free | no | yes |
+| the limits for *within limits* | such as ±2 °C | **open** | no | yes |
+| the second button | off, or a function such as +2 °C for 2 hours, with its ceiling and its presses a day | off | yes | no |
+| the front light | on, off | on, where fitted | yes | no |
+| how long it lights | seconds | 5 s | yes | no |
+| its brightness | a table against the sensor's temperature and the room's light | **open** | yes | no |
+| a dark room | lux, for the light sensor | **open** | yes | no |
+| the output | switching, locked as a thermometer | switching | yes | yes |
+| the network | none, Zigbee 3.0, a Bluetooth listener, both | none | yes; joining is started only at the unit | no |
+| the wake to the parent on Zigbee | seconds | 7.5 s | yes | yes |
+| the reports | a threshold, a step, the time between *alive* reports | **open** | yes | yes |
+| the password | 8 to 16 characters | **open** | no | no |
+
+Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, the holds of 5 and
+10 s.
+
 ## Against the tricks
 
 - **Without power the output is off.** The relay keeps its state, so the unit switches it off
@@ -220,8 +253,9 @@ no two buttons share a number: one port's pins 0–6 in a row serve (RM0434, the
   - **low cells:** at 2.1 V the relay is reset and the cells shown empty.
 - **Every start resets the relay first.**
 - **Without the clock, the emergency temperature:** after the cells have been out, the unit holds
-  one fixed temperature, set beforehand from the phone and kept in the flash, until the clock is
-  set again from the phone. Taking the cells out gives nobody more warmth.
+  one fixed temperature, set beforehand from the phone and kept in the flash, until the clock is set
+  again, from the phone or, where the buttons are free, at the unit. Taking the cells out gives
+  nobody more warmth.
 - **The events** are kept with their time: the lid opened, the output off by hand, the second
   button, the buttons' rights changed, the network joined or left, the cells low, the clock lost.
 
@@ -269,5 +303,5 @@ The gateway notices a missing *alive*: empty cells or a dead unit.
   settings are secured.
 - **The thermometer:** the output locked from the phone; the relay may be left unfitted. The cells
   are then checked under the radio's load instead of the coil's (**open**).
-- **Direct binding** to a radiator valve or a relay, without the gateway, depends on the valve
-  (**open**).
+- **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway,
+  depends on the device (**open**); it would come in the firmware.

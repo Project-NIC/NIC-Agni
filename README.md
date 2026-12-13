@@ -9,8 +9,9 @@
 **English** · [Čeština](README.cs.md) · [Русский](README.ru.md)
 
 **A room thermostat that nobody fiddles with** — a small box on the wall, on two AA cells for years,
-set from a phone with a password or from a local Zigbee network, and otherwise left alone. Its
-buttons are locked as it comes; no code to find on the internet.
+set at its own buttons, from a phone with a password or from a local Zigbee network, and otherwise
+left alone. Its buttons may do everything as it comes; only the phone or the gateway locks them, and
+no code to find on the internet unlocks them.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
@@ -24,10 +25,10 @@ buttons are locked as it comes; no code to find on the internet.
 ## What it is
 
 **What it does.** It keeps a room at the temperature of a week's program by switching a boiler's
-input for a room thermostat. It is set over Bluetooth from a phone, with a password, or from the
-gateway of a local Zigbee network, with no cloud; between settings nothing at the unit changes the
-program unless its buttons are allowed to. The same unit, its output locked, serves as a thermometer
-that only reports.
+input for a room thermostat. It is set at its own buttons, over Bluetooth from a phone with a
+password, or from the gateway of a local Zigbee network, with no cloud; once its buttons are locked
+from the phone or the gateway, nothing at the unit changes the program. The same unit, its output
+locked, serves as a thermometer that only reports.
 
 **For whom.** Anyone who looks after the heating of a workshop or an office where people would
 change the setting if they could; or of many rooms at once, in a hotel or a factory, from one local
@@ -60,13 +61,13 @@ turns its one coil both ways. The display, a memory LCD, always shows and draws 
 short press of the main button lights its front light, where fitted. Holding the main button opens
 the phone's window for two minutes; the page proves the password with an HMAC of a random number, so
 the password never goes over the air. A long hold switches the output off for an emergency. The
-other buttons, if fitted, do only what the phone allows; as it comes, nothing. On a Zigbee network
-the unit is a sleepy end device: it asks its parent for messages at a set interval, and reports when
-the temperature crosses a threshold or changes by a step, and otherwise, once in a set time, that it
-is alive; a unit on no network uses none of it. The box cannot be used for a trick: opening the
-cells' cover, low cells or a new start leave the output off, and after the cells have been out the
-unit holds an emergency temperature until the clock is set again. Every such event is kept with its
-time.
+other buttons, if fitted, may do everything as it comes, the week's program too; the phone or the
+gateway may lock or limit them. On a Zigbee network the unit is a sleepy end device: it asks its
+parent for messages at a set interval, and reports when the temperature crosses a threshold or
+changes by a step, and otherwise, once in a set time, that it is alive; a unit on no network uses
+none of it. The box cannot be used for a trick: opening the cells' cover, low cells or a new start
+leave the output off, and after the cells have been out the unit holds an emergency temperature
+until the clock is set again. Every such event is kept with its time.
 
 ## Where to find what
 

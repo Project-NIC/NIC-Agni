@@ -9,8 +9,9 @@
 [English](README.md) · **Čeština** · [Русский](README.ru.md)
 
 **Pokojový termostat, ve kterém se nikdo nehrabe** — malá krabička na zdi, na dvě tužkové baterie na
-roky, nastavená z telefonu s heslem nebo z místní sítě Zigbee a jinak ponechaná v klidu. Tlačítka
-jsou z výroby zamčená; žádný kód, který se dá najít na internetu.
+roky, nastavená tlačítky na ní, z telefonu s heslem nebo z místní sítě Zigbee a jinak ponechaná
+v klidu. Tlačítka z výroby smějí všechno; zamkne je jen telefon nebo brána a žádný kód z internetu
+je neodemkne.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
@@ -24,9 +25,9 @@ jsou z výroby zamčená; žádný kód, který se dá najít na internetu.
 ## Co to je
 
 **Co dělá.** Drží místnost na teplotě podle týdenního programu tím, že spíná vstup kotle pro
-pokojový termostat. Nastavuje se přes Bluetooth z telefonu s heslem, nebo z brány místní sítě Zigbee
-bez cloudu; mezi nastaveními nic na zařízení program nezmění, pokud to tlačítkům není dovoleno.
-Totéž zařízení se zamčeným výstupem slouží jako teploměr, který jen hlásí.
+pokojový termostat. Nastavuje se tlačítky na zařízení, přes Bluetooth z telefonu s heslem, nebo
+z brány místní sítě Zigbee bez cloudu; jakmile telefon nebo brána tlačítka zamkne, nic na zařízení
+program nezmění. Totéž zařízení se zamčeným výstupem slouží jako teploměr, který jen hlásí.
 
 **Pro koho.** Pro každého, kdo se stará o topení v dílně nebo v kanceláři, kde by lidé nastavení
 měnili, kdyby mohli; nebo o mnoho místností najednou, v hotelu nebo ve fabrice, z jednoho místního
@@ -58,12 +59,13 @@ pulsy nic nebere; malý budič můstku obrací proud v jeho jediné cívce. Disp
 pořád a bere několik mikroampér; krátký stisk hlavního tlačítka rozsvítí jeho přední světlo, je-li
 osazené. Podržení hlavního tlačítka otevře okno pro telefon na dvě minuty; stránka prokáže heslo
 pomocí HMAC z náhodného čísla, takže heslo nikdy neletí vzduchem. Dlouhé podržení vypne výstup pro
-nouzi. Ostatní tlačítka, jsou-li osazená, smějí jen to, co povolí telefon; z výroby nic. V síti
-Zigbee pracuje zařízení jako spící koncové zařízení: v nastaveném intervalu se ptá svého rodiče na
-zprávy a ozve se, když teplota přejde práh nebo se změní o krok, a jinak jednou za nastavenou dobu,
-že žije; zařízení bez sítě nic z toho nepoužívá. Krabice se nedá zneužít k triku: otevření víka
-baterií, slabé baterie ani nový start nenechají výstup zapnutý, a když byly baterie venku, zařízení
-drží nouzovou teplotu, dokud se znovu nenastaví čas. Každá taková událost se uloží i s časem.
+nouzi. Ostatní tlačítka, jsou-li osazená, smějí z výroby všechno, i týdenní program; telefon nebo
+brána je může zamknout nebo omezit. V síti Zigbee pracuje zařízení jako spící koncové zařízení:
+v nastaveném intervalu se ptá svého rodiče na zprávy a ozve se, když teplota přejde práh nebo se
+změní o krok, a jinak jednou za nastavenou dobu, že žije; zařízení bez sítě nic z toho nepoužívá.
+Krabice se nedá zneužít k triku: otevření víka baterií, slabé baterie ani nový start nenechají
+výstup zapnutý, a když byly baterie venku, zařízení drží nouzovou teplotu, dokud se znovu nenastaví
+čas. Každá taková událost se uloží i s časem.
 
 ## Kde co najít
 

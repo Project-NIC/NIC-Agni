@@ -17,10 +17,10 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is closed
 
 - what the unit must do ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
-- how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the
-  cells; the processor's day, the display always showing, the sensor, the relay and its bridge, the
-  buttons and their rights, the safeguards against tricks, the phone and its
-  password, the network and its reports ([`PRINCIPLE.md`](PRINCIPLE.md)),
+- how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
+  the processor's day, the display always showing, the sensor, the relay and its bridge, the buttons
+  and their rights, the settings, the safeguards against tricks, the phone and its password, the
+  network and its reports ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
@@ -39,20 +39,22 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   front light's own light reaches it,
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
   the display's currents at −20 and +40 °C,
-- **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some
-  0.40 A; NiMH below 0 °C,
+- **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
+  for 20 ms, the coil pulsed apart from the radio and the front light; NiMH below 0 °C,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),
 - **VCOM:** which of the module's pads gives the display its 1 Hz in Stop 2, the clock's output or
   the low-power timer,
 - **the module, to read:** whether its step-down converter wants 4.7 µF more outside (ST AN5246,
-  AN5165); the range of the clock's calibration (RM0434); ST's
-  errata in their current revision, ES0394 Rev 17,
+  AN5165); the range of the clock's calibration (RM0434); ST's errata in their current revision,
+  ES0394 Rev 17,
+- **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
+  take it,
 - **the network:** which concurrent mode of ST's stack; how long one wake to the parent takes, from
   ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how joining is
   started at the unit and how the gateway's settings are secured; the Bluetooth listener's format,
   BTHome v2 a candidate,
-- **direct binding** to a radiator valve or a relay: it depends on the valve,
+- **direct binding** to a radiator valve, an electric heater or a relay: it depends on the device,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
@@ -64,16 +66,17 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the first pulse after a start:** how the firmware keeps a pulse that pulls the cells under the
   converter's lockout from repeating at every start,
 - **the pins,** for drawing the board,
-- **the settings,** as one table in a region of the flash set apart for it: the clock's rules, the
-  program, the temperatures, the second button, the buttons' rights, the network and its reports,
-  the password's hash,
+- **the settings' place in the flash:** the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) in
+  a region set apart for it, with the password's hash; the values marked open there,
 - **the boot log:** the last starts, as
   [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) of NIC-SDK has it,
 - **the events' log:** its record, in
   [`MUF`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md),
 - **the page's frames,** designed, shown byte by byte and agreed before any code,
 - **the firmware and the page,**
-- **the board and the box,** to be drawn, the box with room for the front light's guide.
+- **the board and the box,** to be drawn, the box with room for the front light's guide; a box
+  closed tight wants a membrane before the sensor and, around the 230 V contact, a material that
+  meets IEC 60730-1 against burning.
 
 ## Awaiting measurement
 

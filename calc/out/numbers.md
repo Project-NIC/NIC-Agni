@@ -43,10 +43,12 @@ give for the module's sleep and for the display.
 
 | what | value |
 |---|---|
-| the rail: the module at its ceiling, the sensor, the display and the light at their most | 150.6 mA |
+| the rail: the processor in range 1, the radio sending at +6 dBm, the sensor, the display and the light at their most | 36.2 mA |
 | the converter's output at an input of 2.0 V and more | 400 mA |
-| the converter's input from the cells at 2.1 V | 278 mA |
-| with a coil pulse at −20 °C, coil −10 %, and the bridge | 402 mA |
+| the converter's input from the cells at 2.1 V | 67 mA |
+| a coil pulse at −20 °C, coil −10 %, the bridge and the processor awake, from the cells | 129 mA |
+| the peak, the coil pulsed apart from the radio and the light | 129 mA |
+| both at once, were they not kept apart | 190 mA |
 
 ## The relay's coil
 

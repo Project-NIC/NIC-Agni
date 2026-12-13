@@ -16,7 +16,8 @@ guess.
 ## The use
 
 - A room thermostat for a workshop or an office, where people would change the setting if they
-  could.
+  could. At home it is set at its own buttons, without a phone; in a workshop its buttons are locked
+  once from the phone, and nothing at the unit unlocks them.
 - It is set once and then left for months; a change is rare.
 - The same unit for many rooms at once, in a hotel or a factory: set from one local computer over a
   Zigbee network, with no cloud; and, its output locked, as a thermometer that only reports.
@@ -62,10 +63,11 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   the buttons are allowed, it is also OK and the menu.
 - **Up to six more buttons, if fitted:** the arrows up, down, left and right, Esc, and the second
   button, whose function is set from the phone, such as a raise of the temperature for a while.
-- **What the buttons may do** is set from the phone or the gateway: nothing, as it comes; the set
-  temperature within a range set beforehand; or everything in the menu. The main button keeps its
-  own functions.
-- **No code:** as it comes, nothing at the unit changes the program.
+- **What the buttons may do:** everything in the menu, the week's program too, as it comes; the set
+  temperature within a range set beforehand; or nothing. Only the phone or the gateway locks, limits
+  or unlocks them. The main button keeps its own functions.
+- **No code:** no code at the unit unlocks the buttons; once they are locked, nothing at the unit
+  changes the program.
 
 ## The phone
 
@@ -74,7 +76,8 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - Phones with Android 6 or newer; Windows and macOS with Chrome or Edge; Linux with Chrome's
   experimental features on.
 - What is set: the clock, a week's program, the temperatures, the sensor's offset, the buttons and
-  what they may do, the network and its reports, the password; what is read: the state, the
+  what they may do, the network and its reports, the password (the whole table, and what the unit's
+  own buttons may set, in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings)); what is read: the state, the
   temperature and the humidity, the cells, the events.
 
 ## The network
@@ -87,8 +90,8 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   the humidity and the cells; the gateway notices a unit gone silent.
 - **The settings from the gateway** are those of the phone; they reach the unit when it next asks
   its parent in the network.
-- **Direct binding** to a radiator valve or a relay, without the gateway: it depends on the valve,
-  **open**.
+- **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: it
+  depends on the device, **open**; it would come in the firmware.
 
 ## The safety
 
@@ -104,8 +107,15 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 
 ## The housing
 
-A solid box screwed to the wall, with security screws; the cells inside it. Its drawing is
-**open**.
+A solid box screwed to the wall, with security screws; the cells inside it. Its drawing is **open**.
+If it is closed tight, printed in one piece with soft buttons and its glass glued or on a gasket:
+
+- the sensor reaches the room's air through an opening with a membrane that keeps dust and water
+  out; which membrane is **open**;
+- the material around the 230 V contact must meet what IEC 60730-1 asks of it against burning, with
+  the insulation below; what that is is **open**;
+- the boiler's wires come in through a gland, and the lid switch watches the front, which opens by
+  its screws.
 
 ## The insulation
 

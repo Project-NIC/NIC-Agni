@@ -97,6 +97,9 @@ own LCD controller.
   for the display's lines; below 1.95 V the module's step-down converter must be in bypass
   (DS11929 table 24, note 2), and its radio then draws 9.2 mA against 4.5 mA (table 33). On a
   network some 34 µA from the cells against some 31 µA with everything on 3.3 V, by the same sum.
+- **The module's 130 mA as its peak** — it is what its supply pins may take (DS11929 table 21), not
+  what it draws; the peak takes the processor in range 1 and the radio sending instead, with the
+  coil kept apart.
 - **A linear regulator** — it cannot make 3.3 V from cells below it (TI TPS7A02); TI TPS7A20 draws
   6.5 µA on its own.
 - **The brown-out reset at BOR1** — the converter's lockout stops the rail where the cells end;
@@ -144,3 +147,9 @@ own LCD controller.
   some 0.33 K at 20 °C at the worst, before the drop on the pin that powers it and the ADC's own
   errors. SHT45 holds ±0.3 °C at most and gives the humidity in the same reading, for some 0.2 µA
   (Sensirion SHT4x datasheet V7.3).
+
+## The buttons
+
+- **The buttons locked as it comes** — a unit at home would want a phone before its first use; they
+  are free as it comes, and the phone or the gateway locks them where people would change the
+  setting.
