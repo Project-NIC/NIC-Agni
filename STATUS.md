@@ -56,8 +56,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   the relay stands,
 - **the module, to read:** whether its step-down converter wants 4.7 µF more outside (ST AN5246,
   AN5165); the range of the clock's calibration, the wake lines, PB3 after a reset, the clock's
-  1 Hz output (RM0434); ST's errata in their current revision,
-  ES0394 Rev 17,
+  1 Hz output (RM0434); ST's errata in their current revision, ES0394 Rev 17,
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
 - **the network:** which attributes of the Zigbee clusters; how long one wake to the parent takes,
@@ -70,7 +69,6 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
   offers shorter pulses at higher voltages on request; the coil is held at its rated voltage by PWM,
 - **the insulation for 230 VAC** against IEC 60730-1,
-- **the pins,** for drawing the board,
 - **the program's room:** how much of the 560 kB the program takes, how updates come over the air,
   and the RAM left to it,
 - **the screen and the menu:** how a step of the program is marked day or night; the open window's
