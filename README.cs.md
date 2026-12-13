@@ -15,11 +15,11 @@ je neodemkne.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
-![Version: 0.1 — concept](https://img.shields.io/badge/version-0.1%20concept-blue.svg)
+![Version: 0.2 — concept](https://img.shields.io/badge/version-0.2%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Koncept 0.1:** požadavky, princip a součástky jsou vybrané; žádná deska není nakreslená,
+> ⚠️ **Koncept 0.2:** požadavky, princip a součástky jsou vybrané; žádná deska není nakreslená,
 > žádný firmware ani stránka nejsou napsané, nic není postavené.
 
 ## Co to je

@@ -2,7 +2,7 @@
 
 # Status
 
-**Concept 0.1:** the requirements, the principle and the parts chosen; no board drawn, no firmware,
+**Concept 0.2:** the requirements, the principle and the parts chosen; no board drawn, no firmware,
 no page, nothing built.
 
 ↑ [NIC-Agni](README.md)
