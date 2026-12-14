@@ -213,3 +213,9 @@ own LCD controller.
   Bluetooth beside Zigbee serves only the phone's window.
 - **ST's static concurrent mode** — it runs Bluetooth or Zigbee, one at a time, so Zigbee would stop
   for the phone's window and start again; the dynamic mode keeps it on, for 8 kB of flash.
+
+## The insulation
+
+- **IEC 60730-1, point by point** — not followed: the board is held no weaker than the relay, the
+  box is of ABS, and the first unit is tried at 4 kV
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-board)).

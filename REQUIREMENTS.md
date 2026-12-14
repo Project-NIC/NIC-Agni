@@ -51,8 +51,8 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - The cells are called empty at some **1.05 V a cell** (2.1 V the pair) under the relay's load;
   the unit then sleeps, drawing little, until they are changed. NiMH cells left in are still drawn
   down to where the converter stops, 0.81–0.84 V a cell.
-- **The cells' state,** good, medium, bad or empty, shown in the bar and sent over the air; their
-  kind set in the menu; bad and empty hold until the cells are changed, a restart too.
+- **The cells' state,** strong, medium, weak or empty, shown in the bar and sent over the air; their
+  kind set in the menu; weak and empty hold until the cells are changed, a restart too.
 - **Below −18 °C only lithium cells:** alkaline ones are made for −18 °C and up, lithium ones for
   −40 °C and up; NiMH in the cold is **open**.
 
@@ -117,18 +117,18 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 
 ## The housing
 
-A solid box screwed to the wall, with security screws; the cells inside it. Its drawing is **open**.
+A solid box of ABS, its wall 1 mm at least, screwed to the wall with security screws; the cells
+inside it. Its drawing is **open**.
 If it is closed tight, printed in one piece with soft buttons and its glass glued or on a gasket:
 
 - the sensor reaches the room's air through an opening with a membrane that keeps dust and water
   out; which membrane is **open**;
-- the material around the 230 V contact must meet what IEC 60730-1 asks of it against burning, with
-  the insulation below; what that is is **open**;
 - the boiler's wires come in through a gland, and the lid switch watches the front, which opens by
   its screws.
 
 ## The insulation
 
 The contact may carry 230 VAC while a person changes the cells: the insulation between the contact
-and everything else must meet the standard for such controls (IEC 60730-1). What it asks here is
-**open**.
+and everything else is no weaker than the relay's own, 3.2 mm in air and 4 mm along a surface,
+which TE tries at 4000 Vrms (TE PE bistable, Rev. 0717). How the board and the box keep it is in
+[`PRINCIPLE.md`](PRINCIPLE.md#the-board); the first unit is tried at 4 kV.

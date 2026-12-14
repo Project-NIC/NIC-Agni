@@ -48,7 +48,7 @@ I_LCD_OPR_UA = 57.5     # uA, the whole screen rewritten every second, 25 C, at 
 T_REWRITE_S = 60.0      # s, ASSUMPTION: one whole rewrite a minute at most
 T_BLINK_S = 60.0        # s, the display's blink, if switched on: inverted and back, the second
 #                          rewrite being the minute's own, so one whole rewrite more
-# the front light and the light sensor: not fitted at first, the sums take them fitted
+# the front light and the light sensor: not fitted, the sums take them fitted
 I_LIGHT_MA = 20.0       # mA, ASSUMPTION: the most the front light's LEDs may take at full duty;
 #                         the light itself, made or bought, is open
 I_FET_OFF_UA = 1.0      # uA, its MOSFET off, at most, VDS 30 V, 25 C (AOS AO3400A, Rev 3.1; 5 uA

@@ -22,7 +22,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
-| the front light | optional, not fitted at first: a light guide over the display, each of its LEDs through a resistor, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the sensor's temperature and the room's light |
+| the front light | optional, not fitted: a light guide over the display, each of its LEDs through a resistor, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the sensor's temperature and the room's light |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
@@ -105,17 +105,17 @@ above them the values of the cells' kind.
   is then reset by a new pulse once a minute until one is whole, unless a test pulse found it
   reset already.
 
-**The states:** good, medium and bad from the values of the cells' kind (below), empty from the
+**The states:** strong, medium and weak from the values of the cells' kind (below), empty from the
 limits above.
 
 | state | when | the bar | what the unit does |
 |---|---|---|---|
-| good | the voltage at rest and the dips within the kind's values | nothing | everything |
+| strong | the voltage at rest and the dips within the kind's values | nothing | everything |
 | medium | the voltage at rest below the kind's *medium* | a cell, half | everything |
-| bad | the voltage at rest below the kind's *bad*, or a dip deeper than its *deepest dip* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
+| weak | the voltage at rest below the kind's *weak*, or a dip deeper than its *deepest dip* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
 | empty | 2.1 V under the coil's load, or a pulse cut | a cell, crossed | the relay reset, the output off; then it sleeps until the cover is opened (below) |
 
-- **Good and medium follow the readings,** up and down; **bad and empty hold** until the cells'
+- **Strong and medium follow the readings,** up and down; **weak and empty hold** until the cells'
   cover is opened, which the lid switch tells, and through a restart (below).
 - **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
   event, sends one last report, clears the screen and sleeps in Stop 2, woken by the lid switch
@@ -146,12 +146,13 @@ limits above.
   [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has it: each start
   leaves a record of 64 B, the last 64 kept in the flash, with the reset's cause, the cells' voltage
   at the start and the temperature. A restart at low cells shows as one on the phone.
-- **The cells' events,** bad, empty and a cut pulse, go into the events' log with the last dip. A
-  start takes the state back from it, unless the lid has been opened since, so bad and empty hold
+- **The cells' events,** weak, empty and a cut pulse, go into the events' log with the last dip. A
+  start takes the state back from it, unless the lid has been opened since, so weak and empty hold
   through a restart. Empty is written only once a whole pulse has reset the relay, so a start that
   takes it back sends no pulse and goes back to sleep; after a cut pulse alone the start resets the
-  relay. The log's place in the flash is **open** with its record. Starts and such
-  events come a few times in the cells' life, so the flash does not wear.
+  relay. The log is plain text, an event a line in `key=value` as the boot log has it, read by any
+  editor; its place in the flash is **open**. Starts and such events come a few times in the
+  cells' life, so the flash does not wear.
 
 **The cells' kind,** chosen in the menu: alkaline as it comes, lithium or NiMH. Each kind is a table
 of values, set in the menu or from the phone at any time:
@@ -159,8 +160,8 @@ of values, set in the menu or from the phone at any time:
 | value | what it does |
 |---|---|
 | *medium* | the voltage at rest below which the cells are medium |
-| *bad* | the voltage at rest below which they are bad |
-| *deepest dip* | a dip deeper than it makes them bad: a voltage, or learned: the dip of the first switching after new cells, with a margin added, 30 % as it comes |
+| *weak* | the voltage at rest below which they are weak |
+| *deepest dip* | a dip deeper than it makes them weak: a voltage, or learned: the dip of the first switching after new cells, with a margin added, 30 % as it comes |
 | *least dip* | the smallest swing kept as a dip; 0.2 V as it comes |
 
 - **The values for each kind are open:** from the cells' sheets (Energizer EBC-1102Q, L91GL0618;
@@ -221,7 +222,7 @@ room's light; in the dark, by the front light where it is fitted.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. The
-  board keeps its places, not fitted at first: a connector for its LEDs, a resistor for each, a
+  board keeps its places, not fitted: a connector for its LEDs, a resistor for each, a
   MOSFET on the low side driven by a timer's PWM, and the light sensor. A short press lights it for
   some seconds, unless the light sensor finds the room bright; while the radio sends, it is off.
 - **The current through a resistor follows each LED and the cold:** a white LED's voltage
@@ -247,7 +248,7 @@ that the set temperature, the date and the time.
 | an open window | in the bar: a window |
 | the buttons locked | in the bar: a lock |
 | the network | in the bar: the Zigbee or the Bluetooth sign |
-| the cells' state | in the bar: a cell, half for medium, empty for bad, crossed for empty ([The cells](#the-cells)) |
+| the cells' state | in the bar: a cell, half for medium, empty for weak, crossed for empty ([The cells](#the-cells)) |
 | the phone's window open | in the bar: the Bluetooth sign, blinking |
 | the clock not set | in the bar: a clock |
 | the output switched off by hand | `OFF` in the large digits |
@@ -393,7 +394,7 @@ buttons are free, from the menu. What the menu looks like is **open**.
 | the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
 | the blink | off, once a minute | off | yes | no |
 | the cells' kind | alkaline, lithium, NiMH | alkaline | yes | no |
-| the cells' values | for each kind: *medium*, *bad*, *deepest dip*, a voltage or learned with a margin, *least dip* | **open**; *least dip* 0.2 V, the margin 30 % | yes | no |
+| the cells' values | for each kind: *medium*, *weak*, *deepest dip*, a voltage or learned with a margin, *least dip* | **open**; *least dip* 0.2 V, the margin 30 % | yes | no |
 | the dips kept | 8, 16, 32 | 32 | yes | no |
 | the output | switching, locked as a thermometer | switching | yes | yes |
 | the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
@@ -412,9 +413,27 @@ Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, th
   so no switch under each cell is needed. The switch is open while the front is on and closes as
   it comes off; closed, it draws 1.0 mA through a pull-up of 3.3 kΩ, the least its gold contacts
   want (Omron D2F), and only while the cells are changed.
-- **The 230 V terminals are covered** and the boiler's wires relieved of strain, as the board hangs
-  on them while the cells are changed; what the insulation must be is **open**
+- **The 230 V side is cut off by a slot of 2 mm** milled through the board: the relay's contact
+  pins, the terminals and their tracks on one side, everything else on the other. The slot runs
+  under the relay too, between its coil's pins and its contact's, and on past the copper, so that
+  no path along the surface round its ends is shorter than 4 mm
   ([`REQUIREMENTS.md`](REQUIREMENTS.md#the-insulation)).
+- **Copper stays 1 mm at least from the slot's edges,** so that 4 mm of air at least lie between
+  the two sides: no less than the relay keeps itself, 3.2 mm in air and 4 mm along a surface,
+  tried by TE at 4000 Vrms between its coil and its contact (TE PE bistable, Rev. 0717). The slot
+  of 2 mm alone would be less than the relay needs for the same trial.
+- **Solder mask on both sides, and the board coated** on both sides after assembly, the slot's
+  edges too: a margin against damp and dust, not counted in the insulation.
+- **Screw terminals,** two poles at 5 mm ([`PARTS.md`](PARTS.md)), covered, and the boiler's wires
+  relieved of strain, as the board hangs on them while the cells are changed.
+- **The board stands on the front's plastic posts,** its screw holes on the low-voltage side alone,
+  4 mm at least from the 230 V copper. With the box closed, 2–3 mm of air at least lie between the
+  back cover and the ends of the pins on the board's back, not the board itself. The box is of
+  ABS, its wall 1 mm at least; ABS holds some 20 kV/mm (Röchling, SustaABS grey, IEC 60243), so
+  the wall alone holds some 20 kV.
+- **The first unit is tried at 4 kV AC,** 50 Hz, for a minute, without a breakdown: between the
+  230 V terminals joined and the low-voltage side joined, both poles of the cells; and between the
+  terminals and a metal foil round the closed box.
 - **A label in the cells' bay:** only AA cells of 1.5 V, or NiMH. Two lithium-ion 14500 cells fit
   the same holder and give 8.4 V when full, over the converter's 5.9 V at most (SLVSET3D 6.1); the
   unit has no guard against them ([`WHY.md`](WHY.md#the-supply)).
@@ -480,7 +499,7 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
   again, from the phone or, where the buttons are free, at the unit. Taking the cells out gives
   nobody more warmth.
 - **The events** are kept with their time: the lid opened, the output off by hand, the second
-  button, the buttons' rights changed, the network joined or left, the cells bad or empty, a
+  button, the buttons' rights changed, the network joined or left, the cells weak or empty, a
   pulse cut, the clock lost.
 
 The last resort, if the unit itself fails, is the boiler's own: a jumper on its thermostat input.

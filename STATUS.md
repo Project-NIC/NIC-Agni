@@ -24,11 +24,12 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   network, one at a time, what goes over the air and its reports; the cells: their reading, their
   states, the sleep when they are empty, the dips, their kinds, and a pulse cut before the converter
   stops; one board, the cells at its edge, one lid switch, the terminals covered, a label in the
-  cells' bay; the pins, VCOM from the low-power timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  cells' bay; the insulation, a slot of 2 mm and a box of ABS; the pins, VCOM from the low-power
+  timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
-  switch, the converter's inductor and capacitors, the module's capacitors, the buttons, the lid
-  switch ([`PARTS.md`](PARTS.md)),
+  switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
+  buttons, the lid switch ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - the module: its step-down converter running with the radio and its 4.7 µF, its pads, ST's errata
@@ -38,8 +39,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 ## What is open
 
-- **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted at first, made
-  or bought, its LEDs' resistors and its MOSFET, the filter capacitor,
+- **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the one type of
+  light its connector is chosen for, its LEDs' resistors and its MOSFET; the filter capacitor,
 - **the light sensor:** the threshold of a dark room, its window in the box, and how much of the
   front light's own light reaches it,
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
@@ -47,9 +48,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
   for 20 ms, the coil, the radio and the front light kept apart, the converter's input limited to
   100 mA; NiMH below 0 °C,
-- **the cells' values:** *medium*, *bad* and *deepest dip* for alkaline, lithium and NiMH cells,
+- **the cells' values:** *medium*, *weak* and *deepest dip* for alkaline, lithium and NiMH cells,
   from their sheets; whether a learned dip's margin holds in the cold; how much rarer the radio
-  speaks when the cells are bad,
+  speaks when the cells are weak,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),
 - **the test pulse:** whether it is heard, and whether TE's sheet says anything of a pulse the way
@@ -68,7 +69,6 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   coil's,
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
   offers shorter pulses at higher voltages on request; the coil is held at its rated voltage by PWM,
-- **the insulation for 230 VAC** against IEC 60730-1,
 - **the program's room:** how much of the 560 kB the program takes, how updates come over the air,
   and the RAM left to it,
 - **the screen and the menu:** how a step of the program is marked day or night; the open window's
@@ -77,14 +77,12 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   a region set apart for it, with the password's hash; the values marked open there,
 - **the boot log:** the last starts, as
   [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) of NIC-SDK has it,
-- **the events' log:** its record, in
-  [`MUF`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), and its place in the flash, so
-  that the cells' state outlives a restart,
+- **the events' log:** plain text, an event a line, and its place in the flash, so that the
+  cells' state outlives a restart,
 - **the page's frames,** designed, shown byte by byte and agreed before any code,
 - **the firmware and the page,**
-- **the board and the box,** to be drawn, the box with room for the front light's guide; a box
-  closed tight wants the sensor at the board's edge behind a membrane and, around the 230 V contact,
-  a material that meets IEC 60730-1 against burning.
+- **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
+  box closed tight wants the sensor at the board's edge behind a membrane.
 
 ## Awaiting measurement
 
@@ -100,7 +98,8 @@ What only a built unit can tell:
   front light's peaks, against its limit of 100 mA,
 - the sensor's place in the box and the offset it needs,
 - what the display and the front light draw, the display at −20 and +40 °C too,
-- what one wake to the parent draws on a network.
+- what one wake to the parent draws on a network,
+- the insulation, tried at 4 kV.
 
 ## What anyone can check
 
