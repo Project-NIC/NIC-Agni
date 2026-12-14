@@ -471,14 +471,14 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 |---|---|---|---|---|
 | the clock | the date and the time, kept through a change of cells ([The pins](#the-pins)) | not set, the clock sign shows | yes | yes |
 | the mode | the program; the sun all the time; the moon all the time; the snowflake, against frost, all the time | the program | yes | yes |
-| the sun | a temperature, by 0.5 °C | 21 °C | yes | yes |
-| the moon | a temperature, by 0.5 °C | 17 °C | yes | yes |
-| the snowflake | a temperature against frost, by 0.5 °C | 7 °C | yes | yes |
+| the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | yes |
+| the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | yes |
+| the snowflake | a temperature against frost, 5 to 17 °C, by 0.5 °C | 7 °C | yes | yes |
 | the week's program | each day 48 half hours, each the sun or the moon | the sun from 6:00 to 22:00 | yes | yes |
 | the set temperature | the sun's or the moon's; the arrows change it until the program next changes | from the program | yes; within limits too | yes |
 | the hysteresis | by 0.05 °C, as the boiler wants: some 2 °C for a pellet boiler that must not start often | 0.25 °C | yes | yes |
-| the sensor's offset | ±, by 0.1 °C | 0 | yes | no |
-| the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range | no | yes |
+| the sensor's offset | ±3 °C, by 0.1 °C | 0 | yes | no |
+| the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range, 5 to 30 °C | no | yes |
 | the buttons' rights | free, within limits, locked | free | no | yes |
 | the temperature shown | by 0.1, 0.25, 0.5 or 1 °C | 0.1 °C | yes | no |
 | the units | °C, °F | °C | yes | yes |
@@ -537,7 +537,11 @@ on Zigbee, every 7.5 s.
   the buttons are free; from the phone, with the password; or by the reset button behind the
   cells' cover, held for 5 s, which also saves a unit whose password is forgotten. Whoever opens
   the box can so unlock it; the lid switch keeps the opening in the events.
-- **The range of the set temperature** is **open**, from the manuals of common thermostats.
+- **The ranges, as common thermostats have them:** the set temperature 5 to 30 °C, as Danfoss's
+  TP5000 Si (its guide) and Siemens's RDH100 (A6V10954413, 2018-11-20), which narrow it by an upper
+  and a lower limit as *within limits* does; the snowflake 5 to 17 °C, as the frost temperature of
+  Salus's RT510 (its manual, parameter d03); the sensor's offset ±3 °C, as the RT510 and
+  Computherm's Q7 (its manual, technical data).
 - **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 78 B, the
   program 42 B of it, the password's key and its salt 48 B more. A unit on Zigbee then has its
   program at once after a change of cells, and keeps it while its gateway is away.

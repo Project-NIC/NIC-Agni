@@ -114,13 +114,13 @@ Item 1, one byte a setting, 78 B; the flash keeps the same bytes, and byte 0 nam
 |---|---|
 | 0 | the layout's version: 1 |
 | 1 | the mode: 0 the program, 1 the sun, 2 the moon, 3 the snowflake |
-| 2 | the sun's temperature, u8, by 0.5 °C |
-| 3 | the moon's temperature, u8, by 0.5 °C |
-| 4 | the snowflake's temperature, u8, by 0.5 °C |
+| 2 | the sun's temperature, u8, by 0.5 °C: 10 to 60, 5 to 30 °C |
+| 3 | the moon's temperature, as byte 2 |
+| 4 | the snowflake's temperature, u8, by 0.5 °C: 10 to 34, 5 to 17 °C |
 | 5 | the hysteresis, u8, by 0.05 °C |
-| 6 | the sensor's offset, i8, by 0.1 °C |
-| 7 | the lowest temperature of *within limits*, u8, by 0.5 °C |
-| 8 | the highest temperature of *within limits*, u8, by 0.5 °C |
+| 6 | the sensor's offset, i8, by 0.1 °C: −30 to 30, ±3 °C |
+| 7 | the lowest temperature of *within limits*, as byte 2 |
+| 8 | the highest temperature of *within limits*, as byte 2 |
 | 9 | the buttons' rights: 0 free, 1 within limits, 2 locked |
 | 10 | the temperature shown: 0 by 0.1 °C, 1 by 0.25, 2 by 0.5, 3 by 1 |
 | 11 | the units: 0 °C, 1 °F |

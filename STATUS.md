@@ -87,8 +87,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   to it,
 - **the screen and the menu:** the menus below the main one; the open window's fall and time,
   fixed in the firmware,
-- **the settings:** the range of the set temperature, from the manuals of common thermostats; how
-  the gateway's weekly schedule becomes the grid; the values marked open in
+- **the settings:** how the gateway's weekly schedule becomes the grid; the values marked open in
   [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
 - **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the count of
   PBKDF2's rounds, how the first password is set; what the events' log's line a day holds and the
