@@ -529,9 +529,9 @@ on Zigbee, every 7.5 s.
     program may be changed meanwhile, and runs once the time is confirmed. A mode that needs no
     clock, the sun, the moon or the snowflake, holds on.
 - **Two alarms,** as on a phone but two: each rings on its days at its time until a button is
-  pressed, at most a time fixed in the firmware (**open**); one for the working week and one for
-  the weekend, say. More would come with the firmware. The clock's alarm A holds the nearer of them,
-  so the processor wakes at that minute (DS11929 Rev 18, 3.21: two programmable alarms).
+  pressed, at most 10 minutes; one for the working week and one for the weekend, say. More would
+  come with the firmware. The clock's alarm A holds the nearer of them, so the processor wakes at
+  that minute (DS11929 Rev 18, 3.21: two programmable alarms).
 - **A factory reset** clears the program, the settings, the password and the network's keys, and
   the unit starts as a new one; the events' log keeps the reset. It is made from the menu, where
   the buttons are free; from the phone, with the password; or by the reset button behind the

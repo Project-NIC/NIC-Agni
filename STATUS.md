@@ -46,8 +46,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
   itself, measured on a piece, its resistance and its MOSFET's leakage,
-- **the alarm's piezo:** Murata's sheet, what it draws ringing, its volumes by ear, and the
-  longest an alarm rings,
+- **the alarm's piezo:** Murata's sheet, what it draws ringing, and its volumes by ear,
 - **the DCF77 receiver:** the module, its pitch, its antenna's place in the box, and the noise
   it meets at 77.5 kHz,
 - **the light sensor:** the threshold as it comes, how the brightness rises from it to the dark,
