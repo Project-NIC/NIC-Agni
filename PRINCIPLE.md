@@ -65,8 +65,10 @@ straight.
 - **The processor's own step-down converter runs with the radio:** receiving at 3.3 V, the
   processor draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33); it must be in bypass only
   below 1.95 V (table 24, note 2), which the rail never is. In Stop 2 it goes to bypass by itself
-  (table 7, note 9). Its coil is in the module (DS13252 3.2.1); whether it wants 4.7 µF more
-  outside is **to read** (ST AN5246, AN5165).
+  (table 7, note 9). Its coil is in the module (DS13252 3.2.1). Fed from a switching converter,
+  not from an LDO as on ST's own board (DS13252 figure 10), the module takes the 4.7 µF that ST
+  says may be needed against the supply's ripple (3.2; AN5165 Rev 3, 4.3), on pads 17 and 16
+  ([`PARTS.md`](PARTS.md)).
 
 ## The cells
 
@@ -456,6 +458,11 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
 - **Seven wake lines:** a pin number has one wake line, shared by the ports, sixteen lines of one
   port each (ST's GPIO driver, `stm32wbxx_hal_gpio.c`; RM0434 **to read**), so the six buttons and
   the lid switch take seven numbers.
+- **The module's other pads** (DS13252 6.1, figure 10): VREF+ (4), VDDA (6), VBAT (15), VDD (17)
+  and VDDUSB (32) to 3.3 V, the 4.7 µF on pad 17; VSS (5, 16, 31, 57, 60, 84, 86) to ground;
+  ANT_IN (58) and RF_OUT (59) to ground; ANT_NC (85) to a pad of its own, joined to nothing; NRST
+  (10) through 100 nF to ground, its pull-up inside; PH3-BOOT0 (13) left open, held low inside, so
+  the processor starts from its flash.
 - **After a reset,** until the firmware sets the pins, the bridge's inputs are held low by their
   own pull-downs of 100 kΩ (SLVSFY8B, 7.5), so the bridge sleeps.
 

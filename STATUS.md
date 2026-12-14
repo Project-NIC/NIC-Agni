@@ -27,12 +27,12 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   cells' bay; the pins, VCOM from the low-power timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
-  switch, the converter's inductor and capacitors, the buttons, the lid switch
-  ([`PARTS.md`](PARTS.md)),
+  switch, the converter's inductor and capacitors, the module's capacitors, the buttons, the lid
+  switch ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
-- the module: its step-down converter running with the radio, ST's errata on the crystal
-  ([`PRINCIPLE.md`](PRINCIPLE.md)),
+- the module: its step-down converter running with the radio and its 4.7 µF, its pads, ST's errata
+  on the crystal ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - the sums: the current drawn, switching most, the peak and the relay's coil
   ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
@@ -54,9 +54,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   (23 °C taken),
 - **the test pulse:** whether it is heard, and whether TE's sheet says anything of a pulse the way
   the relay stands,
-- **the module, to read:** whether its step-down converter wants 4.7 µF more outside (ST AN5246,
-  AN5165); the range of the clock's calibration, the wake lines, PB3 after a reset, the clock's
-  1 Hz output (RM0434); ST's errata in their current revision, ES0394 Rev 17,
+- **the module, to read:** AN5165 in its current revision, read in Rev 3; the range of the clock's
+  calibration, the wake lines, PB3 after a reset, the clock's 1 Hz output (RM0434); ST's errata in
+  their current revision, ES0394 Rev 17,
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
 - **the network:** which attributes of the Zigbee clusters; how long one wake to the parent takes,
