@@ -39,8 +39,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 ## What is open
 
-- **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the one type of
-  light its connector is chosen for, its LEDs' resistors and its MOSFET; the filter capacitor,
+- **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
+  itself, measured on a piece, its resistor and its MOSFET's leakage; the filter capacitor,
 - **the light sensor:** the threshold of a dark room, its window in the box, and how much of the
   front light's own light reaches it,
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and

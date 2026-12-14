@@ -22,7 +22,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
-| the front light | optional, not fitted: a light guide over the display, each of its LEDs through a resistor, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the sensor's temperature and the room's light |
+| the front light | optional, not fitted: a light guide over the display, on a connector of two pins, through one resistor, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the sensor's temperature and the room's light |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
@@ -265,16 +265,18 @@ room's light; in the dark, by the front light where it is fitted.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. The
-  board keeps its places, not fitted: a connector for its LEDs, a resistor for each, a
-  MOSFET on the low side driven by a timer's PWM, and the light sensor. A short press lights it for
-  some seconds, unless the light sensor finds the room bright; while the radio sends, it is off.
-- **The current through a resistor follows each LED and the cold:** a white LED's voltage
+  board keeps its places, not fitted: a connector of two pins for the light's two leads, JST SH,
+  one resistor, a MOSFET on the low side driven by a timer's PWM, and the light sensor. Any such
+  light serves, as every one found brings its LEDs out on two leads ([`PARTS.md`](PARTS.md)). A
+  short press lights it for some seconds, unless the light sensor finds the room bright; while the
+  radio sends, it is off.
+- **The current through the resistor follows the LEDs and the cold:** a white LED's voltage
   spreads from part to part and rises in the cold. The PWM's duty is set from the sensor's
   temperature, so that the brightness stays about level, from the room's light, read on while the
   light is on, and from the phone.
 - **The sums take it fitted:** 20 mA at full duty, for 5 s twice a day, and the MOSFET's 1 µA all
   the time.
-- **Open:** the light itself, made or bought, its LEDs and their resistors, the duty against the
+- **Open:** the light itself, measured on a piece, and its resistor, the duty against the
   temperature, and the MOSFET's leakage at 3.3 V (AOS AO3400A gives 1 µA at most at 30 V and
   25 °C, 5 µA at 55 °C).
 
