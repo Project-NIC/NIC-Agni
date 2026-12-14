@@ -22,10 +22,10 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   its menu, the sensor, the relay, its bridge and its daily test pulse, the five buttons in a cross
   and their rights, the settings, the safeguards against tricks, the phone and its password, the
   network, one at a time, what goes over the air and its reports; the cells: their reading, a test
-  of load at each start, their states, the sleep when they are empty, the dips, their kinds, and a
-  pulse cut before the converter stops; one board, the cells at its edge, one lid switch, the
-  terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a box of ABS; the
-  pins, VCOM from the low-power timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  of load at each start, their states, the sleep when they are empty, the dips, their headroom day
+  by day and its trend, and a pulse cut before the converter stops; one board, the cells at its
+  edge, one lid switch, the terminals covered, a label in the cells' bay; the insulation, a slot of
+  2 mm and a box of ABS; the pins, VCOM from the low-power timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
@@ -48,8 +48,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
   for 20 ms, the coil, the radio and the front light kept apart, the converter's input limited to
   100 mA; NiMH below 0 °C,
-- **the cells' values:** *medium*, *weak*, *deepest dip* and *most resistance* for alkaline, lithium
-  and NiMH cells, from their sheets; whether a learned dip's margin holds in the cold; how much
+- **the cells' values:** *medium*, *weak*, *deepest dip*, *most resistance* and the days the trend
+  is drawn through, from the first units' daily lines; whether lithium and NiMH cells leave a
+  month's warning at the unit's draw; whether a learned dip's margin holds in the cold; how much
   rarer the radio speaks when the cells are weak,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),

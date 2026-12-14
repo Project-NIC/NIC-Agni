@@ -73,7 +73,7 @@ straight.
 ## The cells
 
 What the unit knows of its cells and what it does with it: two limits set by the hardware, and
-above them the values of the cells' kind.
+above them the cells' headroom under the coil, followed day by day, whatever their kind.
 
 - **The voltage is read through a divider switched on for the reading:** fresh lithium cells stand
   at some 3.6 V, above the processor's 3.3 V, so no pin sees them straight. A P-channel MOSFET on
@@ -115,25 +115,26 @@ on a meter, without a load, and fail under one. The test finds them by their res
   would only bring them down.
 - **Then under the coil,** some 100 mA, in the start's reset pulse, watched and cut as every pulse.
 - **From the two dips follows the cells' resistance,** roughly: the radio's current is typical
-  alone, the coil's resistance ±10 %. Above the kind's *most resistance* the cells are bad,
-  whatever their voltage at rest: two cells at 3.2 V that fall to 2.5 V under the coil have
-  several ohms, against 0.24–0.48 Ω for two lithium cells at 21 °C (Energizer L91GL0618).
-- **Cells that pass** are judged by the kind's values below; fresh cells at 3.6 V pass.
+  alone, the coil's resistance ±10 %. Above *most resistance* the cells are bad, whatever their
+  voltage at rest: two cells at 3.2 V that fall to 2.5 V under the coil have several ohms, against
+  0.3–0.6 Ω for two fresh alkaline cells (Energizer EBC-1102Q), 0.24–0.48 Ω for two lithium cells
+  at 21 °C (L91GL0618) and some 0.05 Ω for two NiMH cells at 1 kHz (Panasonic BK-3MCDE).
+- **Cells that pass** are judged by their headroom (below); fresh cells of any kind pass.
 - **Cells put in cold** show more resistance until they warm; opening the cover again repeats the
   test.
 
-**The states:** strong, medium and weak from the values of the cells' kind (below), empty from the
-limits above, bad from the test at the start.
+**The states:** strong, medium and weak from the cells' headroom and its trend (below), empty from
+the limits above, bad from the test at the start.
 
 | state | when | the bar | what the unit does |
 |---|---|---|---|
-| strong | the voltage at rest and the dips within the kind's values | nothing | everything |
-| medium | the voltage at rest below the kind's *medium* | a cell, half | everything |
-| weak | the voltage at rest below the kind's *weak*, or a dip deeper than its *deepest dip* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
+| strong | the headroom, its trend and the dips within the values | nothing | everything |
+| medium | the headroom below *medium* | a cell, half | everything |
+| weak | the headroom below *weak*, its trend reaching empty within *warning*, or a dip deeper than *deepest dip* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
 | empty | 2.1 V under the coil's load, or a pulse cut | a cell, crossed | the relay reset, the output off; then it sleeps until the cover is opened (below) |
-| bad | at a start, 2.1 V under the radio's load, or a resistance above the kind's *most resistance* | a cell with an exclamation mark | no pulse; it sleeps until the cover is opened, as when empty |
+| bad | at a start, 2.1 V under the radio's load, or a resistance above *most resistance* | a cell with an exclamation mark | no pulse; it sleeps until the cover is opened, as when empty |
 
-- **Strong and medium follow the readings,** up and down; **weak, empty and bad hold** until the
+- **Strong and medium follow the headroom,** up and down; **weak, empty and bad hold** until the
   cells' cover is opened, which the lid switch tells, and through a restart (below).
 - **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
   event, sends one last report, which says the cells are empty and the unit sleeps until they are
@@ -153,7 +154,7 @@ limits above, bad from the test at the start.
 - **A dip** is the cells' fall under a load, the coil's or the radio's, and their recovery. After
   a switching the lowest reading is followed; once the voltage has recovered and holds, or falls
   only slowly, the bottom and the peak it recovered to are kept, with the temperature and the time.
-  A swing smaller than the kind's *least dip* is not kept.
+  A swing smaller than *least dip* is not kept.
 - **The cells' resistance** follows from a coil's dip, the swing over the coil's current; the
   coil's resistance, ±10 %, and its temperature make it rough.
 - **The last 8, 16 or 32 are kept,** 32 as it comes, some 10 B each, shown in the menu's
@@ -172,24 +173,45 @@ limits above, bad from the test at the start.
   start that takes it back sends no pulse and goes back to sleep, as one that takes bad back; after
   a cut pulse alone the start resets the relay. The log is plain text, an event a line in
   `key=value` as the boot log has it, read by any editor; its place in the flash is **open**. Starts
-  and such events come a few times in the cells' life, so the flash does not wear.
+  and such events come a few times in the cells' life; the headroom's line each day (below) adds
+  some 20 kB a year.
 
-**The cells' kind,** chosen in the menu: alkaline as it comes, lithium or NiMH. Each kind is a table
-of values, set in the menu or from the phone at any time:
+**The headroom,** followed day by day, whatever the cells' kind:
+
+- **The headroom** is the lowest voltage under the coil in a day, less the 2.1 V of empty. It is
+  met at the test pulse's fixed hour or at a switching: the same load each time, in a room, so it
+  does not jump as a percentage would. It serves alkaline, lithium and NiMH cells, old or new;
+  cells put in used show a small headroom at once.
+- **Each day one line** goes into the events' log: the time, the voltage at rest, the lowest under
+  the coil and the temperature, some 60 B. The lines are the cells' discharge curve, read in any
+  editor or spreadsheet.
+- **The trend** is a straight line through the headroom of the last days since the cells were put
+  in; how many days is **open**. Where it meets zero is the estimate of the time left; below
+  *warning*, a month as it comes, the cells are weak. The estimate goes in the reports and to the
+  phone; the screen shows the state.
+- **Alkaline cells slope all their life,** their resistance rising some six times (Energizer,
+  Alkaline Handbook, 2018, fig. 10), so their trend warns early. Lithium and NiMH cells stay
+  nearly flat and fall at the end (L91GL0618, Discharge Profile; BK-3MCDE, Discharge); how long the
+  fall lasts at the unit's draw, tens of µA, the sheets do not show, as their curves start at
+  1 mA. With them the warning comes with the fall; whether it leaves a month is **open**, read from
+  the first units' lines.
+
+**The values,** one table for every kind of cell, set in the menu or from the phone at any time:
 
 | value | what it does |
 |---|---|
-| *medium* | the voltage at rest below which the cells are medium |
-| *weak* | the voltage at rest below which they are weak |
+| *medium* | the headroom below which the cells are medium |
+| *weak* | the headroom below which they are weak |
+| *warning* | the time left by the trend below which they are weak; a month as it comes |
 | *deepest dip* | a dip deeper than it makes them weak: a voltage, or learned: the dip of the first switching after new cells, with a margin added, 30 % as it comes |
 | *least dip* | the smallest swing kept as a dip; 0.2 V as it comes |
 | *most resistance* | the cells' resistance above which the start's test finds them bad |
 
-- **The values for each kind are open:** from the cells' sheets (Energizer EBC-1102Q, L91GL0618;
-  a NiMH cell's sheet to find) and the first unit.
-- **Only the dip is learned:** one switching shows a cell's resistance, not its chemistry's
-  voltages at rest. The cold deepens the dips; whether a learned dip's margin holds then is
-  **open**, tried on the first unit, whose dips carry their temperature.
+- **The values are open,** *warning*, *least dip* and the learned dip's margin aside: from the
+  first units' lines.
+- **Only the dip is learned,** from the first switching after new cells. The cold deepens the
+  dips; whether a learned dip's margin holds then is **open**, tried on the first unit, whose dips
+  carry their temperature.
 
 ## The processor's day
 
@@ -285,7 +307,7 @@ that the set temperature, the date and the time.
   faster after a while.
 - **The main menu:** the program; the temperature; the clock (the time, the date, 12 or 24 hours);
   the display (the front light, °C or °F, the blink); the network (none, Zigbee or Bluetooth, and
-  joining); the cells (their kind, its values, the dips kept); the information (the firmware, the
+  joining); the cells (their values, the dips kept); the information (the firmware, the
   cells' state and dips, the events). The password, the buttons' rights
   and their limits are set only from the phone ([the settings](#the-settings)).
 
@@ -414,8 +436,7 @@ buttons are free, from the menu. What the menu looks like is **open**.
 | the units | °C, °F | °C | yes | yes |
 | the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
 | the blink | off, once a minute | off | yes | no |
-| the cells' kind | alkaline, lithium, NiMH | alkaline | yes | no |
-| the cells' values | for each kind: *medium*, *weak*, *deepest dip*, a voltage or learned with a margin, *least dip*, *most resistance* | **open**; *least dip* 0.2 V, the margin 30 % | yes | no |
+| the cells' values | *medium*, *weak*, *warning*, *deepest dip*, a voltage or learned with a margin, *least dip*, *most resistance* | **open**; *warning* a month, *least dip* 0.2 V, the margin 30 % | yes | no |
 | the dips kept | 8, 16, 32 | 32 | yes | no |
 | the output | switching, locked as a thermometer | switching | yes | yes |
 | the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |

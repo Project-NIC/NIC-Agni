@@ -156,8 +156,11 @@ own LCD controller.
   do.
 - **The dips in the flash** — a record at every switching would wear it; the RAM holds the dips,
   and the flash only the starts and the cells' events.
-- **A kind learned by itself** — one switching shows a cell's resistance, not its chemistry's
-  voltages at rest; the dip alone is learned.
+- **The cells' kind, chosen in the menu or learned** — each kind wanted its own voltages, few would
+  set them, and neither the voltage at rest nor the resistance tells the kinds apart: a lithium
+  cell past half its life holds some 1.55 V at 1 mA and 0.12 Ω (Energizer L91GL0618), as a fresh
+  alkaline cell does, 1.6 V and 150–300 mΩ (Alkaline Handbook, 2018; EBC-1102Q). The headroom
+  under the coil serves every kind.
 - **A latch that holds the converter off while the cells are empty** — two MOSFETs and resistors
   of megaohms would hold it only against a leakage far below the 1 µA AOS guarantee, and one built
   against that guarantee takes a dozen parts; the processor's sleep and the events' log do the same.
