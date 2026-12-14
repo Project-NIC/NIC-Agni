@@ -71,6 +71,8 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   start often.
 - **A factory reset:** from the menu where the buttons are free, from the phone, or by a button
   behind the cells' cover; it clears the program, the settings, the password and the network.
+- **Two alarms,** each with its days of the week and its time, a sound of four and a volume of
+  four, rung by a piezo.
 - **The clock by radio, optional:** a DCF77 receiver may be fitted, switched on in the menu.
 - **Five buttons in a cross:** Menu in the middle, larger, with the on/off sign; a short press opens
   the menu where the buttons are allowed, a hold opens the phone's window, a long hold switches the

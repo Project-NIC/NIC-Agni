@@ -31,6 +31,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the lid switch | a lever microswitch, open while the front, the cells' cover, is on; closed as it comes off | a pin that wakes it |
 | the reset button | behind the cells' cover: held, a factory reset | a pin that wakes it |
 | the DCF77 receiver | optional, not fitted: a module with its antenna, the time by radio | a pin to its PON; its pulses to a pin that wakes it |
+| the alarm's piezo | a passive piezo buzzer, driven both ways | a timer's two outputs, TIM16's CH1 and CH1N |
 | the radio | Bluetooth LE and Zigbee, in the processor, one firmware | — |
 | the page | the phone's side: a web page using Web Bluetooth, installed as an app | the radio |
 | the gateway | optional: a Zigbee gateway on a local computer, or a Bluetooth listener | the radio |
@@ -326,11 +327,12 @@ that the set temperature, the date and the time.
 - **The main menu:** the mode (the program, the sun, the moon, the snowflake); the program; the
   temperatures (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the
   clock (the time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is fitted);
-  the display (the temperature's step, °C or °F, the blink; the front light, where it is fitted);
-  the open window; the second button, where it is fitted; the output; the network (none, Zigbee or
-  Bluetooth, and joining); the information (the firmware, the cells' state and dips, the events);
-  the factory reset. The password, the buttons' rights and their limits are set only from the phone
-  ([the settings](#the-settings)). The menus below the main one are **open**.
+  the alarms (their days and times, the sound, the volume); the display (the temperature's step, °C
+  or °F, the blink; the front light, where it is fitted); the open window; the second button, where
+  it is fitted; the output; the network (none, Zigbee or Bluetooth, and joining); the information
+  (the firmware, the cells' state and dips, the events); the factory reset. The password, the
+  buttons' rights and their limits are set only from the phone ([the settings](#the-settings)). The
+  menus below the main one are **open**.
 
 ## The sensor
 
@@ -368,7 +370,7 @@ with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C
 leads serves.
 
 - **Its supply** is the 3.3 V. PON, from PB15, high holds it asleep and low wakes it; T, its pulses
-  of the time, active low, goes to PB6, a wake line ([The pins](#the-pins)) (Espruino, *DCF77*;
+  of the time, active low, goes to PD1, a wake line ([The pins](#the-pins)) (Espruino, *DCF77*;
   a module's sheet on Parallax's forum).
 - **What it draws:** sellers give 1.1–3.3 V and 85 µA at most, with no maker's sheet and no figure
   asleep. MAS6180B, one such receiver, draws 31–68–85 µA at 3.6 V and 0.1 µA at most asleep, and
@@ -379,6 +381,16 @@ leads serves.
   in stock: the module is soldered by hand.
 - **Open:** the module, its pitch and its antenna's place in the box; the display's and the
   converter's noise at 77.5 kHz, tried on the first unit. A hall of steel takes no signal.
+
+**The alarm's piezo,** a passive piezo buzzer, Murata PKLCS1212E4001-R1 ([`PARTS.md`](PARTS.md)),
+lies between PB8 and PB6, TIM16's CH1 and its complementary CH1N, AF14 (DS11929 Rev 18, tables 17
+and 18). The timer drives it both ways at some 4 kHz by itself, 6.6 V from peak to peak; the
+processor only starts and stops it.
+
+- **Four volumes by the duty:** the tone's strength follows sin(π × duty): 50 % full, 25 % some
+  −3 dB, 10 % some −10 dB, 5 % some −16 dB. What the ear hears is tried on the first unit.
+- **Four sounds,** patterns of beeps, fixed in the firmware.
+- **What it draws:** nothing at rest; ringing, a few mA, from its sheet (**to read**).
 
 ## The relay
 
@@ -473,6 +485,9 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
 | the time zone | by whole hours, shown with a city, such as +1 Prague | +1 | yes | yes |
 | summer time | auto, by the EU's rule; off, winter time all year | auto | yes | yes |
+| the alarms | two, each on or off, with its days of the week and its time to the minute | off; the first Monday to Friday at 6:00, the second Saturday and Sunday at 8:00 | yes | no |
+| the alarm's sound | one of four | the first | yes | no |
+| its volume | 1 to 4 | 4 | yes | no |
 | the front light | off, at each press, below the threshold; where it is fitted | below the threshold | yes | no |
 | its brightness | 10 to 100 %, by 10 % | **open** | yes | no |
 | *dynamic* | on, off: below the threshold the brightness follows the room's light | off | yes | no |
@@ -513,13 +528,17 @@ on Zigbee, every 7.5 s.
     confirmed, with OK at the end of setting it, or from the phone, the gateway or DCF77; the
     program may be changed meanwhile, and runs once the time is confirmed. A mode that needs no
     clock, the sun, the moon or the snowflake, holds on.
+- **Two alarms,** as on a phone but two: each rings on its days at its time until a button is
+  pressed, at most a time fixed in the firmware (**open**); one for the working week and one for
+  the weekend, say. More would come with the firmware. The clock's alarm A holds the nearer of them,
+  so the processor wakes at that minute (DS11929 Rev 18, 3.21: two programmable alarms).
 - **A factory reset** clears the program, the settings, the password and the network's keys, and
   the unit starts as a new one; the events' log keeps the reset. It is made from the menu, where
   the buttons are free; from the phone, with the password; or by the reset button behind the
   cells' cover, held for 5 s, which also saves a unit whose password is forgotten. Whoever opens
   the box can so unlock it; the lid switch keeps the opening in the events.
 - **The range of the set temperature** is **open**, from the manuals of common thermostats.
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 68 B, the
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 78 B, the
   program 42 B of it, the password's key and its salt 48 B more. A unit on Zigbee then has its
   program at once after a change of cells, and keeps it while its gateway is away.
 - **The unit keeps a week:** a calendar of months or holidays is the gateway's, which changes the
@@ -608,16 +627,18 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
 | 7 | PC3 | the cells' divider, on | output |
 | 8 | PC2 | the cells' divider, its middle | ADC1_IN3 |
 | 10 | NRST | programming | — |
-| 14 | PB8 | the reset button | input, its pull-up, wake line 8 |
+| 12 | PC0 | the reset button | input, its pull-up, wake line 0 |
+| 14 | PB8 | the alarm's piezo | TIM16_CH1, AF14 |
 | 18, 19, 20 | PB7, PB5, PB4 | buttons | inputs, wake lines 7, 5, 4 |
 | 22, 23, 24 | PC10, PC11, PC12 | buttons | inputs, wake lines 10, 11, 12 |
 | 25, 26 | PA13, PA14 | programming, SWDIO and SWCLK | AF0 |
 | 27 | PA15 | the lid switch | input, wake line 15 |
+| 34 | PD1 | the DCF77 receiver's T | input, wake line 1 |
 | 35 | PB13 | the sensors' I²C, SCL | I2C3_SCL, AF4 |
 | 36 | PC6 | the sensors' supply and their I²C pull-ups | output |
 | 37 | PB14 | the sensors' I²C, SDA | I2C3_SDA, AF4 |
 | 38 | PB15 | the DCF77 receiver's PON | output |
-| 39 | PB6 | the DCF77 receiver's T | input, wake line 6 |
+| 39 | PB6 | the alarm's piezo | TIM16_CH1N, AF14 |
 | 48 | PB2 | the display's VCOM | LPTIM1_OUT, AF1; RTC_OUT, AF0 |
 | 50 | PA8 | the front light's MOSFET | TIM1_CH1, AF1 |
 | 51 | PA9 | the front light, found by its resistance | input with its pull-down at a start, then analog |
@@ -628,14 +649,15 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
   (DS13252 6.2.6).
 - **Left free:** PB10, PB11 and PC5, which would each want a capacitor of 3.3 pF beside its pad
   (6.2.4); PC13, PH3 and PA2, which disturb the crystal when they toggle (ES0394); PB0 and PB1,
-  which only revision X brings out (figure 2), so that the board takes either revision. Thirteen
+  which only revision X brings out (figure 2), so that the board takes either revision. Eleven
   pins of the outer ring stay free besides, PB3 among them, kept from the buttons as after a reset
   it is the debug port's JTDO, its state then **to read** (RM0434).
 - **Each side of the module serves one part of the board,** as figure 2 shows it from below: the
   bridge and the cells' divider on the right, beside the analog supply; the buttons, the lid switch
   and programming at the bottom; the sensors and the DCF77 receiver on the left; the reset button at
-  the corner, pad 14; the display and the front light at the top. The display's SPI takes three
-  neighbouring pads of one port, the sensors' I²C three neighbouring pads.
+  the corner, pad 12; the alarm's piezo on pads 14 and 39, on two sides; the display and the front
+  light at the top. The display's SPI takes three neighbouring pads of one port, the sensors' I²C
+  three neighbouring pads.
 - **Nine wake lines:** a pin number has one wake line, shared by the ports, sixteen lines of one
   port each (ST's GPIO driver, `stm32wbxx_hal_gpio.c`; RM0434 **to read**), so the six buttons, the
   lid switch, the reset button and the DCF77 receiver take nine numbers.

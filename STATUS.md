@@ -27,9 +27,10 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   dips, their headroom day by day and its trend, and a pulse cut before the converter stops; one
   board, the cells at its edge, one lid switch, the terminals covered, a label in the cells' bay;
   the insulation, a slot of 2 mm and a box of ABS; the pins, VCOM from the low-power timer, the
-  clock kept on VBAT, three cases at a start, a factory reset, the clock by DCF77 optional; the
-  flash: the program's room, the settings kept always, the logs in rings, updates over Bluetooth;
-  the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
+  clock kept on VBAT, three cases at a start, a factory reset, two alarms on a piezo, the clock by
+  DCF77 optional; the flash: the program's room, the settings kept always, the logs in rings,
+  updates over Bluetooth; the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md),
+  [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
@@ -45,6 +46,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
   itself, measured on a piece, its resistance and its MOSFET's leakage,
+- **the alarm's piezo:** Murata's sheet, what it draws ringing, its volumes by ear, and the
+  longest an alarm rings,
 - **the DCF77 receiver:** the module, its pitch, its antenna's place in the box, and the noise
   it meets at 77.5 kHz,
 - **the light sensor:** the threshold as it comes, how the brightness rises from it to the dark,

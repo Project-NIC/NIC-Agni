@@ -60,7 +60,7 @@ says what the data are. Something new takes a new number; the frame stays.
 | number | item | read | written |
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
-| 1 | the settings, the whole table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings), 68 B ([below](#the-settings)) | yes | signed |
+| 1 | the settings, the whole table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings), 78 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
 | 3 | the events' log, as text ([`PRINCIPLE.md`](PRINCIPLE.md#the-cells)) | yes | no |
 | 4 | the boot log: its records of 64 B, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
@@ -108,7 +108,7 @@ Item 0, 17 B:
 
 ## The settings
 
-Item 1, one byte a setting, 68 B; the flash keeps the same bytes, and byte 0 names their layout.
+Item 1, one byte a setting, 78 B; the flash keeps the same bytes, and byte 0 names their layout.
 
 | byte | what |
 |---|---|
@@ -138,7 +138,17 @@ Item 1, one byte a setting, 68 B; the flash keeps the same bytes, and byte 0 nam
 | 23 | the output: 0 switching, 1 a thermometer |
 | 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener |
 | 25 | DCF77: 0 off, 1 on |
-| 26–67 | the program: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
+| 26 | the first alarm: 0 off, 1 on |
+| 27 | its days: bit 0 Monday to bit 6 Sunday |
+| 28 | its hour, 0 to 23 |
+| 29 | its minute, 0 to 59 |
+| 30 | the second alarm: 0 off, 1 on |
+| 31 | its days, as byte 27 |
+| 32 | its hour |
+| 33 | its minute |
+| 34 | the alarm's sound: 0 to 3 |
+| 35 | its volume: 1 to 4 |
+| 36–77 | the program: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
 
 ## The window
 
