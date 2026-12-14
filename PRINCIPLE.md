@@ -476,10 +476,10 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | yes |
 | the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | yes |
 | the snowflake | a temperature against frost, 5 to 17 °C, by 0.5 °C | 7 °C | yes | yes |
-| the program running | P1 to P4, fixed; U1 to U4, one's own; B, from the phone; Z, from the gateway | U1 | yes | yes |
+| the program running | P1 to P4, fixed; U1 to U4, one's own; B, from Bluetooth; Z, from Zigbee | U1 | yes | yes |
 | U1 to U4 | each a week, each day 48 half hours, each the sun or the moon | each the sun from 6:00 to 22:00 | yes | no |
-| B | the phone's week: up to 48 changes a day, each a time to the minute and a temperature | empty | no | no |
-| Z | the gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
+| B | the week from Bluetooth, the Bluetooth listener's or the phone's, as it is sent: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
+| Z | the Zigbee gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
 | the set temperature | the sun's or the moon's, or B's or Z's own; the arrows change it until the program next changes | from the program | yes; within limits too | yes |
 | the hysteresis | by 0.05 °C, as the boiler wants: some 2 °C for a pellet boiler that must not start often | 0.25 °C | yes | yes |
 | the sensor's offset | ±3 °C, by 0.1 °C | 0 | yes | no |
@@ -520,11 +520,13 @@ on Zigbee, every 7.5 s.
     from Friday 13:00 to Monday 7:00.
   - **U1 to U4, one's own,** each a grid of half hours, as a cheap thermostat has it: 48 a day from
     Monday, each the sun or the moon; set at the unit and from the phone.
-  - **B from the phone, Z from the gateway,** each a week of its own times and temperatures, kept
-    as it comes and run by the unit while the phone or the gateway is away: up to 48 changes a day,
-    each a time to the minute and a temperature by 0.01 °C, a day's changes in time order, the
-    temperatures within 5 to 30 °C. So Danfoss's Ally keeps a gateway's schedule without changing
-    it (its Zigbee Cluster Specification, Ally 1.12, 09-04-2021).
+  - **B from Bluetooth, the Bluetooth listener or the phone, Z from the Zigbee gateway,** a system
+    each, each a week of its own times and temperatures, kept as it comes and run by the unit while
+    its sender is away: up to 48 changes a day, each a time to the minute and a temperature by
+    0.01 °C, a day's changes in time order, the temperatures within 5 to 30 °C. So Danfoss's Ally
+    keeps a gateway's schedule without changing it (its Zigbee Cluster Specification, Ally 1.12,
+    09-04-2021). How the listener sends a week of B, larger than the moment after an advertisement,
+    is **open** ([The network](#the-network)).
   - **Over Zigbee** ([The network](#the-network)) the gateway writes the sun's and the moon's
     temperatures as the Thermostat cluster's occupied and unoccupied setpoints; its weekly schedule
     (Set Weekly Schedule) becomes Z, read back by Get Weekly Schedule and emptied by Clear Weekly

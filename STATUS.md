@@ -21,17 +21,16 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   the processor's day and the open window, the display always showing with its screen, its blink and
   its menu, the sensor, the relay, its bridge and its daily test pulse, the five buttons in a cross
   and their rights, the settings, one byte each, ten programs: four fixed, four of one's own in half
-  hours of the sun and the moon, one from the phone and one from the gateway with their own
-  temperatures, the snowflake against frost a mode, the safeguards against tricks, the phone and its
-  password, the network, one at a time, what goes over the air, Zigbee's own reports; the cells:
-  their reading, a test of load at each start, their states, the sleep when they are empty, the
-  dips, their headroom day by day and its trend, and a pulse cut before the converter stops; one
-  board, the cells at its edge, one lid switch, the terminals covered, a label in the cells' bay;
-  the insulation, a slot of 2 mm and a box of ABS; the pins, VCOM from the low-power timer, the
-  clock kept on VBAT, three cases at a start, a factory reset, two alarms on a piezo, the clock by
-  DCF77 optional; the flash: the program's room, the settings kept always, the logs in rings,
-  updates over Bluetooth; the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md),
-  [`FRAMES.md`](FRAMES.md)),
+  hours of the sun and the moon, one from Bluetooth and one from Zigbee with their own temperatures,
+  the snowflake against frost a mode, the safeguards against tricks, the phone and its password, the
+  network, one at a time, what goes over the air, Zigbee's own reports; the cells: their reading, a
+  test of load at each start, their states, the sleep when they are empty, the dips, their headroom
+  day by day and its trend, and a pulse cut before the converter stops; one board, the cells at its
+  edge, one lid switch, the terminals covered, a label in the cells' bay; the insulation, a slot of
+  2 mm and a box of ABS; the pins, VCOM from the low-power timer, the clock kept on VBAT, three
+  cases at a start, a factory reset, two alarms on a piezo, the clock by DCF77 optional; the flash:
+  the program's room, the settings kept always, the logs in rings, updates over Bluetooth; the
+  frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
@@ -88,9 +87,10 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   to it,
 - **the screen and the menu:** the menus below the main one; the open window's fall and time,
   fixed in the firmware,
-- **the settings:** how B and Z show on the screen, what an empty one does, how the gateway chooses
-  Z and what it reads as the week's count; how the settings of 2893 B are kept in the flash; the
-  values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
+- **the settings:** how the Bluetooth listener sends a week of B; how B and Z show on the screen,
+  what an empty one does, how the gateway chooses Z and what it reads as the week's count; how the
+  settings of 2893 B are kept in the flash; the values marked open in
+  [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
 - **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the count of
   PBKDF2's rounds, how the first password is set; what the events' log's line a day holds and the
   hour the day closes,
