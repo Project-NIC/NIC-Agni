@@ -25,7 +25,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   of load at each start, their states, the sleep when they are empty, the dips, their headroom day
   by day and its trend, and a pulse cut before the converter stops; one board, the cells at its
   edge, one lid switch, the terminals covered, a label in the cells' bay; the insulation, a slot of
-  2 mm and a box of ABS; the pins, VCOM from the low-power timer ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  2 mm and a box of ABS; the pins, VCOM from the low-power timer; the flash: the program's room, the
+  settings kept always, the logs in rings, updates over Bluetooth ([`PRINCIPLE.md`](PRINCIPLE.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
@@ -58,29 +59,26 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   the relay stands,
 - **the module, to read:** AN5165 in its current revision, read in Rev 3; the range of the clock's
   calibration, the wake lines, PB3 after a reset, the clock's 1 Hz output (RM0434); ST's errata in
-  their current revision, ES0394 Rev 17,
+  their current revision, ES0394 Rev 17; the loader's size, place and the pages it erases
+  (AN5247), the network's data's size (AN5492, 6.4), writing the flash while the radio's core runs
+  (AN5289),
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
 - **the network:** which attributes of the Zigbee clusters; how long one wake to the parent takes,
   from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how
-  joining is started at the unit and how the gateway's settings are secured; whether ST's Zigbee
-  stack keeps the network in the flash, and how the gateway takes back a unit silent for days after
-  its cells are changed; the Bluetooth listener's format, BTHome v2 a candidate,
+  joining is started at the unit and how the gateway's settings are secured; how the gateway takes
+  back a unit silent for days after its cells are changed; the Bluetooth listener's format, BTHome
+  v2 a candidate,
 - **direct binding** to a radiator valve, an electric heater or a relay: it depends on the device,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
   offers shorter pulses at higher voltages on request; the coil is held at its rated voltage by PWM,
-- **the program's room:** how much of the 560 kB the program takes, how updates come over the air,
-  and the RAM left to it,
+- **the program's room:** how much of its 492 kB the program takes, from a build, and the RAM left
+  to it,
 - **the screen and the menu:** how a step of the program is marked day or night; the open window's
   fall and time; the menus below the main one,
-- **the settings' place in the flash:** the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) in
-  a region set apart for it, with the password's hash; the values marked open there,
-- **the boot log:** the last starts, as
-  [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) of NIC-SDK has it,
-- **the events' log:** plain text, an event a line, and its place in the flash, so that the
-  cells' state outlives a restart,
+- **the settings:** the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
 - **the page's frames,** designed, shown byte by byte and agreed before any code,
 - **the firmware and the page,**
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a

@@ -172,9 +172,9 @@ the limits above, bad from the test at the start.
   and bad hold through a restart. Empty is written only once a whole pulse has reset the relay, so a
   start that takes it back sends no pulse and goes back to sleep, as one that takes bad back; after
   a cut pulse alone the start resets the relay. The log is plain text, an event a line in
-  `key=value` as the boot log has it, read by any editor; its place in the flash is **open**. Starts
-  and such events come a few times in the cells' life; the headroom's line each day (below) adds
-  some 20 kB a year.
+  `key=value` as the boot log has it, read by any editor; its place is in [The flash](#the-flash).
+  Starts and such events come a few times in the cells' life; the headroom's line each day (below)
+  adds some 23 kB a year.
 
 **The headroom,** followed day by day, whatever the cells' kind:
 
@@ -449,6 +449,52 @@ buttons are free, from the menu. What the menu looks like is **open**.
 Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, the holds of 5 and
 10 s; the cells empty at 2.1 V under the coil's load, and a pulse cut at 1.8 V.
 
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the whole table is
+  under 300 B, the week's program some 112 B of it even at 8 steps a day of 2 B each, the time by
+  10 minutes and the temperature by 0.5 °C, the password's hash and its salt some 48 B. A unit on
+  Zigbee then has its program at once after a change of cells, and keeps it while its gateway is
+  away.
+- **The unit keeps a week:** a calendar of months or holidays is the gateway's, which changes the
+  program or the set temperature at any time.
+
+## The flash
+
+The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 464 kB
+([The network](#the-network)); the 560 kB below are the unit's.
+
+| from | size | what |
+|---|---|---|
+| 0x08000000 | 28 kB | ST's loader for updates over Bluetooth, BLE_Ota |
+| 0x08007000 | 492 kB | the program's room; the program takes what a build shows |
+| 0x08082000 | 8 kB | the settings and the network's data |
+| 0x08084000 | 16 kB | the events' log |
+| 0x08088000 | 16 kB | the boot log |
+| 0x0808C000 | 464 kB | ST's wireless stack, the radio's core's |
+
+- **The flash is written 64 bits at a time,** each double word once until its page of 4 kB is
+  erased; a write takes at most 90.8 µs, an erase at most 24.5 ms, at some 3.4 mA (DS11929
+  table 65); a page takes 10 000 erases (table 66).
+- **The settings and the network's data:** each change writes a whole new copy with its number and
+  a check, and the newest whole copy counts; a full page is copied into the other and erased. ST's
+  Zigbee stack hands its data to the application to keep (ST AN5492 and ST's wiki on Zigbee's
+  persistent data, known from search); the unit keeps them here, so that it rejoins after a change
+  of cells without pairing. Their size is **to read** (AN5492, 6.4).
+- **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
+  The events' log takes a line a day, some 60 B filled to 64 B, some 23 kB a year: it keeps six to
+  eight months, enough for the cells' trend, read from the phone at any time. The boot log keeps
+  its 64 records of 64 B
+  ([`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md)); a record written
+  again as the start goes takes a new place, the newest copy counting, so 16 kB hold the last 64
+  starts written up to three times each.
+- **A write cut by a power loss** fails its check and is passed over. No write runs during a coil
+  pulse; how the processor writes while the radio's core runs is **to read** (ST AN5289).
+- **Updates come over Bluetooth from the phone's page:** ST's loader writes the new program over
+  the old, so the room is not halved, and a cut update leaves the loader, which takes it again.
+  Zigbee's own updates are not used: they keep the whole new image beside the running one. The
+  loader's size and place, as ST's forum gives them, and which pages it erases are **to read**
+  (ST AN5247).
+- **No memory outside the processor:** the data are some tens of kB.
+
 ## The board
 
 - **One board carries everything,** the cells' holder at its edge. It hangs on the boiler's wires,
@@ -569,9 +615,8 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   Zigbee alone is **open**, measured on the first unit.
 - **One network at a time:** Zigbee or a Bluetooth listener, never both; Bluetooth beside Zigbee
   serves only the phone's window.
-- **The program's room:** how much of the 560 kB the program with its menus, its fonts and its
-  clusters takes is known from a build; an update over the air that keeps the new image beside the
-  old would halve it. How updates come, and the RAM left to the program, are **open**.
+- **The program's room:** 492 kB ([The flash](#the-flash)); how much the program with its menus,
+  its fonts and its clusters takes is known from a build. The RAM left to it is **open**.
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
   at a set interval it asks its parent, a mains-powered device of the network, for messages. A
@@ -583,8 +628,8 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   remove it and call for pairing again. Its last report says that it sleeps until the cells are
   changed ([The cells](#the-cells)), so that the gateway knows it went on purpose. The network's
   keys stay in the flash; after the cells are changed the unit rejoins by itself, without pairing.
-  Whether ST's Zigbee stack keeps the network in the flash by itself is **to read**; how the gateway
-  used takes back a child silent for days is **open**. The phone needs no pairing
+  ST's stack hands them to the application, which keeps them ([The flash](#the-flash)); how the
+  gateway used takes back a child silent for days is **open**. The phone needs no pairing
   ([The phone](#the-phone)), so a cell change leaves it as it was.
 
 **What goes over the air:**
