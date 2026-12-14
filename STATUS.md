@@ -62,8 +62,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   take it,
 - **the network:** which attributes of the Zigbee clusters; how long one wake to the parent takes,
   from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how
-  joining is started at the unit and how the gateway's settings are secured; the Bluetooth
-  listener's format, BTHome v2 a candidate,
+  joining is started at the unit and how the gateway's settings are secured; whether ST's Zigbee
+  stack keeps the network in the flash, and how the gateway takes back a unit silent for days after
+  its cells are changed; the Bluetooth listener's format, BTHome v2 a candidate,
 - **direct binding** to a radiator valve, an electric heater or a relay: it depends on the device,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,

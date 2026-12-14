@@ -136,9 +136,11 @@ limits above, bad from the test at the start.
 - **Strong and medium follow the readings,** up and down; **weak, empty and bad hold** until the
   cells' cover is opened, which the lid switch tells, and through a restart (below).
 - **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
-  event, sends one last report, clears the screen and sleeps in Stop 2, woken by the lid switch
-  alone: no readings, no radio, no pulses. The rail then draws what it draws asleep, some 13 µA at
-  most ([The processor's day](#the-processors-day)), the display's VCOM still inverted each second.
+  event, sends one last report, which says the cells are empty and the unit sleeps until they are
+  changed ([The network](#the-network)), clears the screen and sleeps in Stop 2, woken by the lid
+  switch alone: no readings, no radio, no pulses. The rail then draws what it draws asleep, some
+  13 µA at most ([The processor's day](#the-processors-day)), the display's VCOM still inverted
+  each second.
   The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
   and the converter start again, the start finds the state in the events' log (below) and sleeps
   again.
@@ -554,6 +556,13 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   should answer within seconds asks every few seconds, and a unit that only reports asks at its
   reports' interval. A parent drops a child silent for too long; the timeout of the gateway used is
   **open**.
+- **Empty cells do not take the unit off the network:** it sends no Zigbee leave, which would
+  remove it and call for pairing again. Its last report says that it sleeps until the cells are
+  changed ([The cells](#the-cells)), so that the gateway knows it went on purpose. The network's
+  keys stay in the flash; after the cells are changed the unit rejoins by itself, without pairing.
+  Whether ST's Zigbee stack keeps the network in the flash by itself is **to read**; how the gateway
+  used takes back a child silent for days is **open**. The phone needs no pairing
+  ([The phone](#the-phone)), so a cell change leaves it as it was.
 
 **What goes over the air:**
 
