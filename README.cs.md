@@ -26,7 +26,7 @@ je neodemkne.
 
 **Co dělá.** Drží místnost na teplotě podle týdenního programu tím, že spíná vstup kotle pro
 pokojový termostat. Nastavuje se tlačítky na zařízení, přes Bluetooth z telefonu s heslem, nebo
-z brány místní sítě Zigbee bez cloudu; jakmile telefon nebo brána tlačítka zamkne, nic na zařízení
+z brány místní sítě Zigbee bez cloudu; jakmile telefon nebo brána tlačítka zamkne, nic zvenčí
 program nezmění. Totéž zařízení se zamčeným výstupem slouží jako teploměr, který jen hlásí.
 
 **Pro koho.** Pro každého, kdo se stará o topení v dílně nebo v kanceláři, kde by lidé nastavení

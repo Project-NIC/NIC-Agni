@@ -17,7 +17,7 @@ guess.
 
 - A room thermostat for a workshop or an office, where people would change the setting if they
   could. At home it is set at its own buttons, without a phone; in a workshop its buttons are locked
-  once from the phone, and nothing at the unit unlocks them.
+  once from the phone, and nothing outside the box unlocks them.
 - It is set once and then left for months; a change is rare.
 - The same unit for many rooms at once, in a hotel or a factory: set from one local computer over a
   Zigbee network, with no cloud; and, its output locked, as a thermometer that only reports.
@@ -69,6 +69,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program, the sun, the moon,
   or the snowflake against frost. The hysteresis is set to the boiler, wide for one that must not
   start often.
+- **A factory reset:** from the menu where the buttons are free, from the phone, or by a button
+  behind the cells' cover; it clears the program, the settings, the password and the network.
+- **The clock by radio, optional:** a DCF77 receiver may be fitted, switched on in the menu.
 - **Five buttons in a cross:** Menu in the middle, larger, with the on/off sign; a short press opens
   the menu where the buttons are allowed, a hold opens the phone's window, a long hold switches the
   output off. Around it, if fitted, up and down, Esc on the left and OK on the right, each meaning
@@ -83,8 +86,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   that the unit lives.
 - **An open window:** a fast fall of the temperature stops the heating for a while, where it is
   switched on.
-- **No code:** no code at the unit unlocks the buttons; once they are locked, nothing at the unit
-  changes the program.
+- **No code:** no code at the unit unlocks the buttons; once they are locked, nothing outside the
+  box changes the program: the reset button behind the cells' cover, which clears everything, is the
+  one way inside it.
 
 ## The phone
 

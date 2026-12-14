@@ -27,8 +27,8 @@ no code to find on the internet unlocks them.
 **What it does.** It keeps a room at the temperature of a week's program by switching a boiler's
 input for a room thermostat. It is set at its own buttons, over Bluetooth from a phone with a
 password, or from the gateway of a local Zigbee network, with no cloud; once its buttons are locked
-from the phone or the gateway, nothing at the unit changes the program. The same unit, its output
-locked, serves as a thermometer that only reports.
+from the phone or the gateway, nothing outside the box changes the program. The same unit, its
+output locked, serves as a thermometer that only reports.
 
 **For whom.** Anyone who looks after the heating of a workshop or an office where people would
 change the setting if they could; or of many rooms at once, in a hotel or a factory, from one local

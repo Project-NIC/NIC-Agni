@@ -60,13 +60,13 @@ says what the data are. Something new takes a new number; the frame stays.
 | number | item | read | written |
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
-| 1 | the settings, the whole table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings), 67 B ([below](#the-settings)) | yes | signed |
+| 1 | the settings, the whole table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings), 68 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
 | 3 | the events' log, as text ([`PRINCIPLE.md`](PRINCIPLE.md#the-cells)) | yes | no |
 | 4 | the boot log: its records of 64 B, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
 | 5 | the dips kept, 10 B each | yes | no |
 | 6 | the clock: UTC, u32, seconds since 1970; the time zone is in the settings | no | signed |
-| 7 | a command, u8: 1 to ST's loader | no | signed |
+| 7 | a command, u8: 1 to ST's loader, 2 a factory reset | no | signed |
 | 8 | the greeting: the protocol's version, u8; the firmware's version, 3 × u8; the version of the settings' bytes, u8; the salt, 16 B; the challenge, 16 B, new at each read | yes | no |
 
 The page reads the greeting first. It leaves by disconnecting.
@@ -108,7 +108,7 @@ Item 0, 17 B:
 
 ## The settings
 
-Item 1, one byte a setting, 67 B; the flash keeps the same bytes, and byte 0 names their layout.
+Item 1, one byte a setting, 68 B; the flash keeps the same bytes, and byte 0 names their layout.
 
 | byte | what |
 |---|---|
@@ -137,7 +137,8 @@ Item 1, one byte a setting, 67 B; the flash keeps the same bytes, and byte 0 nam
 | 22 | the second button: 0 off, 1 on |
 | 23 | the output: 0 switching, 1 a thermometer |
 | 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener |
-| 25–66 | the program: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
+| 25 | DCF77: 0 off, 1 on |
+| 26–67 | the program: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
 
 ## The window
 
