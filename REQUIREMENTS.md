@@ -65,13 +65,16 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   time, and a bar of symbols, and the menus where the buttons are allowed. Readable in daylight
   without light of its own; a front light may be fitted, lit at each press or only in a dark room,
   its brightness set.
+- **The program, as a cheap thermostat has it:** each day 48 half hours, each the sun or the moon;
+  the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program, the sun or the
+  moon. The hysteresis is set to the boiler, wide for one that must not start often.
 - **Five buttons in a cross:** Menu in the middle, larger, with the on/off sign; a short press opens
   the menu where the buttons are allowed, a hold opens the phone's window, a long hold switches the
   output off. Around it, if fitted, up and down, Esc on the left and OK on the right, each meaning
   the same in every menu. Any press lights the front light, where fitted, for some seconds, as it is
   set.
-- **A sixth, the second button, if fitted,** whose function is set from the phone, such as a raise
-  of the temperature for a while.
+- **A sixth, the second button, if fitted,** switched on in the menu or from the phone: 2 °C more
+  for 2 hours.
 - **What the buttons may do:** everything in the menu, the week's program too, as it comes; the set
   temperature within a range set beforehand; or nothing. Only the phone or the gateway locks, limits
   or unlocks them. Menu keeps its two holds.
@@ -88,8 +91,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   without the internet.
 - Phones with Android 6 or newer; Windows and macOS with Chrome or Edge; Linux with Chrome's
   experimental features on.
-- What is set: the clock, a week's program, the temperatures, the sensor's offset, the buttons and
-  what they may do, the network and its reports, the password (the whole table, and what the unit's
+- What is set: the clock and its time zone, the week's program, the sun's and the moon's
+  temperatures, the hysteresis, the sensor's offset, the buttons and what they may do, the network,
+  the password (the whole table, and what the unit's
   own buttons may set, in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings)); what is read: the state, the
   temperature and the humidity, the cells, the events.
 
@@ -99,9 +103,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   Bluetooth listener that reads the unit's reports; one or the other, never both. One firmware
   carries both, and the phone reaches the unit over Bluetooth while it stays on its Zigbee network;
   a unit joined to no network does not use them and draws as before.
-- **The reports:** when the temperature crosses a threshold and when it comes back, when it changes
-  by a set step, and otherwise, once in a set time, that the unit is alive, with the temperature,
-  the humidity and the cells; the gateway notices a unit gone silent.
+- **The reports:** Zigbee's own, as the gateway sets them for each value: the shortest and the
+  longest time between two and the change that sends one; the temperature, the humidity and the
+  cells; the gateway notices a unit gone silent.
 - **The settings from the gateway** are those of the phone; they reach the unit when it next asks
   its parent in the network.
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: it

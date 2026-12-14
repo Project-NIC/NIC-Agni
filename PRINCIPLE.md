@@ -22,7 +22,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
-| the front light | optional, not fitted: a light guide over the display, on a connector of two pins, through resistors in parallel, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the brightness set and the room's light |
+| the front light | optional, not fitted: a light guide over the display, on a connector of two pins, through resistors in parallel, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the brightness set and the room's light; a pin that finds its resistance fitted |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
@@ -145,8 +145,8 @@ the limits above, bad from the test at the start.
   The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
   and the converter start again, the start finds the state in the events' log (below) and sleeps
   again.
-- **Over the air** go the state and the voltage at rest, in each *alive* report and at once when
-  the state changes; which attributes of Zigbee's Power Configuration and of BTHome carry them is
+- **Over the air** go the state and the voltage at rest, in the reports and at once when the
+  state changes; which attributes of Zigbee's Power Configuration and of BTHome carry them is
   **to read**.
 
 **The dips,** kept in the RAM, which Stop 2 keeps:
@@ -157,7 +157,7 @@ the limits above, bad from the test at the start.
   A swing smaller than *least dip* is not kept.
 - **The cells' resistance** follows from a coil's dip, the swing over the coil's current; the
   coil's resistance, ±10 %, and its temperature make it rough.
-- **The last 8, 16 or 32 are kept,** 32 as it comes, some 10 B each, shown in the menu's
+- **The last 32 are kept,** some 10 B each, shown in the menu's
   information and on the phone. They are never written to the flash; a change of cells clears
   them, as the processor loses its supply.
 
@@ -188,7 +188,7 @@ the limits above, bad from the test at the start.
   closes are **open**.
 - **The trend** is a straight line through the headroom of the last days since the cells were put
   in; how many days is **open**. Where it meets zero is the estimate of the time left; below
-  *warning*, a month as it comes, the cells are weak. The estimate goes in the reports and to the
+  *warning*, a month, the cells are weak. The estimate goes in the reports and to the
   phone; the screen shows the state.
 - **Alkaline cells slope all their life,** their resistance rising some six times (Energizer,
   Alkaline Handbook, 2018, fig. 10), so their trend warns early. Lithium and NiMH cells stay
@@ -197,15 +197,15 @@ the limits above, bad from the test at the start.
   1 mA. With them the warning comes with the fall; whether it leaves a month is **open**, read from
   the first units' lines.
 
-**The values,** one table for every kind of cell, set in the menu or from the phone at any time:
+**The values,** one table for every kind of cell, fixed in the firmware:
 
 | value | what it does |
 |---|---|
 | *medium* | the headroom below which the cells are medium |
 | *weak* | the headroom below which they are weak |
-| *warning* | the time left by the trend below which they are weak; a month as it comes |
-| *deepest dip* | a dip deeper than it makes them weak: a voltage, or learned: the dip of the first switching after new cells, with a margin added, 30 % as it comes |
-| *least dip* | the smallest swing kept as a dip; 0.2 V as it comes |
+| *warning* | the time left by the trend below which they are weak; a month |
+| *deepest dip* | a dip deeper than it makes them weak: a voltage, or learned: the dip of the first switching after new cells, with a margin added, 30 % |
+| *least dip* | the smallest swing kept as a dip; 0.2 V |
 | *most resistance* | the cells' resistance above which the start's test finds them bad |
 
 - **The values are open,** *warning*, *least dip* and the learned dip's margin aside: from the
@@ -223,7 +223,7 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
   refreshes the watchdog and sleeps again. The reading runs at a low clock in the processor's
   lower voltage range; how fast and how long is tried on a built unit.
 - **An open window:** where it is switched on, a fast fall of the temperature, such as 2 °C in a
-  minute in a small room, stops the heating for a set time, such as 20 minutes, or until the
+  minute in a small room, stops the heating for a time, such as 20 minutes, or until the
   temperature rises again; the window shows in the bar. The fall, the time, and how well the sensor
   in its box feels the cold air are **open**.
 - **The radio runs in the phone's window,** and on a network at its own wakes, in the processor's
@@ -279,8 +279,12 @@ room's light; in the dark, by the front light where it is fitted.
     near the threshold, up to the brightness set in the dark.
   - **The brightness** is one number, 10 to 100 % in steps of 10 %, chosen with the arrows; the
     light stays on for the time set, 5 s as it comes.
-- **Without the light sensor** the firmware finds none on the bus, and the front light does not
-  light: the two are fitted together.
+- **Found by a pin:** PA9 joins the connector's plus, behind the resistance ([The pins](#the-pins)).
+  At each start the processor pulls it down through its own resistor for a moment and reads it:
+  high, the resistance is fitted, and the front light's settings show in the menu; low, they stay
+  hidden. The pin is then left an analog input, which draws nothing.
+- **Without the light sensor,** found at no address of the bus, the front light lights only off or
+  at each press, at the brightness set; its resistance holds the current.
 - **The sums take it fitted:** 20 mA at full duty, for 5 s twice a day, and the MOSFET's 1 µA all
   the time.
 - **Open:** the light itself, measured on a piece, and its resistance, how the brightness rises
@@ -292,10 +296,10 @@ that the set temperature, the date and the time.
 
 | what it shows | how |
 |---|---|
-| the room's temperature | the large digits, three with a point, in °C or °F |
+| the room's temperature | the large digits, in °C or °F, rounded to the step set: 0.1, 0.25, 0.5 or 1 °C |
 | the set temperature | the small digits, three with a point |
 | the date and the time | the time in 24 hours, or in 12 with AM or PM |
-| the program's step | in the bar: the sun for a day step, the moon for a night one; how a step is marked is **open** |
+| the sun or the moon | in the bar: the sun while the sun's temperature holds, the moon while the moon's |
 | the heating on | in the bar: a flame, while the unit asks for heat |
 | an open window | in the bar: a window |
 | the buttons locked | in the bar: a lock |
@@ -314,11 +318,16 @@ that the set temperature, the date and the time.
   ends in `>`; the bottom line names what OK and Esc do there. Without a press for 30 s the screen
   goes back to the main one, and a value being changed is not kept. An arrow held down repeats,
   faster after a while.
-- **The main menu:** the program; the temperature; the clock (the time, the date, 12 or 24 hours);
-  the display (the front light, °C or °F, the blink); the network (none, Zigbee or Bluetooth, and
-  joining); the cells (their values, the dips kept); the information (the firmware, the
-  cells' state and dips, the events). The password, the buttons' rights
-  and their limits are set only from the phone ([the settings](#the-settings)).
+- **The program's screen:** a day as 48 ticks across the display, 5 dots each, high for the sun
+  and low for the moon; the arrows move along the day, OK turns the tick under the cursor between
+  the sun and the moon, and a day is copied to others.
+- **The main menu:** the mode (the program, the sun, the moon); the program; the temperatures (the
+  sun's, the moon's, the hysteresis, the sensor's offset); the clock (the time, the date, 12 or 24
+  hours, the time zone, summer time); the display (the temperature's step, °C or °F, the blink; the
+  front light, where it is fitted); the open window; the second button, where it is fitted; the
+  output; the network (none, Zigbee or Bluetooth, and joining); the information (the firmware, the
+  cells' state and dips, the events). The password, the buttons' rights and their limits are set
+  only from the phone ([the settings](#the-settings)). The menus below the main one are **open**.
 
 ## The sensor
 
@@ -389,8 +398,8 @@ Five buttons in a cross, and a sixth beside it if fitted:
   the right, opens a row, starts changing a value, keeps it and moves on to its next field (the
   hours, then the minutes); Esc, on the left, goes back one step without keeping; Menu goes back to
   the main screen without keeping.
-- **Outside the menu** up and down change the set temperature until the program's next step, where
-  the buttons' rights allow it.
+- **Outside the menu** up and down change the set temperature until the program next changes
+  between the sun and the moon, where the buttons' rights allow it.
 - **Every press** lights the front light, where fitted, as it is set ([The display](#the-display)).
 
 | the Menu button | what happens |
@@ -405,17 +414,17 @@ the gateway locks, limits or unlocks them:**
 | setting | what the buttons may do |
 |---|---|
 | free, as it comes | everything in the menu, the week's program too |
-| within limits | up and down change the set temperature within a range set beforehand, such as ±2 °C |
+| within limits | up and down change the set temperature between the lowest and the highest set beforehand |
 | locked | nothing; Menu keeps its two holds |
 
 Every change of the buttons' rights is kept in the events.
 
-**The second button**, if fitted, does what is set from the phone, such as **+2 °C for 2 hours**
-after a hold of 2 s, with its safeguards:
+**The second button**, if fitted and switched on, raises the set temperature by **2 °C for 2
+hours** after a hold of 2 s, with its safeguards:
 
-- off as it comes, switched on from the phone;
+- off as it comes, switched on in the menu or from the phone;
 - a press during a raise adds nothing and lengthens nothing;
-- a ceiling the raise cannot pass, and at most a set number of presses a day;
+- within the limits, where the buttons' rights are *within limits*;
 - every press kept in the events with its time.
 
 Any pin wakes the processor from Stop 2, but a pin number has one wake line, shared by the ports, so
@@ -423,45 +432,59 @@ no two buttons share a number, nor the lid switch ([The pins](#the-pins)).
 
 ## The settings
 
-Each is set from the phone and, where the column says so, from the gateway; at the unit, where the
-buttons are free, from the menu. What the menu looks like is **open**.
+Each is one byte ([`FRAMES.md`](FRAMES.md#the-settings)), set from the phone and, where the column
+says so, from the gateway; at the unit, where the buttons are free, from the menu.
 
 | setting | values | as it comes | at the unit | from the gateway |
 |---|---|---|---|---|
-| the clock | the date and the time | not set, the clock sign shows | yes | yes |
-| the week's program | times and temperatures for each day | **open** | yes | yes |
-| the set temperature | −20 to +40 °C | from the program | yes; within limits too | yes |
-| the hysteresis | **open** | **open** | yes | yes |
-| the emergency temperature, without the clock | one fixed temperature | **open** | yes | no |
-| the sensor's offset | **open** | 0 | yes | no |
-| the open window | off, on; the fall and the time | **open** | yes | yes |
+| the clock | the date and the time, kept through a change of cells ([The pins](#the-pins)) | not set, the clock sign shows | yes | yes |
+| the mode | the program; the sun all the time; the moon all the time | the program | yes | yes |
+| the sun | a temperature, by 0.5 °C | 21 °C | yes | yes |
+| the moon | a temperature, by 0.5 °C | 17 °C | yes | yes |
+| the week's program | each day 48 half hours, each the sun or the moon | the sun from 6:00 to 22:00 | yes | yes |
+| the set temperature | the sun's or the moon's; the arrows change it until the program next changes | from the program | yes; within limits too | yes |
+| the hysteresis | by 0.05 °C, as the boiler wants: some 2 °C for a pellet boiler that must not start often | 0.25 °C | yes | yes |
+| the sensor's offset | ±, by 0.1 °C | 0 | yes | no |
+| the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range | no | yes |
 | the buttons' rights | free, within limits, locked | free | no | yes |
-| the limits for *within limits* | such as ±2 °C | **open** | no | yes |
-| the second button | off, or a function such as +2 °C for 2 hours, with its ceiling and its presses a day | off | yes | no |
-| the front light | off, at each press, below the threshold | below the threshold, where fitted | yes | no |
-| how long it lights | seconds | 5 s | yes | no |
-| its brightness | 10 to 100 %, in steps of 10 % | **open** | yes | no |
-| its threshold | lux, for the light sensor | **open** | yes | no |
-| *dynamic* | on, off: below the threshold the brightness follows the room's light | off | yes | no |
+| the temperature shown | by 0.1, 0.25, 0.5 or 1 °C | 0.1 °C | yes | no |
 | the units | °C, °F | °C | yes | yes |
 | the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
+| the time zone | by whole hours, shown with a city, such as +1 Prague | +1 | yes | yes |
+| summer time | auto, by the EU's rule; off, winter time all year | auto | yes | yes |
+| the front light | off, at each press, below the threshold; where it is fitted | below the threshold | yes | no |
+| its brightness | 10 to 100 %, by 10 % | **open** | yes | no |
+| *dynamic* | on, off: below the threshold the brightness follows the room's light | off | yes | no |
+| its threshold | lux, for the light sensor | **open** | yes | no |
+| how long it lights | seconds | 5 s | yes | no |
 | the blink | off, once a minute | off | yes | no |
-| the cells' values | *medium*, *weak*, *warning*, *deepest dip*, a voltage or learned with a margin, *least dip*, *most resistance* | **open**; *warning* a month, *least dip* 0.2 V, the margin 30 % | yes | no |
-| the dips kept | 8, 16, 32 | 32 | yes | no |
+| the open window | off, on | off | yes | yes |
+| the second button | off, on: 2 °C more for 2 hours | off | yes | no |
 | the output | switching, locked as a thermometer | switching | yes | yes |
 | the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
-| the wake to the parent on Zigbee | seconds | 7.5 s | yes | yes |
-| the reports | a threshold, a step, the time between *alive* reports | **open** | yes | yes |
 | the password | 8 to 16 characters | **open** | no | no |
 
 Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, the holds of 5 and
-10 s; the cells empty at 2.1 V under the coil's load, and a pulse cut at 1.8 V.
+10 s; the cells empty at 2.1 V under the coil's load, a pulse cut at 1.8 V, the cells' values and
+the 32 dips kept ([The cells](#the-cells)); the open window's fall and time; the wake to the parent
+on Zigbee, every 7.5 s.
 
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the whole table is
-  under 300 B, the week's program some 112 B of it even at 8 steps a day of 2 B each, the time by
-  10 minutes and the temperature by 0.5 °C, the password's hash and its salt some 48 B. A unit on
-  Zigbee then has its program at once after a change of cells, and keeps it while its gateway is
-  away.
+- **The program** is a grid of half hours, as a cheap thermostat has it: 48 a day from Monday, each
+  the sun or the moon. The heating follows the sun's or the moon's temperature with the hysteresis;
+  the program's screen shows a day as 48 ticks ([The display](#the-display)). Over Zigbee the
+  gateway writes the two temperatures as the Thermostat cluster's occupied and unoccupied setpoints
+  ([The network](#the-network)); how its own weekly schedule, times and temperatures, becomes the
+  grid is **open**.
+- **Summer time, auto,** runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last
+  Sunday of October (Directive 2000/84/EC, articles 2 and 3); off holds winter time, should summer
+  time be dropped.
+- **No control by PID in the unit:** a boiler that modulates knows its power and its water and
+  controls itself; the unit gives it the room's temperature as often as the gateway asks, such as
+  once a minute.
+- **The range of the set temperature** is **open**, from the manuals of common thermostats.
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 66 B, the
+  program 42 B of it, the password's key and its salt 48 B more. A unit on Zigbee then has its
+  program at once after a change of cells, and keeps it while its gateway is away.
 - **The unit keeps a week:** a calendar of months or holidays is the gateway's, which changes the
   program or the set temperature at any time.
 
@@ -557,6 +580,7 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
 | 37 | PB14 | the sensors' I²C, SDA | I2C3_SDA, AF4 |
 | 48 | PB2 | the display's VCOM | LPTIM1_OUT, AF1; RTC_OUT, AF0 |
 | 50 | PA8 | the front light's MOSFET | TIM1_CH1, AF1 |
+| 51 | PA9 | the front light, found by its resistance | input with its pull-down at a start, then analog |
 | 52, 53, 54 | PA7, PA6, PA5 | the display's SI, SCS, SCLK | SPI1_MOSI AF5, output, SPI1_SCK AF5 |
 | 55 | PA4 | the display's RST | output |
 
@@ -564,7 +588,7 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
   (DS13252 6.2.6).
 - **Left free:** PB10, PB11 and PC5, which would each want a capacitor of 3.3 pF beside its pad
   (6.2.4); PC13, PH3 and PA2, which disturb the crystal when they toggle (ES0394); PB0 and PB1,
-  which only revision X brings out (figure 2), so that the board takes either revision. Seventeen
+  which only revision X brings out (figure 2), so that the board takes either revision. Sixteen
   pins of the outer ring stay free besides, PB3 among them, kept from the buttons as after a reset
   it is the debug port's JTDO, its state then **to read** (RM0434).
 - **Each side of the module serves one part of the board,** as figure 2 shows it from below: the
@@ -602,10 +626,9 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
     ([The cells](#the-cells)).
 - **Every start resets the relay first,** except one with the cells empty or bad
   ([The cells](#the-cells)).
-- **Without the clock, the emergency temperature:** after the cells have been out, the unit holds
-  one fixed temperature, set beforehand from the phone and kept in the flash, until the clock is set
-  again, from the phone or, where the buttons are free, at the unit. Taking the cells out gives
-  nobody more warmth.
+- **The clock runs through a change of cells** on the capacitors at VBAT ([The pins](#the-pins)).
+  A unit whose clock is not set shows the clock's sign; what it heats to until the clock is set is
+  **open**.
 - **The events** are kept with their time: the lid opened, the output off by hand, the second
   button, the buttons' rights changed, the network joined or left, the cells weak or empty, a
   pulse cut, the clock lost.
@@ -637,11 +660,10 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   its fonts and its clusters takes is known from a build. The RAM left to it is **open**.
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
-  at a set interval it asks its parent, a mains-powered device of the network, for messages. A
-  parent holds a message some 7.68 s (Silicon Labs, Zigbee, End Devices and Polling), so a unit that
-  should answer within seconds asks every few seconds, and a unit that only reports asks at its
-  reports' interval. A parent drops a child silent for too long; the timeout of the gateway used is
-  **open**.
+  every 7.5 s, fixed in the firmware, it asks its parent, a mains-powered device of the network, for
+  messages. A parent holds a message some 7.68 s (Silicon Labs, Zigbee, End Devices and Polling), so
+  a message reaches the unit within seconds. A parent drops a child silent for too long; the timeout
+  of the gateway used is **open**.
 - **Empty cells do not take the unit off the network:** it sends no Zigbee leave, which would
   remove it and call for pairing again. Its last report says that it sleeps until the cells are
   changed ([The cells](#the-cells)), so that the gateway knows it went on purpose. The network's
@@ -656,24 +678,20 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 |---|---|---|
 | Bluetooth LE | the unit's own service, its frames in [`FRAMES.md`](FRAMES.md) | the phone's page |
 | Bluetooth LE | BTHome v2 in advertisements, a candidate (**to read**) | a Bluetooth listener |
-| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the set temperature, whether it heats), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock); On/Off as a client for direct binding | the gateway |
+| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the sun's and the moon's temperatures as its occupied and unoccupied setpoints, the limits, whether it heats), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
 
 Which attributes of each is **to read** in the ZCL. The radio carries Bluetooth LE and IEEE 802.15.4
 alone: no Wi-Fi, Z-Wave, Thread or Matter in this firmware.
 
-**The reports**, set from the phone or the gateway:
+**The reports** are Zigbee's own: for each value the gateway sets the shortest and the longest time
+between two reports and the change that sends one (Espressif, ESP Zigbee SDK, *ZCL General
+Report*), such as the room's temperature once a minute for a boiler that controls itself. The
+gateway notices a missing report: empty cells or a dead unit.
 
-| rule | when the unit speaks |
-|---|---|
-| a threshold | at once when the temperature crosses a set level, such as 10 °C, and again when it comes back |
-| a step | when the temperature changes by a set step |
-| alive | otherwise once in a set time, such as an hour, with the temperature, the humidity and the cells |
-
-The gateway notices a missing *alive*: empty cells or a dead unit.
-
-- **A Bluetooth listener**, instead of Zigbee: the unit sends its reports in advertisements, which
-  any listener hears without a connection; the format BTHome v2 is a candidate (**to read**). For
-  settings back, the unit listens a moment after its advertisement.
+- **A Bluetooth listener**, instead of Zigbee: the unit sends its readings in advertisements, at a
+  time fixed in the firmware (**open**), which any listener hears without a connection; the format
+  BTHome v2 is a candidate (**to read**). For settings back, the unit listens a moment after its
+  advertisement.
 - **Joining a network** is started only at the unit; how is **open**, and so is how the gateway's
   settings are secured.
 - **The thermometer:** the output locked from the phone; the relay may be left unfitted. The cells

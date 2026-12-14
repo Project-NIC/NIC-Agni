@@ -30,8 +30,8 @@ Every figure names its maker's document.
 - **An app for an older Android** — Bluetooth LE is in Android from 4.3, but an app means a store
   or a side-load; the page serves Android 6 and newer.
 - **iPhone** — Safari has no Web Bluetooth; it is not served.
-- **A keypad with a code for emergencies** — a code leaks; the emergency is the phone, the cells
-  taken out (the emergency temperature) and the boiler's own jumper.
+- **A keypad with a code for emergencies** — a code leaks; the emergency is the phone and the
+  boiler's own jumper.
 
 ## The processor
 
@@ -85,6 +85,9 @@ own LCD controller.
   KOA LT73, up to 4500 ppm/K) only a third: some 6.5 mA instead of 5.1 mA at −20 °C for a sample
   LED (OSRAM LW L28G) given 10 mA at 25 °C, and nothing of the spread between LEDs. The PTS gives
   no power rating.
+- **The front light's duty from the sensor's temperature, a table of its brightness** — the
+  brightness is one number set by hand, followed by the room's light where *dynamic* is on; its
+  resistance holds the current.
 - **An external LCD driver** — NXP PCF8551 and PCF8553 have no charge pump, so the glass would get
   only the supply; NXP's parts with a pump (PCA8547, PCA9620) start at 2.5 V.
 - **A graphic module, Newhaven NHD-C12832A1Z** — 2.7–3.3 V and 0.4 mA typical (Newhaven's sheet).
@@ -213,6 +216,22 @@ own LCD controller.
 - **Arrows to the left and the right, and a main button that is also OK** — OK and Esc do what the
   side arrows would, and a button with two meanings confuses; four in a cross with Menu in the
   middle serve the menu and the week's program, each meaning the same everywhere.
+
+## The program and the settings
+
+- **A program of times and temperatures, by 10 minutes** — a grid of half hours, each the sun or
+  the moon, as a cheap thermostat has it, is read at a glance; two temperatures serve.
+- **An emergency temperature while the clock is not set** — a normal thermostat has none; the
+  clock runs on VBAT through a change of cells.
+- **The cells' values, the dips kept and the wake to the parent as settings** — nobody tunes them;
+  they are fixed in the firmware.
+- **Reports by a threshold, a step and an *alive* time of the unit's own** — Zigbee's reporting
+  does it, set by the gateway for each value.
+- **A ceiling and a count a day for the second button** — the limits of the buttons' rights hold
+  it.
+- **The time zone by quarter hours** — whole hours, as clocks are set.
+- **Control by PID in the unit** — a boiler that modulates knows its power and its water and
+  controls itself; the unit gives it the room's temperature.
 
 ## The network
 

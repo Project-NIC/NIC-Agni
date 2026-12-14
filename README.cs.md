@@ -61,12 +61,11 @@ stisk kteréhokoli tlačítka v tmavé místnosti rozsvítí jeho přední svět
 tlačítka Menu otevře okno pro telefon na dvě minuty; stránka prokáže heslo pomocí HMAC z náhodného
 čísla, takže heslo nikdy neletí vzduchem. Dlouhé podržení vypne výstup pro nouzi. Ostatní tlačítka,
 jsou-li osazená, smějí z výroby všechno, i týdenní program; telefon nebo brána je může zamknout nebo
-omezit. V síti Zigbee pracuje zařízení jako spící koncové zařízení: v nastaveném intervalu se ptá
-svého rodiče na zprávy a ozve se, když teplota přejde práh nebo se změní o krok, a jinak jednou za
-nastavenou dobu, že žije; zařízení bez sítě nic z toho nepoužívá. Krabice se nedá zneužít k triku:
-otevření víka baterií, slabé baterie ani nový start nenechají výstup zapnutý, a když byly baterie
-venku, zařízení drží nouzovou teplotu, dokud se znovu nenastaví čas. Každá taková událost se uloží
-i s časem.
+omezit. V síti Zigbee pracuje zařízení jako spící koncové zařízení: každých pár sekund se ptá svého
+rodiče na zprávy a hlásí se tak, jak mu to brána nastaví, po způsobu Zigbee; zařízení bez sítě nic
+z toho nepoužívá. Krabice se nedá zneužít k triku: otevření víka baterií, slabé baterie ani nový
+start nenechají výstup zapnutý, a hodiny běží dál i při výměně baterií. Každá taková událost se
+uloží i s časem.
 
 ## Kde co najít
 

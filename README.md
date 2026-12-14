@@ -64,11 +64,10 @@ window for two minutes; the page proves the password with an HMAC of a random nu
 password never goes over the air. A long hold switches the output off for an emergency. The other
 buttons, if fitted, may do everything as it comes, the week's program too; the phone or the gateway
 may lock or limit them. On a Zigbee network the unit is a sleepy end device: it asks its parent for
-messages at a set interval, and reports when the temperature crosses a threshold or changes by a
-step, and otherwise, once in a set time, that it is alive; a unit on no network uses none of it. The
-box cannot be used for a trick: opening the cells' cover, low cells or a new start leave the output
-off, and after the cells have been out the unit holds an emergency temperature until the clock is
-set again. Every such event is kept with its time.
+messages every few seconds, and reports as the gateway sets it, Zigbee's own way; a unit on no
+network uses none of it. The box cannot be used for a trick: opening the cells' cover, low cells or
+a new start leave the output off, and the clock runs on through a change of cells. Every such event
+is kept with its time.
 
 ## Where to find what
 

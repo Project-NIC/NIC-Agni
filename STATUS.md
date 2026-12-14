@@ -20,12 +20,13 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
   the processor's day and the open window, the display always showing with its screen, its blink and
   its menu, the sensor, the relay, its bridge and its daily test pulse, the five buttons in a cross
-  and their rights, the settings, the safeguards against tricks, the phone and its password, the
-  network, one at a time, what goes over the air and its reports; the cells: their reading, a test
-  of load at each start, their states, the sleep when they are empty, the dips, their headroom day
-  by day and its trend, and a pulse cut before the converter stops; one board, the cells at its
-  edge, one lid switch, the terminals covered, a label in the cells' bay; the insulation, a slot of
-  2 mm and a box of ABS; the pins, VCOM from the low-power timer; the flash: the program's room, the
+  and their rights, the settings, one byte each, the program a grid of half hours of the sun and the
+  moon, the safeguards against tricks, the phone and its password, the network, one at a time, what
+  goes over the air, Zigbee's own reports; the cells: their reading, a test of load at each start,
+  their states, the sleep when they are empty, the dips, their headroom day by day and its trend,
+  and a pulse cut before the converter stops; one board, the cells at its edge, one lid switch, the
+  terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a box of ABS; the
+  pins, VCOM from the low-power timer, the clock kept on VBAT; the flash: the program's room, the
   settings kept always, the logs in rings, updates over Bluetooth; the frames, one transfer
   ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
@@ -79,10 +80,12 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   offers shorter pulses at higher voltages on request; the coil is held at its rated voltage by PWM,
 - **the program's room:** how much of its 492 kB the program takes, from a build, and the RAM left
   to it,
-- **the screen and the menu:** how a step of the program is marked day or night; the open window's
-  fall and time; the menus below the main one,
-- **the settings:** the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
-- **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the settings' bytes, the count of
+- **the screen and the menu:** the menus below the main one; the open window's fall and time,
+  fixed in the firmware,
+- **the settings:** the range of the set temperature, from the manuals of common thermostats; what
+  the unit heats to while its clock is not set; how the gateway's weekly schedule becomes the grid;
+  the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
+- **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the count of
   PBKDF2's rounds, how the first password is set; what the events' log's line a day holds and the
   hour the day closes,
 - **the firmware and the page,**
