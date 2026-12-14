@@ -22,7 +22,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
-| the front light | optional, not fitted: a light guide over the display, on a connector of two pins, through one resistor, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the sensor's temperature and the room's light |
+| the front light | optional, not fitted: a light guide over the display, on a connector of two pins, through resistors in parallel, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the brightness set and the room's light |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
@@ -267,19 +267,25 @@ room's light; in the dark, by the front light where it is fitted.
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. The
   board keeps its places, not fitted: a connector of two pins for the light's two leads, JST SH,
-  one resistor, a MOSFET on the low side driven by a timer's PWM, and the light sensor. Any such
-  light serves, as every one found brings its LEDs out on two leads ([`PARTS.md`](PARTS.md)). A
-  short press lights it for some seconds, unless the light sensor finds the room bright; while the
-  radio sends, it is off.
-- **The current through the resistor follows the LEDs and the cold:** a white LED's voltage
-  spreads from part to part and rises in the cold. The PWM's duty is set from the sensor's
-  temperature, so that the brightness stays about level, from the room's light, read on while the
-  light is on, and from the phone.
+  its resistance, a MOSFET on the low side driven by a timer's PWM, and the light sensor. Any such
+  light serves, as every one found brings its LEDs out on two leads ([`PARTS.md`](PARTS.md)).
+  While the radio sends, it is off.
+- **Its resistance** is made of resistors in parallel, to the value the light fitted wants.
+- **How it lights,** set in the menu or from the phone ([The settings](#the-settings)):
+  - **off:** never;
+  - **at each press:** a press lights it at the brightness set;
+  - **below the threshold:** a press lights it only when the light sensor finds the room darker
+    than the threshold set. With *dynamic* on, the brightness follows the room's light: a little
+    near the threshold, up to the brightness set in the dark.
+  - **The brightness** is one number, 10 to 100 % in steps of 10 %, chosen with the arrows; the
+    light stays on for the time set, 5 s as it comes.
+- **Without the light sensor** the firmware finds none on the bus, and the front light does not
+  light: the two are fitted together.
 - **The sums take it fitted:** 20 mA at full duty, for 5 s twice a day, and the MOSFET's 1 µA all
   the time.
-- **Open:** the light itself, measured on a piece, and its resistor, the duty against the
-  temperature, and the MOSFET's leakage at 3.3 V (AOS AO3400A gives 1 µA at most at 30 V and
-  25 °C, 5 µA at 55 °C).
+- **Open:** the light itself, measured on a piece, and its resistance, how the brightness rises
+  from the threshold to the dark, and the MOSFET's leakage at 3.3 V (AOS AO3400A gives 1 µA at
+  most at 30 V and 25 °C, 5 µA at 55 °C).
 
 **The screen:** a bar of symbols at the top; below it the room's temperature in large digits; below
 that the set temperature, the date and the time.
@@ -342,7 +348,7 @@ with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C
   pin is off does no harm (6.1).
 - **On a short press** the pin stays on: one reading takes 100 ms, at most 110 ms, and 3 ms more
   (6.5, note 5), then the light comes on or not; while it is on, the readings go on.
-- **Open:** the threshold of a dark room, the sensor's window in the box, and how much of the
+- **Open:** the threshold as it comes, the sensor's window in the box, and how much of the
   front light's own light reaches it.
 
 ## The relay
@@ -385,7 +391,7 @@ Five buttons in a cross, and a sixth beside it if fitted:
   the main screen without keeping.
 - **Outside the menu** up and down change the set temperature until the program's next step, where
   the buttons' rights allow it.
-- **Every press** lights the front light, where fitted, for some seconds if the room is dark.
+- **Every press** lights the front light, where fitted, as it is set ([The display](#the-display)).
 
 | the Menu button | what happens |
 |---|---|
@@ -432,10 +438,11 @@ buttons are free, from the menu. What the menu looks like is **open**.
 | the buttons' rights | free, within limits, locked | free | no | yes |
 | the limits for *within limits* | such as ±2 °C | **open** | no | yes |
 | the second button | off, or a function such as +2 °C for 2 hours, with its ceiling and its presses a day | off | yes | no |
-| the front light | on, off | on, where fitted | yes | no |
+| the front light | off, at each press, below the threshold | below the threshold, where fitted | yes | no |
 | how long it lights | seconds | 5 s | yes | no |
-| its brightness | a table against the sensor's temperature and the room's light | **open** | yes | no |
-| a dark room | lux, for the light sensor | **open** | yes | no |
+| its brightness | 10 to 100 %, in steps of 10 % | **open** | yes | no |
+| its threshold | lux, for the light sensor | **open** | yes | no |
+| *dynamic* | on, off: below the threshold the brightness follows the room's light | off | yes | no |
 | the units | °C, °F | °C | yes | yes |
 | the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
 | the blink | off, once a minute | off | yes | no |
@@ -568,11 +575,20 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
 - **Seven wake lines:** a pin number has one wake line, shared by the ports, sixteen lines of one
   port each (ST's GPIO driver, `stm32wbxx_hal_gpio.c`; RM0434 **to read**), so the six buttons and
   the lid switch take seven numbers.
-- **The module's other pads** (DS13252 6.1, figure 10): VREF+ (4), VDDA (6), VBAT (15), VDD (17)
-  and VDDUSB (32) to 3.3 V, the 4.7 µF on pad 17; VSS (5, 16, 31, 57, 60, 84, 86) to ground;
+- **The module's other pads** (DS13252 6.1, figure 10): VREF+ (4), VDDA (6), VDD (17) and
+  VDDUSB (32) to 3.3 V, the 4.7 µF on pad 17; VSS (5, 16, 31, 57, 60, 84, 86) to ground;
   ANT_IN (58) and RF_OUT (59) to ground; ANT_NC (85) to a pad of its own, joined to nothing; NRST
   (10) through 100 nF to ground, its pull-up inside; PH3-BOOT0 (13) left open, held low inside, so
   the processor starts from its flash.
+- **VBAT (15) keeps the clock through a change of cells:** it is not joined to 3.3 V but holds two
+  22 µF capacitors ([`PARTS.md`](PARTS.md)), which the processor charges through its own resistor
+  of 5 or 1.5 kΩ while 3.3 V is there (DS11929 Rev 18, 3.8, table 87). Without 3.3 V the
+  processor switches its clock, the 32 kHz crystal and the backup registers to VBAT by itself
+  (3.8). They draw some 0.5 µA, 505 nA typical at 3.0 V and 25 °C, no maximum given (table 48),
+  and run down to 1.55 V (table 24): some 80 s with the capacitors at their least, 13.6 µF each at
+  3.3 V, and some 110 s at their typical 17.7 µF. The clock runs on as exactly as before, and the
+  start that follows finds it running. Whether the charging resistor drains the capacitors once
+  3.3 V is gone is **to read** (RM0434).
 - **After a reset,** until the firmware sets the pins, the bridge's inputs are held low by their
   own pull-downs of 100 kΩ (SLVSFY8B, 7.5), so the bridge sleeps.
 

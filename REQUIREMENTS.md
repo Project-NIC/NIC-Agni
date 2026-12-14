@@ -63,12 +63,13 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 
 - **A display that always shows** the room's temperature, the set temperature, the date and the
   time, and a bar of symbols, and the menus where the buttons are allowed. Readable in daylight
-  without light of its own; a front light may be fitted, its brightness set from the phone.
+  without light of its own; a front light may be fitted, lit at each press or only in a dark room,
+  its brightness set.
 - **Five buttons in a cross:** Menu in the middle, larger, with the on/off sign; a short press opens
   the menu where the buttons are allowed, a hold opens the phone's window, a long hold switches the
   output off. Around it, if fitted, up and down, Esc on the left and OK on the right, each meaning
-  the same in every menu. Any press lights the front light, where fitted, for some seconds when the
-  room is dark.
+  the same in every menu. Any press lights the front light, where fitted, for some seconds, as it is
+  set.
 - **A sixth, the second button, if fitted,** whose function is set from the phone, such as a raise
   of the temperature for a while.
 - **What the buttons may do:** everything in the menu, the week's program too, as it comes; the set

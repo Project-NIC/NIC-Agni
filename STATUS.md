@@ -42,9 +42,11 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is open
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
-  itself, measured on a piece, its resistor and its MOSFET's leakage,
-- **the light sensor:** the threshold of a dark room, its window in the box, and how much of the
-  front light's own light reaches it,
+  itself, measured on a piece, its resistance and its MOSFET's leakage,
+- **the light sensor:** the threshold as it comes, how the brightness rises from it to the dark,
+  its window in the box, and how much of the front light's own light reaches it,
+- **the clock's capacitors:** whether the processor's charging resistor drains them once 3.3 V
+  is gone (RM0434),
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
   the display's currents at −20 and +40 °C,
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
