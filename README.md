@@ -49,7 +49,7 @@ local Zigbee network. It controls one output.
 |---|---|
 | **the unit** | the box on the wall: ST's module with the processor and its radio, a display, the sensor, a bistable relay with a changeover contact up to 230 VAC, five buttons in a cross, Menu in the middle, and a sixth if fitted |
 | **the page** | a web page in the phone's Chrome or Edge, installed as an app, which sets the unit over Bluetooth LE |
-| **the gateway** | optional: a Zigbee gateway on a local computer, or a Bluetooth listener; the unit reports to it and takes its settings from it |
+| **the gateway** | optional: a Zigbee gateway on a local computer, or a Bluetooth listener; the unit reports to either, and takes settings and its program Z only from the Zigbee gateway |
 
 ## How it works
 

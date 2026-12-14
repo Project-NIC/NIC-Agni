@@ -321,12 +321,12 @@ that the set temperature, the date and the time.
   ends in `>`; the bottom line names what OK and Esc do there. Without a press for 30 s the screen
   goes back to the main one, and a value being changed is not kept. An arrow held down repeats,
   faster after a while.
-- **The program's screen:** a day as 48 ticks across the display, 5 dots each, high for the sun
-  and low for the moon; for U1 to U4 the arrows move along the day, OK turns the tick under the
-  cursor between the sun and the moon, and a day is copied to others; P1 to P4 are only shown. How
-  B and Z, with their own temperatures, are shown is **open**.
+- **The program's screen:** a day as 48 ticks across the display, 5 dots each, high for the sun and
+  low for the moon; for U1 to U4 the arrows move along the day, OK turns the tick under the cursor
+  between the sun and the moon, and a day is copied to others; P1 to P4 are only shown. How Z, with
+  its own temperatures, is shown is **open**.
 - **The main menu:** the mode (the program, the sun, the moon, the snowflake); the program (which
-  runs, P1 to P4, U1 to U4, B or Z; U1 to U4 edited); the temperatures (the sun's, the moon's, the
+  runs, P1 to P4, U1 to U4 or Z; U1 to U4 edited); the temperatures (the sun's, the moon's, the
   snowflake's, the hysteresis, the sensor's offset); the clock (the time, the date, 12 or 24 hours,
   the time zone, summer time, DCF77 where it is fitted); the alarms (their days and times, the
   sound, the volume); the display (the temperature's step, °C or °F, the blink; the front light,
@@ -473,14 +473,13 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 |---|---|---|---|---|
 | the clock | the date and the time, kept through a change of cells ([The pins](#the-pins)) | not set, the clock sign shows | yes | yes |
 | the mode | the program; the sun all the time; the moon all the time; the snowflake, against frost, all the time | the program | yes | yes |
-| the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | yes |
-| the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | yes |
+| the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | no |
+| the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | no |
 | the snowflake | a temperature against frost, 5 to 17 °C, by 0.5 °C | 7 °C | yes | yes |
-| the program running | P1 to P4, fixed; U1 to U4, one's own; B, from Bluetooth; Z, from Zigbee | U1 | yes | yes |
+| the program running | P1 to P4, fixed; U1 to U4, one's own; Z, from the Zigbee gateway | U1 | yes | yes |
 | U1 to U4 | each a week, each day 48 half hours, each the sun or the moon | each the sun from 6:00 to 22:00 | yes | no |
-| B | the week from Bluetooth, the Bluetooth listener's or the phone's, as it is sent: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
 | Z | the Zigbee gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
-| the set temperature | the sun's or the moon's, or B's or Z's own; the arrows change it until the program next changes | from the program | yes; within limits too | yes |
+| the set temperature | the sun's or the moon's, or Z's own; the arrows change it until the program next changes, and in Z the gateway too | from the program | yes; within limits too | in Z |
 | the hysteresis | by 0.05 °C, as the boiler wants: some 2 °C for a pellet boiler that must not start often | 0.25 °C | yes | yes |
 | the sensor's offset | ±3 °C, by 0.1 °C | 0 | yes | no |
 | the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range, 5 to 30 °C | no | yes |
@@ -511,7 +510,7 @@ Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, th
 the 32 dips kept ([The cells](#the-cells)); the open window's fall and time; the wake to the parent
 on Zigbee, every 7.5 s.
 
-- **Ten programs, fixed and one's own, as common thermostats have them** (Watts 760, its guide
+- **Nine programs, fixed and one's own, as common thermostats have them** (Watts 760, its guide
   N304/R04, page 4; Fenix's TFT, its guide n735); one runs, and the heating follows its temperature
   with the hysteresis ([The display](#the-display) shows a day).
   - **P1 to P4, fixed,** Watts 760's first four, the sun in the hours given and the moon in the
@@ -519,21 +518,21 @@ on Zigbee, every 7.5 s.
     12–14 and 18–23, Saturday and Sunday 8–23; P3 Monday to Friday 7–19, the weekend the moon; P4
     from Friday 13:00 to Monday 7:00.
   - **U1 to U4, one's own,** each a grid of half hours, as a cheap thermostat has it: 48 a day from
-    Monday, each the sun or the moon; set at the unit and from the phone.
-  - **B from Bluetooth, the Bluetooth listener or the phone, Z from the Zigbee gateway,** a system
-    each, each a week of its own times and temperatures, kept as it comes and run by the unit while
-    its sender is away: up to 48 changes a day, each a time to the minute and a temperature by
-    0.01 °C, a day's changes in time order, the temperatures within 5 to 30 °C. So Danfoss's Ally
-    keeps a gateway's schedule without changing it (its Zigbee Cluster Specification, Ally 1.12,
-    09-04-2021). How the listener sends a week of B, larger than the moment after an advertisement,
-    is **open** ([The network](#the-network)).
-  - **Over Zigbee** ([The network](#the-network)) the gateway writes the sun's and the moon's
-    temperatures as the Thermostat cluster's occupied and unoccupied setpoints; its weekly schedule
-    (Set Weekly Schedule) becomes Z, read back by Get Weekly Schedule and emptied by Clear Weekly
-    Schedule. The unit reports 48 changes a day (Number of Daily Transitions, 0x0022); the week's
-    count (0x0021) is one byte and cannot hold 336, and what it reports is **open**, from the
-    Zigbee Cluster Library. How the gateway chooses Z, by the programming operation mode (0x0025)
-    as the Ally has it, and what an empty B or Z does are **open**.
+    Monday, each the sun or the moon; set at the unit and from the phone, as the sun's and the
+    moon's temperatures are, and by no gateway.
+  - **Z from the Zigbee gateway,** a week of its own times and temperatures, kept as it comes and
+    run by the unit while the gateway is away: up to 48 changes a day, each a time to the minute
+    and a temperature by 0.01 °C, a day's changes in time order, the temperatures within 5 to
+    30 °C. So Danfoss's Ally keeps a gateway's schedule without changing it, in RAM (its Zigbee
+    Cluster Specification, Ally 1.12, 09-04-2021); Z lives in RAM too, with a copy of the day in
+    the flash ([The flash](#the-flash)).
+  - **Over Zigbee** ([The network](#the-network)) the gateway's weekly schedule (Set Weekly
+    Schedule) becomes Z, read back by Get Weekly Schedule and emptied by Clear Weekly Schedule; in
+    Z the gateway's occupied setpoint (0x0012) changes the set temperature until Z next changes,
+    held in RAM. The unit reports 48 changes a day (Number of Daily Transitions, 0x0022); the
+    week's count (0x0021) is one byte and cannot hold 336, and what it reports is **open**, from
+    the Zigbee Cluster Library. How the gateway chooses Z, by the programming operation mode
+    (0x0025) as the Ally has it, and what an empty Z does are **open**.
 - **The snowflake is a mode,** not a program: it holds its temperature all day, every day,
   until the mode changes, as a building lowered to frost for a night must be heated through again.
 - **Summer time, auto,** runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last
@@ -564,10 +563,10 @@ on Zigbee, every 7.5 s.
   and a lower limit as *within limits* does; the snowflake 5 to 17 °C, as the frost temperature of
   Salus's RT510 (its manual, parameter d03); the sensor's offset ±3 °C, as the RT510 and
   Computherm's Q7 (its manual, technical data).
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 2893 B, the
-  programs U1 to U4, B and Z 2856 B of it, the password's key and its salt 48 B more. A unit on
-  Zigbee then has its programs at once after a change of cells, and keeps them while its gateway is
-  away.
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 205 B, U1 to
+  U4 168 B of it, the password's key and its salt 48 B more; Z, 1344 B, lives in RAM with its copy
+  of the day ([The flash](#the-flash)). A unit on Zigbee then has its programs at once after a
+  change of cells, Z as of its last copy, and keeps them while its gateway is away.
 - **The unit keeps a week:** a calendar of months or holidays is the gateway's, which changes the
   program or the set temperature at any time.
 
@@ -579,7 +578,8 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 | from | size | what |
 |---|---|---|
 | 0x08000000 | 28 kB | ST's loader for updates over Bluetooth, BLE_Ota |
-| 0x08007000 | 492 kB | the program's room; the program takes what a build shows |
+| 0x08007000 | 488 kB | the program's room; the program takes what a build shows |
+| 0x08081000 | 4 kB | Z's copy of the day |
 | 0x08082000 | 8 kB | the settings and the network's data |
 | 0x08084000 | 16 kB | the events' log |
 | 0x08088000 | 16 kB | the boot log |
@@ -592,8 +592,12 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   a check, and the newest whole copy counts; a full page is copied into the other and erased. ST's
   Zigbee stack hands its data to the application to keep (ST AN5492 and ST's wiki on Zigbee's
   persistent data, known from search); the unit keeps them here, so that it rejoins after a change
-  of cells without pairing. Their size is **to read** (AN5492, 6.4). With B and Z the settings are
-  2893 B, one copy to a page, so that each change erases a page: how they are kept is **open**.
+  of cells without pairing. Their size is **to read** (AN5492, 6.4).
+- **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; once a day, at an hour fixed in the
+  firmware (**open**), where Z changed, it is written with its check to its own page; a page takes
+  10 000 erases (table 66), some 27 years even if Z changes every day. After a change of cells or
+  an update Z is read back; where its copy is broken, the moon holds until the gateway sends Z
+  again.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
   The events' log takes a line a day, some 60 B filled to 64 B, some 23 kB a year: it keeps six to
   eight months, enough for the cells' trend, read from the phone at any time. The boot log keeps
@@ -746,7 +750,7 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   Zigbee alone is **open**, measured on the first unit.
 - **One network at a time:** Zigbee or a Bluetooth listener, never both; Bluetooth beside Zigbee
   serves only the phone's window.
-- **The program's room:** 492 kB ([The flash](#the-flash)); how much the program with its menus,
+- **The program's room:** 488 kB ([The flash](#the-flash)); how much the program with its menus,
   its fonts and its clusters takes is known from a build. The RAM left to it is **open**.
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
@@ -768,7 +772,7 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 |---|---|---|
 | Bluetooth LE | the unit's own service, its frames in [`FRAMES.md`](FRAMES.md) | the phone's page |
 | Bluetooth LE | BTHome v2 in advertisements, a candidate (**to read**) | a Bluetooth listener |
-| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the sun's and the moon's temperatures as its occupied and unoccupied setpoints, the limits, whether it heats), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
+| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the set temperature as its occupied setpoint, written by the gateway in Z, its weekly schedule as Z, the limits, whether it heats), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
 
 Which attributes of each is **to read** in the ZCL. The radio carries Bluetooth LE and IEEE 802.15.4
 alone: no Wi-Fi, Z-Wave, Thread or Matter in this firmware.
@@ -780,8 +784,8 @@ gateway notices a missing report: empty cells or a dead unit.
 
 - **A Bluetooth listener**, instead of Zigbee: the unit sends its readings in advertisements, at a
   time fixed in the firmware (**open**), which any listener hears without a connection; the format
-  BTHome v2 is a candidate (**to read**). For settings back, the unit listens a moment after its
-  advertisement.
+  BTHome v2 is a candidate (**to read**); the listener only reads, and settings over Bluetooth come
+  only from the phone.
 - **Joining a network** is started only at the unit; how is **open**, and so is how the gateway's
   settings are secured.
 - **The thermometer:** the output locked from the phone; the relay may be left unfitted. The cells

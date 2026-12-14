@@ -66,10 +66,10 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   without light of its own; a front light may be fitted, lit at each press or only in a dark room,
   its brightness set.
 - **The programs, as common thermostats have them:** four fixed and four of one's own, each day 48
-  half hours of the sun or the moon; one from Bluetooth and one from Zigbee, with their own times
-  and temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program,
-  the sun, the moon, or the snowflake against frost. The hysteresis is set to the boiler, wide for
-  one that must not start often.
+  half hours of the sun or the moon; one from the Zigbee gateway, with its own times and
+  temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program, the
+  sun, the moon, or the snowflake against frost. The hysteresis is set to the boiler, wide for one
+  that must not start often.
 - **A factory reset:** from the menu where the buttons are free, from the phone, or by a button
   behind the cells' cover; it clears the program, the settings, the password and the network.
 - **Two alarms,** each with its days of the week and its time, a sound of four and a volume of
@@ -114,8 +114,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - **The reports:** Zigbee's own, as the gateway sets them for each value: the shortest and the
   longest time between two and the change that sends one; the temperature, the humidity and the
   cells; the gateway notices a unit gone silent.
-- **The settings from the gateway** are those of the phone; they reach the unit when it next asks
-  its parent in the network.
+- **The settings from the gateway** are those of the phone but the sun's and the moon's temperatures
+  and the programs U1 to U4, set only at the unit and from the phone; the gateway's own program is
+  Z; they reach the unit when it next asks its parent in the network.
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: it
   depends on the device, **open**; it would come in the firmware.
 

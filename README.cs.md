@@ -48,7 +48,7 @@ připojit do místní sítě Zigbee. Ovládá jeden výstup.
 |---|---|
 | **zařízení** | krabička na zdi: modul ST s procesorem a rádiem, displej, čidlo, bistabilní relé s přepínacím kontaktem do 230 VAC, pět tlačítek do kříže, uprostřed Menu, a šesté, je-li osazené |
 | **stránka** | webová stránka v Chrome nebo Edge v telefonu, nainstalovaná jako aplikace, která zařízení nastavuje přes Bluetooth LE |
-| **brána** | volitelná: brána Zigbee na místním počítači, nebo posluchač Bluetooth; zařízení jí hlásí a bere od ní nastavení |
+| **brána** | volitelná: brána Zigbee na místním počítači, nebo posluchač Bluetooth; zařízení hlásí oběma, nastavení a program Z bere jen od brány Zigbee |
 
 ## Jak to funguje
 

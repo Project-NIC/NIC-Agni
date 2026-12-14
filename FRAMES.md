@@ -60,7 +60,7 @@ says what the data are. Something new takes a new number; the frame stays.
 | number | item | read | written |
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
-| 1 | the settings, the whole table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings), 2893 B ([below](#the-settings)) | yes | signed |
+| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z, which is the gateway's, 205 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
 | 3 | the events' log, as text ([`PRINCIPLE.md`](PRINCIPLE.md#the-cells)) | yes | no |
 | 4 | the boot log: its records of 64 B, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
@@ -108,7 +108,7 @@ Item 0, 17 B:
 
 ## The settings
 
-Item 1, one byte a setting, 2893 B; the flash keeps the same bytes, and byte 0 names their layout.
+Item 1, one byte a setting, 205 B; the flash keeps the same bytes, and byte 0 names their layout.
 
 | byte | what |
 |---|---|
@@ -148,10 +148,8 @@ Item 1, one byte a setting, 2893 B; the flash keeps the same bytes, and byte 0 n
 | 33 | its minute |
 | 34 | the alarm's sound: 0 to 3 |
 | 35 | its volume: 1 to 4 |
-| 36 | the program running: 0 to 3 P1 to P4, 4 to 7 U1 to U4, 8 B, 9 Z |
+| 36 | the program running: 0 to 3 P1 to P4, 4 to 7 U1 to U4, 8 Z |
 | 37–204 | U1 to U4, 42 B each: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
-| 205–1548 | B: 7 days from Monday, 48 changes a day, 4 B each: the minute of the day, u16, 0 to 1439, 65535 an unused change; the temperature, i16, by 0.01 °C, 500 to 3000; a day's changes in time order, the unused ones last |
-| 1549–2892 | Z, as B |
 
 ## The window
 

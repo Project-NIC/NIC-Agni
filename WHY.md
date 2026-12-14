@@ -234,6 +234,14 @@ own LCD controller.
 - **The time zone by quarter hours** — whole hours, as clocks are set.
 - **Control by PID in the unit** — a boiler that modulates knows its power and its water and
   controls itself; the unit gives it the room's temperature.
+- **A program B from Bluetooth, as Z from Zigbee** — Bluetooth has no thermostat standard as Zigbee
+  has: Matter uses Bluetooth only to commission a device (the Matter handbook, its connectivity),
+  BTHome only broadcasts (its documentation); a Bluetooth gateway would speak only this unit's
+  frames. The listener only reads.
+- **The gateway setting the sun's and the moon's temperatures** — they belong to the programs set by
+  hand; the gateway's own program is Z.
+- **Z in each copy of the settings** — 2.9 kB a copy fills a page of the flash, so that each change
+  erases one; Z lives in RAM with a copy of the day.
 
 ## The network
 
