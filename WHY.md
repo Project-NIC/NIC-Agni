@@ -50,6 +50,10 @@ own LCD controller.
   sheet read.
 - **The 48-pin STM32WB55** — 4 × 13 = 52 segments (DS11929 table 2): enough for the content, no room
   for a clock; the 68-pin gives 4 × 28.
+- **ST's module STM32WBA5MMG** — the newer STM32WBA55, one Cortex-M33, Bluetooth LE 6.0, Zigbee and
+  Thread, where ST now puts Matter (DS14801, known from search; not read). At JLCPCB some three
+  times the price of the STM32WB5MMG (C49304689 against C5184586, 0 in stock for both), and the
+  pages are made for the WB5MMG. Left by the owner.
 
 ## The display
 
