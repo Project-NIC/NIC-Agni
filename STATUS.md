@@ -20,8 +20,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
   the processor's day and the open window, the display always showing with its screen, its blink and
   its menu, the sensor, the relay, its bridge and its daily test pulse, the five buttons in a cross
-  and their rights, the settings, one byte each, the program a grid of half hours of the sun and the
-  moon, the snowflake against frost a mode, the safeguards against tricks, the phone and its
+  and their rights, the settings, one byte each, ten programs: four fixed, four of one's own in half
+  hours of the sun and the moon, one from the phone and one from the gateway with their own
+  temperatures, the snowflake against frost a mode, the safeguards against tricks, the phone and its
   password, the network, one at a time, what goes over the air, Zigbee's own reports; the cells:
   their reading, a test of load at each start, their states, the sleep when they are empty, the
   dips, their headroom day by day and its trend, and a pulse cut before the converter stops; one
@@ -87,8 +88,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   to it,
 - **the screen and the menu:** the menus below the main one; the open window's fall and time,
   fixed in the firmware,
-- **the settings:** how the gateway's weekly schedule becomes the grid; the values marked open in
-  [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
+- **the settings:** how B and Z show on the screen, what an empty one does, how the gateway chooses
+  Z and what it reads as the week's count; how the settings of 2893 B are kept in the flash; the
+  values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
 - **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the count of
   PBKDF2's rounds, how the first password is set; what the events' log's line a day holds and the
   hour the day closes,

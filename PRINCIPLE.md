@@ -322,17 +322,19 @@ that the set temperature, the date and the time.
   goes back to the main one, and a value being changed is not kept. An arrow held down repeats,
   faster after a while.
 - **The program's screen:** a day as 48 ticks across the display, 5 dots each, high for the sun
-  and low for the moon; the arrows move along the day, OK turns the tick under the cursor between
-  the sun and the moon, and a day is copied to others.
-- **The main menu:** the mode (the program, the sun, the moon, the snowflake); the program; the
-  temperatures (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the
-  clock (the time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is fitted);
-  the alarms (their days and times, the sound, the volume); the display (the temperature's step, °C
-  or °F, the blink; the front light, where it is fitted); the open window; the second button, where
-  it is fitted; the output; the network (none, Zigbee or Bluetooth, and joining); the information
-  (the firmware, the cells' state and dips, the events); the factory reset. The password, the
-  buttons' rights and their limits are set only from the phone ([the settings](#the-settings)). The
-  menus below the main one are **open**.
+  and low for the moon; for U1 to U4 the arrows move along the day, OK turns the tick under the
+  cursor between the sun and the moon, and a day is copied to others; P1 to P4 are only shown. How
+  B and Z, with their own temperatures, are shown is **open**.
+- **The main menu:** the mode (the program, the sun, the moon, the snowflake); the program (which
+  runs, P1 to P4, U1 to U4, B or Z; U1 to U4 edited); the temperatures (the sun's, the moon's, the
+  snowflake's, the hysteresis, the sensor's offset); the clock (the time, the date, 12 or 24 hours,
+  the time zone, summer time, DCF77 where it is fitted); the alarms (their days and times, the
+  sound, the volume); the display (the temperature's step, °C or °F, the blink; the front light,
+  where it is fitted); the open window; the second button, where it is fitted; the output; the
+  network (none, Zigbee or Bluetooth, and joining); the information (the firmware, the cells' state
+  and dips, the events); the factory reset. The password, the buttons' rights and their limits are
+  set only from the phone ([the settings](#the-settings)). The menus below the main one are
+  **open**.
 
 ## The sensor
 
@@ -474,8 +476,11 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | yes |
 | the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | yes |
 | the snowflake | a temperature against frost, 5 to 17 °C, by 0.5 °C | 7 °C | yes | yes |
-| the week's program | each day 48 half hours, each the sun or the moon | the sun from 6:00 to 22:00 | yes | yes |
-| the set temperature | the sun's or the moon's; the arrows change it until the program next changes | from the program | yes; within limits too | yes |
+| the program running | P1 to P4, fixed; U1 to U4, one's own; B, from the phone; Z, from the gateway | U1 | yes | yes |
+| U1 to U4 | each a week, each day 48 half hours, each the sun or the moon | each the sun from 6:00 to 22:00 | yes | no |
+| B | the phone's week: up to 48 changes a day, each a time to the minute and a temperature | empty | no | no |
+| Z | the gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
+| the set temperature | the sun's or the moon's, or B's or Z's own; the arrows change it until the program next changes | from the program | yes; within limits too | yes |
 | the hysteresis | by 0.05 °C, as the boiler wants: some 2 °C for a pellet boiler that must not start often | 0.25 °C | yes | yes |
 | the sensor's offset | ±3 °C, by 0.1 °C | 0 | yes | no |
 | the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range, 5 to 30 °C | no | yes |
@@ -506,13 +511,28 @@ Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, th
 the 32 dips kept ([The cells](#the-cells)); the open window's fall and time; the wake to the parent
 on Zigbee, every 7.5 s.
 
-- **The program** is a grid of half hours, as a cheap thermostat has it: 48 a day from Monday, each
-  the sun or the moon. The heating follows the sun's or the moon's temperature with the hysteresis;
-  the program's screen shows a day as 48 ticks ([The display](#the-display)). Over Zigbee the
-  gateway writes the two temperatures as the Thermostat cluster's occupied and unoccupied setpoints
-  ([The network](#the-network)); how its own weekly schedule, times and temperatures, becomes the
-  grid is **open**.
-- **The snowflake is a mode,** not a part of the grid: it holds its temperature all day, every day,
+- **Ten programs, fixed and one's own, as common thermostats have them** (Watts 760, its guide
+  N304/R04, page 4; Fenix's TFT, its guide n735); one runs, and the heating follows its temperature
+  with the hysteresis ([The display](#the-display) shows a day).
+  - **P1 to P4, fixed,** Watts 760's first four, the sun in the hours given and the moon in the
+    rest: P1 Monday to Friday 7–9 and 18–23, Saturday and Sunday 8–23; P2 Monday to Friday 7–9,
+    12–14 and 18–23, Saturday and Sunday 8–23; P3 Monday to Friday 7–19, the weekend the moon; P4
+    from Friday 13:00 to Monday 7:00.
+  - **U1 to U4, one's own,** each a grid of half hours, as a cheap thermostat has it: 48 a day from
+    Monday, each the sun or the moon; set at the unit and from the phone.
+  - **B from the phone, Z from the gateway,** each a week of its own times and temperatures, kept
+    as it comes and run by the unit while the phone or the gateway is away: up to 48 changes a day,
+    each a time to the minute and a temperature by 0.01 °C, a day's changes in time order, the
+    temperatures within 5 to 30 °C. So Danfoss's Ally keeps a gateway's schedule without changing
+    it (its Zigbee Cluster Specification, Ally 1.12, 09-04-2021).
+  - **Over Zigbee** ([The network](#the-network)) the gateway writes the sun's and the moon's
+    temperatures as the Thermostat cluster's occupied and unoccupied setpoints; its weekly schedule
+    (Set Weekly Schedule) becomes Z, read back by Get Weekly Schedule and emptied by Clear Weekly
+    Schedule. The unit reports 48 changes a day (Number of Daily Transitions, 0x0022); the week's
+    count (0x0021) is one byte and cannot hold 336, and what it reports is **open**, from the
+    Zigbee Cluster Library. How the gateway chooses Z, by the programming operation mode (0x0025)
+    as the Ally has it, and what an empty B or Z does are **open**.
+- **The snowflake is a mode,** not a program: it holds its temperature all day, every day,
   until the mode changes, as a building lowered to frost for a night must be heated through again.
 - **Summer time, auto,** runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last
   Sunday of October (Directive 2000/84/EC, articles 2 and 3); off holds winter time, should summer
@@ -542,9 +562,10 @@ on Zigbee, every 7.5 s.
   and a lower limit as *within limits* does; the snowflake 5 to 17 °C, as the frost temperature of
   Salus's RT510 (its manual, parameter d03); the sensor's offset ±3 °C, as the RT510 and
   Computherm's Q7 (its manual, technical data).
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 78 B, the
-  program 42 B of it, the password's key and its salt 48 B more. A unit on Zigbee then has its
-  program at once after a change of cells, and keeps it while its gateway is away.
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 2893 B, the
+  programs U1 to U4, B and Z 2856 B of it, the password's key and its salt 48 B more. A unit on
+  Zigbee then has its programs at once after a change of cells, and keeps them while its gateway is
+  away.
 - **The unit keeps a week:** a calendar of months or holidays is the gateway's, which changes the
   program or the set temperature at any time.
 
@@ -569,7 +590,8 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   a check, and the newest whole copy counts; a full page is copied into the other and erased. ST's
   Zigbee stack hands its data to the application to keep (ST AN5492 and ST's wiki on Zigbee's
   persistent data, known from search); the unit keeps them here, so that it rejoins after a change
-  of cells without pairing. Their size is **to read** (AN5492, 6.4).
+  of cells without pairing. Their size is **to read** (AN5492, 6.4). With B and Z the settings are
+  2893 B, one copy to a page, so that each change erases a page: how they are kept is **open**.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
   The events' log takes a line a day, some 60 B filled to 64 B, some 23 kB a year: it keeps six to
   eight months, enough for the cells' trend, read from the phone at any time. The boot log keeps
