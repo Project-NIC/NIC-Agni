@@ -122,6 +122,11 @@ own LCD controller.
   resistance already filters the PWM's ripple; the relay's 20 ms pulse at the cells' end is direct
   current, where an inductor only adds its resistance; with the capacitor it makes a resonance to
   be damped and kept away from the PWM; the coil's own inductance keeps its current smooth.
+- **One Samsung CL31A107MQHNNNE, 100 µF, 6.3 V, as the filter capacitor** — some 50 µF are left
+  at 3 V (Samsung's data sheet, version 5.0, DC bias), and Samsung guarantees only 50 MΩ·µF, so
+  0.5 MΩ for 100 µF at the rated voltage after 60–120 s, some 12.6 µA (Samsung's specification).
+  Two of the 22 µF parts at the converter's input hold the PWM's ripple to some 34 mV, and the
+  list has one part fewer.
 - **A polymer or a hybrid polymer electrolytic as the filter capacitor** — it carries the relay's
   20 ms pulse no better than the ceramic: the largest found, TDK's B40910 at 1800 µF, would drop
   by 1.1 V under 100 mA. A polymer guarantees a large leakage: Panasonic's OS-CON 6SEP150M, 150 µF,
@@ -138,8 +143,7 @@ own LCD controller.
   supply (Linear Technology 3129fc, Electrical Characteristics), so half-spent cells of 2.1–2.4 V
   put in might not start it, where TPS63900 starts from 1.77 V. It takes 1.3 µA typical and
   2.0 µA at most asleep, against 1 µA at most, and some 9–12 $ at JLCPCB. The rest of the board
-  would not take 8.4 V either: the filter capacitor is rated 6.3 V, and the cells' divider would
-  put 4.2 V on the ADC's input.
+  would not take 8.4 V either: the cells' divider would put 4.2 V on the ADC's input.
 
 ## The cells
 
