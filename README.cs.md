@@ -78,6 +78,7 @@ Stránky jsou v angličtině.
 | [`REQUIREMENTS.md`](REQUIREMENTS.md) | co spíná a měří, napájení, telefon, bezpečnost |
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | bloky, jak se zařízení chová; výpočty jako skript, jeho výsledky v [`calc/out/numbers.md`](calc/out/numbers.md) |
 | [`PARTS.md`](PARTS.md) | součástky proti požadavkům, které splňují |
+| [`FRAMES.md`](FRAMES.md) | co jde mezi stránkou v telefonu a jednotkou, bajt po bajtu |
 | [`WHY.md`](WHY.md) | co se zvažovalo a opustilo, a proč |
 | [`NAMES.md`](NAMES.md) | jméno a odkud pochází |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | jak přichází změna |

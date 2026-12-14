@@ -184,7 +184,8 @@ the limits above, bad from the test at the start.
   cells put in used show a small headroom at once.
 - **Each day one line** goes into the events' log: the time, the voltage at rest, the lowest under
   the coil and the temperature, some 60 B. The lines are the cells' discharge curve, read in any
-  editor or spreadsheet.
+  editor or spreadsheet. What the line holds, the day's highest too perhaps, and the hour the day
+  closes are **open**.
 - **The trend** is a straight line through the headroom of the last days since the cells were put
   in; how many days is **open**. Where it meets zero is the estimate of the time left; below
   *warning*, a month as it comes, the cells are weak. The estimate goes in the reports and to the
@@ -600,11 +601,12 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 - **A web page using Web Bluetooth,** in Chrome or Edge, installed as an app: after it is installed
   once, it works without the internet; only the data go over the air. A QR code on the box leads to
   the page.
-- **The password is never sent:** the unit sends a random number, the page answers with an HMAC of
-  it keyed by the password, and the unit checks it. Someone listening hears the program but cannot
-  change it. Phones with Bluetooth 4.0 serve; no pairing is needed.
-- **Wrong tries lock the window** for a while.
-- The page's frames are designed, shown byte by byte and agreed before any code (**open**).
+- **The password is never sent:** each write carries a signature, an HMAC keyed by a key the page
+  works out from the password, over a random number the unit gave and the data; the unit checks it.
+  Someone listening hears the program but cannot change it. Phones with Bluetooth 4.0 serve; no
+  pairing is needed.
+- **Three wrong tries lock the window** for 10 minutes.
+- **The frames,** one transfer with the item named in its header, are in [`FRAMES.md`](FRAMES.md).
 
 ## The network
 
@@ -636,9 +638,9 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 
 | over | what | for |
 |---|---|---|
-| Bluetooth LE | the unit's own service; its frames **open** | the phone's page |
+| Bluetooth LE | the unit's own service, its frames in [`FRAMES.md`](FRAMES.md) | the phone's page |
 | Bluetooth LE | BTHome v2 in advertisements, a candidate (**to read**) | a Bluetooth listener |
-| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the set temperature, whether it heats), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock), OTA Upgrade (the firmware); On/Off as a client for direct binding | the gateway |
+| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the set temperature, whether it heats), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock); On/Off as a client for direct binding | the gateway |
 
 Which attributes of each is **to read** in the ZCL. The radio carries Bluetooth LE and IEEE 802.15.4
 alone: no Wi-Fi, Z-Wave, Thread or Matter in this firmware.

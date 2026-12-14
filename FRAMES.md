@@ -1,0 +1,126 @@
+<div align="center">
+
+# The frames
+
+**What goes between the phone's page and the unit, byte by byte.**
+
+↑ [NIC-Agni](README.md)
+
+</div>
+
+---
+
+The page is a web page using Web Bluetooth ([`PRINCIPLE.md`](PRINCIPLE.md#the-phone)). It and the
+unit speak through one transfer: two channels, one form of frame, and a number in its header that
+says what the data are. Something new takes a new number; the frame stays.
+
+## The channels
+
+| channel | who sends | the attribute |
+|---|---|---|
+| to the unit | the page: reads asked, settings and commands written | written |
+| from the unit | the unit: the data asked, answers | notified |
+
+- **Both in a service of the unit's own,** with UUIDs of its own; they are chosen with the
+  firmware (**open**).
+- **A frame is at most 20 B,** so that it passes on any phone with Bluetooth 4.0: there an
+  attribute's value carries 20 B, the default ATT MTU of 23 B less 3 (the Bluetooth Core
+  Specification; written from memory, **to read**).
+- **Numbers are little-endian,** as in the boot log.
+
+## The frame
+
+| byte | field |
+|---|---|
+| 0 | the operation: 1 read, 2 a part, 3 the end, 4 an error |
+| 1 | the item: what the data are ([the items](#the-items)) |
+| 2 | the part's number, from 0, going round from 255 to 0 |
+| 3–19 | the data, at most 17 B |
+
+- **To read,** the page sends a read of an item, without data; the unit sends the item's parts and
+  then the end.
+- **The end from the unit** carries the item's length, u32, and its CRC-32 (IEEE's, as zlib's
+  `crc32`), so that the page knows it has the whole.
+- **To write,** the page sends the parts and then the end, which carries the signature, 16 B
+  ([the signature](#the-signature)). The unit checks it over the whole item and only then takes the
+  item, at once: half an item, or a part slipped in, is never taken. It answers with its own end,
+  the length and the CRC of what it took, or with an error.
+- **An error** carries its code, u8, and with code 3 the seconds left, u16:
+
+| code | meaning |
+|---|---|
+| 1 | the item is not read, or not written, this way |
+| 2 | a wrong signature |
+| 3 | the window locked |
+| 4 | the item's length or contents wrong |
+| 5 | an operation or an item not known |
+
+## The items
+
+| number | item | read | written |
+|---|---|---|---|
+| 0 | the state ([below](#the-state)) | yes | no |
+| 1 | the settings, the whole table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings); its bytes **open** | yes | signed |
+| 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
+| 3 | the events' log, as text ([`PRINCIPLE.md`](PRINCIPLE.md#the-cells)) | yes | no |
+| 4 | the boot log: its records of 64 B, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
+| 5 | the dips kept, 10 B each | yes | no |
+| 6 | the clock: UTC, u32, seconds since 1970; the offset to the local time, i8, by 15 minutes | no | signed |
+| 7 | a command, u8: 1 to ST's loader | no | signed |
+| 8 | the greeting: the protocol's version, u8; the firmware's version, 3 × u8; the version of the settings' bytes, u8; the salt, 16 B; the challenge, 16 B, new at each read | yes | no |
+
+The page reads the greeting first. It leaves by disconnecting.
+
+## The signature
+
+- **The key** is PBKDF2 with HMAC-SHA-256 of the password and the salt, worked out by the page,
+  whose browser has it (Web Crypto; written from memory, **to read**); the count of its rounds is
+  **open**. The unit keeps the key and the salt alone, never the password, and works out nothing
+  slow.
+- **Each write's end** carries the first 16 B of HMAC-SHA-256 keyed by the key, over the
+  challenge, a counter, the item's number, its length and its bytes. The challenge comes with the
+  greeting; the counter, u32, starts at 0 with each greeting and rises with each write taken, so
+  that no signature serves twice.
+- **Why each write:** into a Bluetooth LE connection without encryption a stranger can slip
+  packets (Cayre et al., InjectaBLE, IEEE/IFIP DSN 2021; the Bluetooth SIG: Core 4.0 to 5.2,
+  links without encryption), so a login once a connection would not hold. A signature over each
+  write does, without pairing.
+- **A wrong signature is a wrong try;** after three the window locks for 10 minutes.
+- **What is read is no secret:** someone listening hears it.
+- **A new password** is item 2 written, signed with the old key. How the first password is set is
+  **open**.
+
+## The state
+
+Item 0, 17 B:
+
+| bytes | field |
+|---|---|
+| 0–1 | the room's temperature, i16, 0.01 °C |
+| 2–3 | the humidity, u16, 0.01 % |
+| 4–5 | the set temperature, i16, 0.01 °C |
+| 6 | the output: 0 off, 1 heating |
+| 7 | the cells' state: 0 strong, 1 medium, 2 weak, 3 empty, 4 bad |
+| 8–9 | the cells' voltage at rest, u16, mV |
+| 10–11 | the headroom under the coil, i16, mV |
+| 12–15 | the unit's clock, UTC, u32, seconds since 1970; 0 not set |
+| 16 | the network: 0 none, 1 Zigbee joined, 2 Zigbee not joined, 3 a Bluetooth listener |
+
+## The window
+
+- **Opened by a hold at the unit** ([`PRINCIPLE.md`](PRINCIPLE.md#the-buttons)): the page connects
+  within its 2 minutes. The connection lasts while frames come, and ends 2 minutes after the last,
+  or when the page disconnects.
+
+## The updates
+
+- **Command 1 sends the unit to ST's loader,** which restarts it; the page then speaks the loader's
+  own service, whose frames are ST's (AN5247, **to read**). While it runs, the loader takes an image
+  from anyone in range; it runs only after a signed command, or when the program is broken.
+
+## Open
+
+- the service's UUIDs; the settings' bytes; the count of PBKDF2's rounds; how the first password
+  is set,
+- what the events' log's line a day holds, and the hour the day closes
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-cells)).

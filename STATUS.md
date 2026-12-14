@@ -26,7 +26,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   by day and its trend, and a pulse cut before the converter stops; one board, the cells at its
   edge, one lid switch, the terminals covered, a label in the cells' bay; the insulation, a slot of
   2 mm and a box of ABS; the pins, VCOM from the low-power timer; the flash: the program's room, the
-  settings kept always, the logs in rings, updates over Bluetooth ([`PRINCIPLE.md`](PRINCIPLE.md)),
+  settings kept always, the logs in rings, updates over Bluetooth; the frames, one transfer
+  ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
@@ -79,7 +80,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the screen and the menu:** how a step of the program is marked day or night; the open window's
   fall and time; the menus below the main one,
 - **the settings:** the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
-- **the page's frames,** designed, shown byte by byte and agreed before any code,
+- **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the settings' bytes, the count of
+  PBKDF2's rounds, how the first password is set; what the events' log's line a day holds and the
+  hour the day closes,
 - **the firmware and the page,**
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
   box closed tight wants the sensor at the board's edge behind a membrane.

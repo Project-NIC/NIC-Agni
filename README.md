@@ -80,6 +80,7 @@ The pages are in English.
 | [`REQUIREMENTS.md`](REQUIREMENTS.md) | what it switches and measures, the power, the phone, the safety |
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | the blocks, how the unit behaves; the sums, as a script, its results in [`calc/out/numbers.md`](calc/out/numbers.md) |
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
+| [`FRAMES.md`](FRAMES.md) | what goes between the phone's page and the unit, byte by byte |
 | [`WHY.md`](WHY.md) | what was weighed and left, and why |
 | [`NAMES.md`](NAMES.md) | the name, and what it comes from |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how a change comes in |
