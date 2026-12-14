@@ -51,8 +51,10 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - The cells are called empty at some **1.05 V a cell** (2.1 V the pair) under the relay's load;
   the unit then sleeps, drawing little, until they are changed. NiMH cells left in are still drawn
   down to where the converter stops, 0.81–0.84 V a cell.
-- **The cells' state,** strong, medium, weak or empty, shown in the bar and sent over the air; their
-  kind set in the menu; weak and empty hold until the cells are changed, a restart too.
+- **The cells' state,** strong, medium, weak, empty or bad, shown in the bar and sent over the air;
+  their kind set in the menu; weak, empty and bad hold until the cells are changed, a restart too.
+  Bad are cells that fail a test of load at the start, as cells sold old, frozen or poor do,
+  though a meter shows them well.
 - **Below −18 °C only lithium cells:** alkaline ones are made for −18 °C and up, lithium ones for
   −40 °C and up; NiMH in the cold is **open**.
 

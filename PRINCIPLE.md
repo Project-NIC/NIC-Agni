@@ -81,10 +81,11 @@ above them the values of the cells' kind.
   100 kΩ to the cells and pulled low by an N-channel MOSFET, which a pin drives and 100 kΩ to ground
   holds off. The input sees half the cells' voltage, at most some 1.8 V, and nothing while the
   divider is off.
-- **When:** at every reading, every 10 s, at rest; and through every coil pulse, under load. A
-  reading takes 256 samples, which the ADC adds up to 16 bits (DS11929 3.14): a step of some 0.1 mV
-  at the cells, and less of the converter's noise. The accuracy stays that of the resistors, 1 %
-  each, and of the reference, VREFINT, measured for each part by ST (3.14.2).
+- **When:** at every reading, every 10 s, at rest; through every coil pulse, under load; and under
+  the radio's load at each start (below). A reading takes 256 samples, which the ADC adds up to
+  16 bits (DS11929 3.14): a step of some 0.1 mV at the cells, and less of the converter's noise. The
+  accuracy stays that of the resistors, 1 % each, and of the reference, VREFINT, measured for each
+  part by ST (3.14.2).
 - **What it costs:** the divider is on some 0.3 ms a reading, some 155 nC with the gates and the
   ADC: some 16 nA at a reading every 10 s. Off, the two MOSFETs leak at most 1 µA each, a figure
   given at 30 V alone (AOS AO3401A, AO3400A, Rev 3.1), and the sums take it
@@ -105,8 +106,24 @@ above them the values of the cells' kind.
   is then reset by a new pulse once a minute until one is whole, unless a test pulse found it
   reset already.
 
+**The test at each start,** before the relay is touched: cells sold old, frozen or poor read well
+on a meter, without a load, and fail under one. The test finds them by their resistance:
+
+- **At rest, then under a light load,** the radio sending: some 20 mA from the cells, worked out
+  from 12.7 mA at the rail at +6 dBm, typical (DS11929 table 30), through the converter at some
+  85 % from 2.4 V. If the cells fall to 2.1 V they are bad, and no pulse follows: a heavier load
+  would only bring them down.
+- **Then under the coil,** some 100 mA, in the start's reset pulse, watched and cut as every pulse.
+- **From the two dips follows the cells' resistance,** roughly: the radio's current is typical
+  alone, the coil's resistance ±10 %. Above the kind's *most resistance* the cells are bad,
+  whatever their voltage at rest: two cells at 3.2 V that fall to 2.5 V under the coil have
+  several ohms, against 0.24–0.48 Ω for two lithium cells at 21 °C (Energizer L91GL0618).
+- **Cells that pass** are judged by the kind's values below; fresh cells at 3.6 V pass.
+- **Cells put in cold** show more resistance until they warm; opening the cover again repeats the
+  test.
+
 **The states:** strong, medium and weak from the values of the cells' kind (below), empty from the
-limits above.
+limits above, bad from the test at the start.
 
 | state | when | the bar | what the unit does |
 |---|---|---|---|
@@ -114,9 +131,10 @@ limits above.
 | medium | the voltage at rest below the kind's *medium* | a cell, half | everything |
 | weak | the voltage at rest below the kind's *weak*, or a dip deeper than its *deepest dip* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
 | empty | 2.1 V under the coil's load, or a pulse cut | a cell, crossed | the relay reset, the output off; then it sleeps until the cover is opened (below) |
+| bad | at a start, 2.1 V under the radio's load, or a resistance above the kind's *most resistance* | a cell with an exclamation mark | no pulse; it sleeps until the cover is opened, as when empty |
 
-- **Strong and medium follow the readings,** up and down; **weak and empty hold** until the cells'
-  cover is opened, which the lid switch tells, and through a restart (below).
+- **Strong and medium follow the readings,** up and down; **weak, empty and bad hold** until the
+  cells' cover is opened, which the lid switch tells, and through a restart (below).
 - **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
   event, sends one last report, clears the screen and sleeps in Stop 2, woken by the lid switch
   alone: no readings, no radio, no pulses. The rail then draws what it draws asleep, some 13 µA at
@@ -146,13 +164,13 @@ limits above.
   [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has it: each start
   leaves a record of 64 B, the last 64 kept in the flash, with the reset's cause, the cells' voltage
   at the start and the temperature. A restart at low cells shows as one on the phone.
-- **The cells' events,** weak, empty and a cut pulse, go into the events' log with the last dip. A
-  start takes the state back from it, unless the lid has been opened since, so weak and empty hold
-  through a restart. Empty is written only once a whole pulse has reset the relay, so a start that
-  takes it back sends no pulse and goes back to sleep; after a cut pulse alone the start resets the
-  relay. The log is plain text, an event a line in `key=value` as the boot log has it, read by any
-  editor; its place in the flash is **open**. Starts and such events come a few times in the
-  cells' life, so the flash does not wear.
+- **The cells' events,** weak, empty, bad and a cut pulse, go into the events' log with the last
+  dip. A start takes the state back from it, unless the lid has been opened since, so weak, empty
+  and bad hold through a restart. Empty is written only once a whole pulse has reset the relay, so a
+  start that takes it back sends no pulse and goes back to sleep, as one that takes bad back; after
+  a cut pulse alone the start resets the relay. The log is plain text, an event a line in
+  `key=value` as the boot log has it, read by any editor; its place in the flash is **open**. Starts
+  and such events come a few times in the cells' life, so the flash does not wear.
 
 **The cells' kind,** chosen in the menu: alkaline as it comes, lithium or NiMH. Each kind is a table
 of values, set in the menu or from the phone at any time:
@@ -163,6 +181,7 @@ of values, set in the menu or from the phone at any time:
 | *weak* | the voltage at rest below which they are weak |
 | *deepest dip* | a dip deeper than it makes them weak: a voltage, or learned: the dip of the first switching after new cells, with a margin added, 30 % as it comes |
 | *least dip* | the smallest swing kept as a dip; 0.2 V as it comes |
+| *most resistance* | the cells' resistance above which the start's test finds them bad |
 
 - **The values for each kind are open:** from the cells' sheets (Energizer EBC-1102Q, L91GL0618;
   a NiMH cell's sheet to find) and the first unit.
@@ -248,7 +267,7 @@ that the set temperature, the date and the time.
 | an open window | in the bar: a window |
 | the buttons locked | in the bar: a lock |
 | the network | in the bar: the Zigbee or the Bluetooth sign |
-| the cells' state | in the bar: a cell, half for medium, empty for weak, crossed for empty ([The cells](#the-cells)) |
+| the cells' state | in the bar: a cell, half for medium, empty for weak, crossed for empty, with an exclamation mark for bad ([The cells](#the-cells)) |
 | the phone's window open | in the bar: the Bluetooth sign, blinking |
 | the clock not set | in the bar: a clock |
 | the output switched off by hand | `OFF` in the large digits |
@@ -394,7 +413,7 @@ buttons are free, from the menu. What the menu looks like is **open**.
 | the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
 | the blink | off, once a minute | off | yes | no |
 | the cells' kind | alkaline, lithium, NiMH | alkaline | yes | no |
-| the cells' values | for each kind: *medium*, *weak*, *deepest dip*, a voltage or learned with a margin, *least dip* | **open**; *least dip* 0.2 V, the margin 30 % | yes | no |
+| the cells' values | for each kind: *medium*, *weak*, *deepest dip*, a voltage or learned with a margin, *least dip*, *most resistance* | **open**; *least dip* 0.2 V, the margin 30 % | yes | no |
 | the dips kept | 8, 16, 32 | 32 | yes | no |
 | the output | switching, locked as a thermometer | switching | yes | yes |
 | the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
@@ -493,7 +512,8 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
     while the cells are still in;
   - **empty cells:** at 2.1 V under the coil's load, or after a cut pulse, the relay is reset
     ([The cells](#the-cells)).
-- **Every start resets the relay first,** except one with the cells empty ([The cells](#the-cells)).
+- **Every start resets the relay first,** except one with the cells empty or bad
+  ([The cells](#the-cells)).
 - **Without the clock, the emergency temperature:** after the cells have been out, the unit holds
   one fixed temperature, set beforehand from the phone and kept in the flash, until the clock is set
   again, from the phone or, where the buttons are free, at the unit. Taking the cells out gives
