@@ -66,8 +66,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   without light of its own; a front light may be fitted, lit at each press or only in a dark room,
   its brightness set.
 - **The program, as a cheap thermostat has it:** each day 48 half hours, each the sun or the moon;
-  the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program, the sun or the
-  moon. The hysteresis is set to the boiler, wide for one that must not start often.
+  the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program, the sun, the moon,
+  or the snowflake against frost. The hysteresis is set to the boiler, wide for one that must not
+  start often.
 - **Five buttons in a cross:** Menu in the middle, larger, with the on/off sign; a short press opens
   the menu where the buttons are allowed, a hold opens the phone's window, a long hold switches the
   output off. Around it, if fitted, up and down, Esc on the left and OK on the right, each meaning
@@ -91,11 +92,11 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   without the internet.
 - Phones with Android 6 or newer; Windows and macOS with Chrome or Edge; Linux with Chrome's
   experimental features on.
-- What is set: the clock and its time zone, the week's program, the sun's and the moon's
-  temperatures, the hysteresis, the sensor's offset, the buttons and what they may do, the network,
-  the password (the whole table, and what the unit's
-  own buttons may set, in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings)); what is read: the state, the
-  temperature and the humidity, the cells, the events.
+- What is set: the clock and its time zone, the week's program, the sun's, the moon's and the
+  snowflake's temperatures, the hysteresis, the sensor's offset, the buttons and what they may do,
+  the network, the password (the whole table, and what the unit's own buttons may set, in
+  [`PRINCIPLE.md`](PRINCIPLE.md#the-settings)); what is read: the state, the temperature and the
+  humidity, the cells, the events.
 
 ## The network
 

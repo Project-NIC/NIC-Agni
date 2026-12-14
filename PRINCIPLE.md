@@ -299,7 +299,7 @@ that the set temperature, the date and the time.
 | the room's temperature | the large digits, in °C or °F, rounded to the step set: 0.1, 0.25, 0.5 or 1 °C |
 | the set temperature | the small digits, three with a point |
 | the date and the time | the time in 24 hours, or in 12 with AM or PM |
-| the sun or the moon | in the bar: the sun while the sun's temperature holds, the moon while the moon's |
+| the sun, the moon or the snowflake | in the bar: the sun while the sun's temperature holds, the moon while the moon's, the snowflake in its mode |
 | the heating on | in the bar: a flame, while the unit asks for heat |
 | an open window | in the bar: a window |
 | the buttons locked | in the bar: a lock |
@@ -321,13 +321,14 @@ that the set temperature, the date and the time.
 - **The program's screen:** a day as 48 ticks across the display, 5 dots each, high for the sun
   and low for the moon; the arrows move along the day, OK turns the tick under the cursor between
   the sun and the moon, and a day is copied to others.
-- **The main menu:** the mode (the program, the sun, the moon); the program; the temperatures (the
-  sun's, the moon's, the hysteresis, the sensor's offset); the clock (the time, the date, 12 or 24
-  hours, the time zone, summer time); the display (the temperature's step, °C or °F, the blink; the
-  front light, where it is fitted); the open window; the second button, where it is fitted; the
-  output; the network (none, Zigbee or Bluetooth, and joining); the information (the firmware, the
-  cells' state and dips, the events). The password, the buttons' rights and their limits are set
-  only from the phone ([the settings](#the-settings)). The menus below the main one are **open**.
+- **The main menu:** the mode (the program, the sun, the moon, the snowflake); the program; the
+  temperatures (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the
+  clock (the time, the date, 12 or 24 hours, the time zone, summer time); the display (the
+  temperature's step, °C or °F, the blink; the front light, where it is fitted); the open window;
+  the second button, where it is fitted; the output; the network (none, Zigbee or Bluetooth, and
+  joining); the information (the firmware, the cells' state and dips, the events). The password, the
+  buttons' rights and their limits are set only from the phone ([the settings](#the-settings)). The
+  menus below the main one are **open**.
 
 ## The sensor
 
@@ -438,9 +439,10 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | setting | values | as it comes | at the unit | from the gateway |
 |---|---|---|---|---|
 | the clock | the date and the time, kept through a change of cells ([The pins](#the-pins)) | not set, the clock sign shows | yes | yes |
-| the mode | the program; the sun all the time; the moon all the time | the program | yes | yes |
+| the mode | the program; the sun all the time; the moon all the time; the snowflake, against frost, all the time | the program | yes | yes |
 | the sun | a temperature, by 0.5 °C | 21 °C | yes | yes |
 | the moon | a temperature, by 0.5 °C | 17 °C | yes | yes |
+| the snowflake | a temperature against frost, by 0.5 °C | 7 °C | yes | yes |
 | the week's program | each day 48 half hours, each the sun or the moon | the sun from 6:00 to 22:00 | yes | yes |
 | the set temperature | the sun's or the moon's; the arrows change it until the program next changes | from the program | yes; within limits too | yes |
 | the hysteresis | by 0.05 °C, as the boiler wants: some 2 °C for a pellet boiler that must not start often | 0.25 °C | yes | yes |
@@ -475,6 +477,8 @@ on Zigbee, every 7.5 s.
   gateway writes the two temperatures as the Thermostat cluster's occupied and unoccupied setpoints
   ([The network](#the-network)); how its own weekly schedule, times and temperatures, becomes the
   grid is **open**.
+- **The snowflake is a mode,** not a part of the grid: it holds its temperature all day, every day,
+  until the mode changes, as a building lowered to frost for a night must be heated through again.
 - **Summer time, auto,** runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last
   Sunday of October (Directive 2000/84/EC, articles 2 and 3); off holds winter time, should summer
   time be dropped.
@@ -482,7 +486,7 @@ on Zigbee, every 7.5 s.
   controls itself; the unit gives it the room's temperature as often as the gateway asks, such as
   once a minute.
 - **The range of the set temperature** is **open**, from the manuals of common thermostats.
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 66 B, the
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 67 B, the
   program 42 B of it, the password's key and its salt 48 B more. A unit on Zigbee then has its
   program at once after a change of cells, and keeps it while its gateway is away.
 - **The unit keeps a week:** a calendar of months or holidays is the gateway's, which changes the

@@ -60,7 +60,7 @@ says what the data are. Something new takes a new number; the frame stays.
 | number | item | read | written |
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
-| 1 | the settings, the whole table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings), 66 B ([below](#the-settings)) | yes | signed |
+| 1 | the settings, the whole table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings), 67 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
 | 3 | the events' log, as text ([`PRINCIPLE.md`](PRINCIPLE.md#the-cells)) | yes | no |
 | 4 | the boot log: its records of 64 B, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
@@ -108,35 +108,36 @@ Item 0, 17 B:
 
 ## The settings
 
-Item 1, one byte a setting, 66 B; the flash keeps the same bytes, and byte 0 names their layout.
+Item 1, one byte a setting, 67 B; the flash keeps the same bytes, and byte 0 names their layout.
 
 | byte | what |
 |---|---|
 | 0 | the layout's version: 1 |
-| 1 | the mode: 0 the program, 1 the sun, 2 the moon |
+| 1 | the mode: 0 the program, 1 the sun, 2 the moon, 3 the snowflake |
 | 2 | the sun's temperature, u8, by 0.5 °C |
 | 3 | the moon's temperature, u8, by 0.5 °C |
-| 4 | the hysteresis, u8, by 0.05 °C |
-| 5 | the sensor's offset, i8, by 0.1 °C |
-| 6 | the lowest temperature of *within limits*, u8, by 0.5 °C |
-| 7 | the highest temperature of *within limits*, u8, by 0.5 °C |
-| 8 | the buttons' rights: 0 free, 1 within limits, 2 locked |
-| 9 | the temperature shown: 0 by 0.1 °C, 1 by 0.25, 2 by 0.5, 3 by 1 |
-| 10 | the units: 0 °C, 1 °F |
-| 11 | the clock's hours: 0 24, 1 12 |
-| 12 | the time zone, i8, whole hours from UTC |
-| 13 | summer time: 0 off, 1 auto |
-| 14 | the front light: 0 off, 1 at each press, 2 below the threshold |
-| 15 | its brightness, u8, by 10 %: 1 to 10 |
-| 16 | *dynamic*: 0 off, 1 on |
-| 17 | its threshold, u8, lux |
-| 18 | how long it lights, u8, s |
-| 19 | the blink: 0 off, 1 on |
-| 20 | the open window: 0 off, 1 on |
-| 21 | the second button: 0 off, 1 on |
-| 22 | the output: 0 switching, 1 a thermometer |
-| 23 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener |
-| 24–65 | the program: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
+| 4 | the snowflake's temperature, u8, by 0.5 °C |
+| 5 | the hysteresis, u8, by 0.05 °C |
+| 6 | the sensor's offset, i8, by 0.1 °C |
+| 7 | the lowest temperature of *within limits*, u8, by 0.5 °C |
+| 8 | the highest temperature of *within limits*, u8, by 0.5 °C |
+| 9 | the buttons' rights: 0 free, 1 within limits, 2 locked |
+| 10 | the temperature shown: 0 by 0.1 °C, 1 by 0.25, 2 by 0.5, 3 by 1 |
+| 11 | the units: 0 °C, 1 °F |
+| 12 | the clock's hours: 0 24, 1 12 |
+| 13 | the time zone, i8, whole hours from UTC |
+| 14 | summer time: 0 off, 1 auto |
+| 15 | the front light: 0 off, 1 at each press, 2 below the threshold |
+| 16 | its brightness, u8, by 10 %: 1 to 10 |
+| 17 | *dynamic*: 0 off, 1 on |
+| 18 | its threshold, u8, lux |
+| 19 | how long it lights, u8, s |
+| 20 | the blink: 0 off, 1 on |
+| 21 | the open window: 0 off, 1 on |
+| 22 | the second button: 0 off, 1 on |
+| 23 | the output: 0 switching, 1 a thermometer |
+| 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener |
+| 25–66 | the program: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
 
 ## The window
 
