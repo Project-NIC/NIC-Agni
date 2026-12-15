@@ -76,7 +76,8 @@ straight.
 ## The cells
 
 What the unit knows of its cells and what it does with it: two limits set by the hardware, and
-above them the cells' headroom under the coil, followed day by day, whatever their kind.
+above them the cells' headroom under the coil, judged at every pulse against what they had when
+put in, whatever their kind.
 
 - **The voltage is read through a divider switched on for the reading:** fresh lithium cells stand
   at some 3.6 V, above the processor's 3.3 V, so no pin sees them straight. A P-channel MOSFET on
@@ -126,14 +127,14 @@ on a meter, without a load, and fail under one. The test finds them by their res
 - **Cells put in cold** show more resistance until they warm; opening the cover again repeats the
   test.
 
-**The states:** strong, medium and weak from the cells' headroom and its trend (below), empty from
-the limits above, bad from the test at the start.
+**The states:** strong, medium and weak from the cells' headroom (below), empty from the limits
+above, bad from the test at the start.
 
 | state | when | the bar | what the unit does |
 |---|---|---|---|
-| strong | the headroom, its trend and the dips within the values | nothing | everything |
-| medium | the headroom below *medium* | a cell, half | everything |
-| weak | the headroom below *weak*, its trend reaching empty within *warning*, or a dip deeper than *deepest dip* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
+| strong | the headroom within the values | nothing | everything |
+| medium | the headroom below *medium* of what the cells had when put in | a cell, half | everything |
+| weak | the headroom below *weak* of what they had when put in, or below *least headroom* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
 | empty | 2.1 V under the coil's load, or a pulse cut | a cell, crossed | the relay reset, the output off; then it sleeps until the cover is opened (below) |
 | bad | at a start, 2.1 V under the radio's load, or a resistance above *most resistance* | a cell with an exclamation mark | no pulse; it sleeps until the cover is opened, as when empty |
 
@@ -152,17 +153,24 @@ the limits above, bad from the test at the start.
   state changes; which attributes of Zigbee's Power Configuration and of BTHome carry them is
   **to read**.
 
+**The cells' own values,** taken when they are put in:
+
+- **The start's test leaves them:** the voltage at rest, the voltage under the coil and the
+  resistance, with the temperature. They go into the events' log as one line, so a restart takes
+  them back; a start after the cover was opened, the cells changed, takes new ones. Putting the
+  cover back with the same cells repeats the test and keeps the values.
+- **Whatever the pulse:** the start's reset or a switching, the coil's load is the same.
+
 **The dips,** kept in the RAM, which Stop 2 keeps:
 
-- **A dip** is the cells' fall under a load, the coil's or the radio's, and their recovery. After
-  a switching the lowest reading is followed; once the voltage has recovered and holds, or falls
-  only slowly, the bottom and the peak it recovered to are kept, with the temperature and the time.
-  A swing smaller than *least dip* is not kept.
-- **The cells' resistance** follows from a coil's dip, the swing over the coil's current; the
-  coil's resistance, ±10 %, and its temperature make it rough.
-- **The last 32 are kept,** some 10 B each, shown in the menu's
-  information and on the phone. They are never written to the flash; a change of cells clears
-  them, as the processor loses its supply.
+- **Every pulse leaves a dip:** the lowest voltage under the coil, then the voltage the cells
+  recover to once it holds or falls only slowly, with the temperature and the time.
+- **The cells' resistance** follows from a dip, the swing over the coil's current; the coil's
+  resistance, ±10 %, and its temperature make it rough.
+- **The last 32 are kept,** some 10 B each, shown in the menu's information and on the phone
+  beside the cells' own values, so their voltage and their resistance are seen moving since they
+  were put in. They are never written to the flash; a change of cells clears them, as the
+  processor loses its supply.
 
 **What outlives a restart:**
 
@@ -171,51 +179,39 @@ the limits above, bad from the test at the start.
   leaves a record of 64 B, the last 64 kept in the flash, with the reset's cause, the cells' voltage
   at the start and the temperature. A restart at low cells shows as one on the phone.
 - **The cells' events,** weak, empty, bad and a cut pulse, go into the events' log with the last
-  dip. A start takes the state back from it, unless the lid has been opened since, so weak, empty
-  and bad hold through a restart. Empty is written only once a whole pulse has reset the relay, so a
-  start that takes it back sends no pulse and goes back to sleep, as one that takes bad back; after
-  a cut pulse alone the start resets the relay. The log is plain text, an event a line in
-  `key=value` as the boot log has it, read by any editor; its place is in [The flash](#the-flash).
-  Starts and such events come a few times in the cells' life; the headroom's line each day (below)
-  adds some 23 kB a year.
+  dip, as the cells' own values do. A start takes the state back from it, unless the lid has been
+  opened since, so weak, empty and bad hold through a restart. Empty is written only once a whole
+  pulse has reset the relay, so a start that takes it back sends no pulse and goes back to sleep, as
+  one that takes bad back; after a cut pulse alone the start resets the relay. The log is plain
+  text, an event a line in `key=value` as the boot log has it, read by any editor; its place is in
+  [The flash](#the-flash). Starts and such events come a few times in the cells' life.
 
-**The headroom,** followed day by day, whatever the cells' kind:
+**The headroom,** at every pulse, whatever the cells' kind:
 
-- **The headroom** is the lowest voltage under the coil in a day, less the 2.1 V of empty. It is
-  met at the test pulse or at a switching: the same load each time, in a room, so it does not
-  jump as a percentage would. It serves alkaline, lithium and NiMH cells, old or new;
-  cells put in used show a small headroom at once.
-- **Each day one line** goes into the events' log: the time, the voltage at rest, the lowest under
-  the coil and the temperature, some 60 B. The lines are the cells' discharge curve, read in any
-  editor or spreadsheet. What the line holds, the day's highest too perhaps, and the hour the day
-  closes are **open**.
-- **The trend** is a straight line through the headroom of the last days since the cells were put
-  in; how many days is **open**. Where it meets zero is the estimate of the time left; below
-  *warning*, a month, the cells are weak. The estimate goes in the reports and to the
-  phone; the screen shows the state.
+- **The headroom** is the voltage under the coil less the 2.1 V of empty: the same load each time,
+  in a room, so it does not jump as a percentage would. It holds both the cells' voltage and their
+  resistance, as under the coil they give their voltage at rest less the current through their
+  resistance.
+- **It is judged as a share of the headroom the cells had when put in:** fresh lithium cells, some
+  3.6 V at rest, have far more of it than fresh NiMH cells, 1.2 V a cell (BK-3MCDE), so a share
+  of their own serves every kind. Cells put in used have little of it at once: below *least
+  headroom* they are weak whatever their share.
 - **Alkaline cells slope all their life,** their resistance rising some six times (Energizer,
-  Alkaline Handbook, 2018, fig. 10), so their trend warns early. Lithium and NiMH cells stay
+  Alkaline Handbook, 2018, fig. 10), so their headroom warns early. Lithium and NiMH cells stay
   nearly flat and fall at the end (L91GL0618, Discharge Profile; BK-3MCDE, Discharge); how long the
   fall lasts at the unit's draw, tens of µA, the sheets do not show, as their curves start at
-  1 mA. With them the warning comes with the fall; whether it leaves a month is **open**, read from
-  the first units' lines.
+  1 mA. With them the warning comes with the fall; how early is **open**.
 
 **The values,** one table for every kind of cell, fixed in the firmware:
 
 | value | what it does |
 |---|---|
-| *medium* | the headroom below which the cells are medium |
-| *weak* | the headroom below which they are weak |
-| *warning* | the time left by the trend below which they are weak; a month |
-| *deepest dip* | a dip deeper than it makes them weak: a voltage, or learned: the dip of the first switching after new cells, with a margin added, 30 % |
-| *least dip* | the smallest swing kept as a dip; 0.2 V |
+| *medium* | the share of the headroom the cells had when put in below which they are medium |
+| *weak* | the share below which they are weak |
+| *least headroom* | the headroom below which they are weak whatever their share: cells put in used |
 | *most resistance* | the cells' resistance above which the start's test finds them bad |
 
-- **The values are open,** *warning*, *least dip* and the learned dip's margin aside: from the
-  first units' lines.
-- **Only the dip is learned,** from the first switching after new cells. The cold deepens the
-  dips; whether a learned dip's margin holds then is **open**, tried on the first unit, whose dips
-  carry their temperature.
+- **The values are open,** read from the first units' dips.
 
 ## The processor's day
 
@@ -621,10 +617,9 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   an update Z is read back; where its copy is broken, the moon holds until the gateway sends Z
   again.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
-  The day closes at midnight of the unit's time, fixed in the firmware; the events' log then takes
-  its line a day, some 60 B filled to 64 B, some 23 kB a year: it keeps six to
-  eight months, enough for the cells' trend, read from the phone at any time. The boot log keeps
-  its 64 records of 64 B
+  The day closes at midnight of the unit's time, fixed in the firmware. The events' log takes a line
+  of some 64 B at each event, 256 lines in its 16 kB, read from the phone at any time. The boot log
+  keeps its 64 records of 64 B
   ([`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md)); a record written
   again as the start goes takes a new place, the newest copy counting, so 16 kB hold the last 64
   starts written up to three times each.

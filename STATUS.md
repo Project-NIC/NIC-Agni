@@ -25,13 +25,14 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   gateway with its own temperatures, in RAM with a copy of the day, the snowflake against frost a
   mode, the safeguards against tricks, the phone and its password, the network, one at a time, what
   goes over the air, Zigbee's own reports; the cells: their reading, a test of load at each start,
-  their states, the sleep when they are empty, the dips, their headroom day by day and its trend,
-  and a pulse cut before the converter stops; one board, the cells at its edge, one lid switch, the
-  terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a box of ABS; the
-  pins, VCOM from the low-power timer, the clock kept on VBAT, three cases at a start, a factory
-  reset, two alarms on a piezo, the clock by DCF77 optional; the flash: the program's room, the
-  settings kept always, the logs in rings, updates over Bluetooth, the radio's core's through FUS;
-  the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
+  their states, the sleep when they are empty, the dips, their headroom at every pulse against their
+  own values when put in, and a pulse cut before the converter stops; one board, the cells at its
+  edge, one lid switch, the terminals covered, a label in the cells' bay; the insulation, a slot of
+  2 mm and a box of ABS; the pins, VCOM from the low-power timer, the clock kept on VBAT, three
+  cases at a start, a factory reset, two alarms on a piezo, the clock by DCF77 optional; the flash:
+  the program's room, the settings kept always, the logs in rings, updates over Bluetooth, the
+  radio's core's through FUS; the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md),
+  [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
@@ -59,10 +60,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
   for 20 ms, the coil, the radio and the front light kept apart, the converter's input limited to
   100 mA; NiMH below 0 °C,
-- **the cells' values:** *medium*, *weak*, *deepest dip*, *most resistance* and the days the trend
-  is drawn through, from the first units' daily lines; whether lithium and NiMH cells leave a
-  month's warning at the unit's draw; whether a learned dip's margin holds in the cold; how much
-  rarer the radio speaks when the cells are weak,
+- **the cells' values:** *medium*, *weak*, *least headroom* and *most resistance*, from the first
+  units' dips; how early lithium and NiMH cells warn at the unit's draw; how much rarer the radio
+  speaks when the cells are weak,
 - **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
   (23 °C taken),
 - **the test pulse:** whether it is heard, and whether TE's sheet says anything of a pulse the way
@@ -90,7 +90,7 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   fixed in the firmware,
 - **the settings:** the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
 - **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the count of
-  PBKDF2's rounds, how the first password is set; what the events' log's line a day holds; the
+  PBKDF2's rounds, how the first password is set; the
   connection's intervals, idle and while frames come, and whether Chrome on Android and Windows
   grants them,
 - **the firmware and the page,**

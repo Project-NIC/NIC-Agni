@@ -173,5 +173,4 @@ Item 1, one byte a setting, 205 B; the flash keeps the same bytes, and byte 0 na
 ## Open
 
 - the service's UUIDs; the count of PBKDF2's rounds; how the first password
-  is set,
-- what the events' log's line a day holds ([`PRINCIPLE.md`](PRINCIPLE.md#the-cells)).
+  is set.

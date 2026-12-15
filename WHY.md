@@ -169,8 +169,16 @@ own LCD controller.
   costs a fee on a single piece.
 - **A percentage of the cells** — it jumps with the load and the temperature; a state says what to
   do.
-- **The dips in the flash** — a record at every switching would wear it; the RAM holds the dips,
-  and the flash only the starts and the cells' events.
+- **The dips in the flash** — a record at every pulse would push the events out of the log's 16 kB
+  in a season of many switchings, the cells' states with them, which a restart takes back from it;
+  the RAM holds the dips, and the flash only the starts, the events and the cells' own values.
+- **A trend of the headroom, with the time left** — a line through the last days' headroom: a
+  summer of test pulses alone draws it flat, and the winter's switchings deepen the dips only
+  after, so it would promise months the cells do not have; with it went a line a day in the
+  events' log. The headroom is judged at every pulse instead, against what the cells had when
+  put in.
+- **A dip learned from the first switching, with a margin** — the cells' own values are taken at
+  the start's test, whatever the pulse, and a deeper dip shows as a smaller headroom anyway.
 - **The cells' kind, chosen in the menu or learned** — each kind wanted its own voltages, few would
   set them, and neither the voltage at rest nor the resistance tells the kinds apart: a lithium
   cell past half its life holds some 1.55 V at 1 mA and 0.12 Ω (Energizer L91GL0618), as a fresh
