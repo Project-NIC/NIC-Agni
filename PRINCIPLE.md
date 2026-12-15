@@ -182,8 +182,8 @@ the limits above, bad from the test at the start.
 **The headroom,** followed day by day, whatever the cells' kind:
 
 - **The headroom** is the lowest voltage under the coil in a day, less the 2.1 V of empty. It is
-  met at the test pulse's fixed hour or at a switching: the same load each time, in a room, so it
-  does not jump as a percentage would. It serves alkaline, lithium and NiMH cells, old or new;
+  met at the test pulse or at a switching: the same load each time, in a room, so it does not
+  jump as a percentage would. It serves alkaline, lithium and NiMH cells, old or new;
   cells put in used show a small headroom at once.
 - **Each day one line** goes into the events' log: the time, the voltage at rest, the lowest under
   the coil and the temperature, some 60 B. The lines are the cells' discharge curve, read in any
@@ -401,9 +401,9 @@ processor only starts and stops it.
 - **A bistable relay with one coil:** a pulse one way sets it, a pulse the other way resets it;
   between pulses it draws nothing and keeps its state.
 - **A test pulse each day:** when the relay has not switched for 24 hours, the processor sends one
-  pulse the way it already stands, at a fixed hour of the day. It moves nothing, holds the relay
-  where the firmware has it, and shows the cells' dip under the coil's load
-  ([The cells](#the-cells)). The six pulses a day of the sums cover it
+  pulse the way it already stands, and again every 24 hours while nothing switches. It moves
+  nothing, holds the relay where the firmware has it, and shows the cells' dip under the coil's
+  load ([The cells](#the-cells)). The six pulses a day of the sums cover it
   ([`calc/out/numbers.md`](calc/out/numbers.md)). Whether it is heard is **open**, tried on the
   first unit; whether TE's sheet says anything of a pulse the way the relay stands is **to read**.
 - **The bridge drives the coil both ways** and returns the coil's energy to the cells through its
