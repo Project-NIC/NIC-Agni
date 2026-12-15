@@ -137,7 +137,7 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
 | 19 | how long it lights, u8, s |
 | 20 | the blink: 0 off, 1 on |
 | 21 | the open window: 0 off, 1 on |
-| 22 | the second button: 0 off, 1 on |
+| 22 | the function button: 0 off, 1 on |
 | 23 | the output: 0 heating, 1 a thermometer, 2 cooling |
 | 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener |
 | 25 | DCF77: 0 off, 1 on |
@@ -192,7 +192,7 @@ a record whose check fails gives no line ([`PRINCIPLE.md`](PRINCIPLE.md#the-flas
 |---|---|---|
 | `lid` | the lid opened | — |
 | `output_off`, `output_on` | the output off by hand, and that cancelled | — |
-| `second_button` | a press of the second button | — |
+| `function_button` | a press of the function button | — |
 | `rights` | the buttons' rights changed | `rights=` `free`, `limits` or `locked` |
 | `network` | a network joined, or left | `network=` `zigbee`, `thread`, `listener`, or `none` where it left |
 | `cells` | the cells' own values when put in, and again as the lid closes on the same cells | `rest=3200mV coil=3100mV r=789mohm temp=21.25C` |

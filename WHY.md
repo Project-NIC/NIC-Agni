@@ -248,7 +248,7 @@ own LCD controller.
   they are fixed in the firmware.
 - **Reports by a threshold, a step and an *alive* time of the unit's own** — Zigbee's reporting
   does it, set by the gateway for each value.
-- **A ceiling and a count a day for the second button** — the limits of the buttons' rights hold
+- **A ceiling and a count a day for the function button** — the limits of the buttons' rights hold
   it.
 - **The time zone by quarter hours** — whole hours, as clocks are set.
 - **Control by PID in the unit** — a boiler that modulates knows its power and its water and

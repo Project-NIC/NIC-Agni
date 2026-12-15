@@ -27,7 +27,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
-| the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right; a sixth, the second button, if fitted | a pin each, each wakes it |
+| the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right; a sixth, the function button, if fitted | a pin each, each wakes it |
 | the lid switch | a lever microswitch, open while the front, the cells' cover, is on; closed as it comes off | a pin that wakes it |
 | the reset button | behind the cells' cover: held, a factory reset | a pin that wakes it |
 | the DCF77 receiver | optional, not fitted: a module with its antenna, the time by radio | a pin to its PON; its pulses to a pin that wakes it |
@@ -343,8 +343,8 @@ room's humidity; a line, and the bar of symbols at the foot.
   (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the clock (the
   time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is found); the alarms
   (their days and times, the sound, the volume); the display (the temperature's step, °C or °F, the
-  blink; the front light, where it is fitted); the open window; the second button, where it is
-  fitted; the output and what it does when off; the network (none, Zigbee or Bluetooth, and
+  blink; the front light, where it is fitted); the open window; the function button, where it is
+  found; the output and what it does when off; the network (none, Zigbee or Bluetooth, and
   joining); the information (the firmware, the cells' state and dips, the events); the factory
   reset. The password, the buttons' rights and their limits are set only from the phone ([the
   settings](#the-settings)).
@@ -475,7 +475,7 @@ Five buttons in a cross, and a sixth beside it if fitted:
 |  | down |  |
 
 - **Menu,** larger than the rest and marked with the on/off sign, is always fitted; the four around
-  it are fitted together or not at all; the second button is optional.
+  it are fitted together or not at all; the function button is optional.
 - **Each means the same in every menu:** up and down move through the rows or change a value; OK, on
   the right, opens a row, starts changing a value, keeps it and moves on to its next field (the
   hours, then the minutes); Esc, on the left, goes back one step without keeping; Menu goes back to
@@ -483,7 +483,7 @@ Five buttons in a cross, and a sixth beside it if fitted:
 - **Outside the menu** a first press of up or down shows the set temperature in the room's place;
   the next ones change it by 0.5 °C, from 5 to 30 °C, until the program next changes between the
   sun and the moon, where the buttons' rights allow it; 5 s after the last press the room's shows
-  again, as it does after the second button's raise.
+  again, as it does after the function button's raise.
 - **Every press** lights the front light, where fitted, as it is set ([The display](#the-display)).
 
 | the Menu button | what happens |
@@ -503,9 +503,11 @@ the gateway locks, limits or unlocks them:**
 
 Every change of the buttons' rights is kept in the events.
 
-**The second button**, if fitted and switched on, raises the set temperature by **2 °C for 2
+**The function button**, if fitted and switched on, raises the set temperature by **2 °C for 2
 hours** after a hold of 2 s, with its safeguards:
 
+- found by its first press, as a button not pressed reads like none; the find kept while the
+  clock is kept, and its row in the menu shown from then on;
 - off as it comes, switched on in the menu or from the phone;
 - a press during a raise adds nothing and lengthens nothing, nor does a clock set back;
 - within the limits, where the buttons' rights are *within limits*, and 30 °C at most;
@@ -549,7 +551,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | how long it lights | seconds | 5 s | yes | no |
 | the blink | off, once a minute | off | yes | no |
 | the open window | off, on | off | yes | yes |
-| the second button | off, on: 2 °C more for 2 hours | off | yes | no |
+| the function button | off, on: 2 °C more for 2 hours; where it is found | off | yes | no |
 | the output | heating, cooling, or locked as a thermometer | heating | yes | yes |
 | when off | the output switched off by hand: the snowflake, heating below its temperature against frost; or nothing, all off; heating only | the snowflake | yes | no |
 | the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
