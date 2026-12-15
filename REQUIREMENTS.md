@@ -79,9 +79,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - **The clock by radio, optional:** a DCF77 receiver may be fitted, switched on in the menu.
 - **Five buttons in a cross:** Menu in the middle, larger, with the on/off sign; a short press opens
   the menu where the buttons are allowed, a hold opens the phone's window, a long hold switches the
-  output off. Around it, if fitted, up and down, Esc on the left and OK on the right, each meaning
-  the same in every menu. Any press lights the front light, where fitted, for some seconds, as it is
-  set.
+  output off, against frost still heating where so set. Around it, if fitted, up and down, Esc on
+  the left and OK on the right, each meaning the same in every menu. Any press lights the front
+  light, where fitted, for some seconds, as it is set.
 - **A sixth, the second button, if fitted,** switched on in the menu or from the phone: 2 °C more
   for 2 hours.
 - **What the buttons may do:** everything in the menu, the week's program too, as it comes; the set

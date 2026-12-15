@@ -52,20 +52,20 @@ připojit do místní sítě Zigbee. Ovládá jeden výstup.
 
 ## Jak to funguje
 
-Procesor skoro pořád spí a každých 10 s se probudí, změří teplotu a vlhkost, porovná teplotu
-s programem a v případě potřeby pošle puls do relé. Rychlý pokles teploty, otevřené okno, na chvíli
+Procesor skoro pořád spí a každých 10 s se probudí, změří teplotu a vlhkost, porovná teplotu s
+programem a v případě potřeby pošle puls do relé. Rychlý pokles teploty, otevřené okno, na chvíli
 zastaví topení. Běží z 3,3 V, které ze dvou baterií dělá měnič snižující i zvyšující napětí; cívka
 relé bere puls přímo z baterií. Relé je bistabilní, takže mezi pulsy nic nebere; malý budič můstku
 obrací proud v jeho jediné cívce. Displej, paměťový LCD, ukazuje pořád a bere několik mikroampér;
 stisk kteréhokoli tlačítka v tmavé místnosti rozsvítí jeho přední světlo, je-li osazené. Podržení
 tlačítka Menu otevře okno pro telefon na dvě minuty; stránka prokáže heslo pomocí HMAC z náhodného
-čísla, takže heslo nikdy neletí vzduchem. Dlouhé podržení vypne výstup pro nouzi. Ostatní tlačítka,
-jsou-li osazená, smějí z výroby všechno, i týdenní program; telefon nebo brána je může zamknout nebo
-omezit. V síti Zigbee pracuje zařízení jako spící koncové zařízení: každých pár sekund se ptá svého
-rodiče na zprávy a hlásí se tak, jak mu to brána nastaví, po způsobu Zigbee; zařízení bez sítě nic
-z toho nepoužívá. Krabice se nedá zneužít k triku: otevření víka baterií, slabé baterie ani nový
-start nenechají výstup zapnutý, a hodiny běží dál i při výměně baterií. Každá taková událost se
-uloží i s časem.
+čísla, takže heslo nikdy neletí vzduchem. Dlouhé podržení vypne výstup pro nouzi, proti mrazu však
+podle nastavení topí dál. Ostatní tlačítka, jsou-li osazená, smějí z výroby všechno, i týdenní
+program; telefon nebo brána je může zamknout nebo omezit. V síti Zigbee pracuje zařízení jako spící
+koncové zařízení: každých pár sekund se ptá svého rodiče na zprávy a hlásí se tak, jak mu to brána
+nastaví, po způsobu Zigbee; zařízení bez sítě nic z toho nepoužívá. Krabice se nedá zneužít k triku:
+otevření víka baterií, slabé baterie ani nový start nenechají výstup zapnutý, a hodiny běží dál i
+při výměně baterií. Každá taková událost se uloží i s časem.
 
 ## Kde co najít
 

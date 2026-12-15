@@ -21,7 +21,7 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the polarity guard | a P-channel MOSFET in the plus line; cells put in the wrong way feed nothing | — |
 | the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
-| the display | a memory LCD of 240 × 300 dots, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
+| the display | a memory LCD of 240 × 300 dots, lying wide, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
 | the front light | optional, not fitted: a light guide over the display, on a connector of two pins, through resistors in parallel, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the brightness set and the room's light; a pin that finds its resistance fitted |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
@@ -251,7 +251,9 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
 **A reflective memory LCD,** Kyocera TN0227ANVNANN-GN00: 2.27", 240 × 300 dots, black and
 white, no light of its own ([`PARTS.md`](PARTS.md)). It **always shows:** each dot keeps its state
 in the panel's own memory, and only the lines that change are written. It is read by daylight or a
-room's light; in the dark, by the front light where it is fitted.
+room's light; in the dark, by the front light where it is fitted. It **lies wide,** 300 dots
+across and 240 down, so that each of its 240 lines of 300 dots (TQ3C-8EAF0-E1YCA08-00, 7, 9-1)
+is a row of the picture: a menu's row, changed, rewrites only its own lines.
 
 - **Its lines,** all at 3.3 V: SCLK, SI and SCS, the SPI from the processor; RST, which turns the
   picture black while the memory is kept; VCOM, a square wave of 50 % with a period of 1 s, which
@@ -311,16 +313,23 @@ that the set temperature, the date and the time.
 | the output switched off by hand | `OFF` in the large digits |
 | a fault | `E` and a number, such as `E1` for the sensor |
 
+- **Three layouts of the main screen,** chosen in the display's menu: *room*, the room's
+  temperature large, the set temperature and the time small below it; *even*, as it comes, the
+  room's a little smaller, the row below larger; *clock*, the time large on top, the room's
+  temperature as large below it, the set temperature with its mode's symbol beside the date. The
+  letters are fixed bitmaps, a set of sizes for the three; a test draws the longest values in
+  each, such as −10.25 °F, 12:59 PM, Wed 30.12.2026, `OFF` and `E1`, and checks that nothing
+  touches or leaves the screen.
 - **The blink,** switched on in the menu: once a minute the whole picture is inverted for half a
   second, so that a person at work sees from the corner of an eye that the unit lives, through the
   box's glass and in daylight. The second of its two whole rewrites is the minute's own: some
   1.4–1.6 µA more from the cells ([`calc/out/numbers.md`](calc/out/numbers.md)). Off as it comes.
-- **The menu:** five or six rows at once, the chosen one inverted; a row that opens a further menu
+- **The menu:** five rows at once, the chosen one inverted; a row that opens a further menu
   ends in `>`; the bottom line names what Esc does on its left and what OK does on its right, as the
   buttons lie. Without a press for 30 s the screen goes back to the main one, and a value being
   changed is not kept. An arrow held down repeats, faster after a while: after 0.5 s, 5 times a
   second, and 20 times a second after 2 s.
-- **The program's screen:** a day as 48 ticks across the display, 5 dots each, high for the sun and
+- **The program's screen:** a day as 48 ticks across the display, 6 dots each, high for the sun and
   low for the moon; for U1 to U4 the arrows move along the day, OK turns the tick under the cursor
   between the sun and the moon, Esc keeps the day, Menu and the 30 s leave it unkept; a day is
   copied by the row *Copy*, to another day, to Monday–Friday, to Saturday–Sunday or to all; P1 to P4
@@ -331,11 +340,12 @@ that the set temperature, the date and the time.
   cools); the program (which runs, P1 to P4, U1 to U4, Z or T; U1 to U4 edited); the temperatures
   (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the clock (the
   time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is fitted); the alarms
-  (their days and times, the sound, the volume); the display (the temperature's step, °C or °F, the
-  blink; the front light, where it is fitted); the open window; the second button, where it is
-  fitted; the output; the network (none, Zigbee or Bluetooth, and joining); the information (the
-  firmware, the cells' state and dips, the events); the factory reset. The password, the buttons'
-  rights and their limits are set only from the phone ([the settings](#the-settings)).
+  (their days and times, the sound, the volume); the display (the layout, the temperature's step, °C
+  or °F, the blink; the front light, where it is fitted); the open window; the second button, where
+  it is fitted; the output and what it does when off; the network (none, Zigbee or Bluetooth, and
+  joining); the information (the firmware, the cells' state and dips, the events); the factory
+  reset. The password, the buttons' rights and their limits are set only from the phone ([the
+  settings](#the-settings)).
 - **The menus below the main one,** as the firmware builds them, a value on a row's right:
 
 | menu | its rows |
@@ -344,8 +354,8 @@ that the set temperature, the date and the time.
 | the temperatures | the sun, the moon and the snowflake by their symbols, by 0.5 °C; the hysteresis, ± by 0.05 °C; the sensor's offset, by 0.1 °C |
 | the clock | the time and the date, by their fields; 24 or 12 hours; the zone, as UTC+1; summer time, off or auto; DCF77 where it is fitted |
 | the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; the sound, 1 to 4; the volume, 1 to 4 |
-| the display | the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
-| the output | its row is *Use*: heating, thermometer or cooling |
+| the display | the layout; the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
+| the output | *Use*: heating, thermometer or cooling; *When off*: the snowflake or nothing |
 | the network | none, Zigbee or Bluetooth; *Join* |
 | the information | the firmware's version; the cells: their state, their own values, their rest now, the headroom, the dips; the events, the newest first, the chosen one's date in the title |
 | the factory reset | OK twice, the row asking *yes?* |
@@ -458,7 +468,7 @@ Five buttons in a cross, and a sixth beside it if fitted:
 |---|---|
 | a short press | the menu, where the buttons are free |
 | a hold of 5–10 s, then let go | the phone's window opens for 2 minutes; the Bluetooth sign shows at 5 s |
-| a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; neither the program nor a restart cancels it, a factory reset does |
+| a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; neither the program nor a restart cancels it, a factory reset does; against frost it still heats below the snowflake's temperature, as *When off* is set ([The settings](#the-settings)) |
 
 **As it comes they may do everything, so a unit at home is set at its own buttons; only the phone or
 the gateway locks, limits or unlocks them:**
@@ -516,9 +526,11 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | its threshold | lux, for the light sensor | **open** | yes | no |
 | how long it lights | seconds | 5 s | yes | no |
 | the blink | off, once a minute | off | yes | no |
+| the layout | the main screen's: the room large, even, the clock large ([The display](#the-display)) | even | yes | no |
 | the open window | off, on | off | yes | yes |
 | the second button | off, on: 2 °C more for 2 hours | off | yes | no |
 | the output | heating, cooling, or locked as a thermometer | heating | yes | yes |
+| when off | the output switched off by hand: the snowflake, heating below its temperature against frost; or nothing, all off; heating only | the snowflake | yes | no |
 | the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
 | DCF77 | off, on; where it is fitted | off | yes | no |
 | the password | 8 to 16 characters | **open** | no | no |
@@ -601,7 +613,7 @@ on Zigbee, every 7.5 s.
   and a lower limit as *within limits* does; the snowflake 5 to 17 °C, as the frost temperature of
   Salus's RT510 (its manual, parameter d03); the sensor's offset ±3 °C, as the RT510 and
   Computherm's Q7 (its manual, technical data).
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 205 B, U1 to
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 207 B, U1 to
   U4 168 B of it, the password's key and its salt 48 B more; Z, 1344 B, lives in RAM with its copy
   of the day ([The flash](#the-flash)). A unit on Zigbee then has its programs at once after a
   change of cells, Z as of its last copy, and keeps them while its gateway is away.

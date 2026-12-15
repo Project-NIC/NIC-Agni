@@ -61,13 +61,13 @@ relay is bistable, so it draws nothing between pulses; a small bridge driver tur
 ways. The display, a memory LCD, always shows and draws a few microamps; any press of a button
 lights its front light, where fitted, in a dark room. Holding the Menu button opens the phone's
 window for two minutes; the page proves the password with an HMAC of a random number, so the
-password never goes over the air. A long hold switches the output off for an emergency. The other
-buttons, if fitted, may do everything as it comes, the week's program too; the phone or the gateway
-may lock or limit them. On a Zigbee network the unit is a sleepy end device: it asks its parent for
-messages every few seconds, and reports as the gateway sets it, Zigbee's own way; a unit on no
-network uses none of it. The box cannot be used for a trick: opening the cells' cover, low cells or
-a new start leave the output off, and the clock runs on through a change of cells. Every such event
-is kept with its time.
+password never goes over the air. A long hold switches the output off for an emergency, against
+frost still heating as set. The other buttons, if fitted, may do everything as it comes, the week's
+program too; the phone or the gateway may lock or limit them. On a Zigbee network the unit is a
+sleepy end device: it asks its parent for messages every few seconds, and reports as the gateway
+sets it, Zigbee's own way; a unit on no network uses none of it. The box cannot be used for a trick:
+opening the cells' cover, low cells or a new start leave the output off, and the clock runs on
+through a change of cells. Every such event is kept with its time.
 
 ## Where to find what
 
