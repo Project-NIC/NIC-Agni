@@ -45,6 +45,8 @@ says what the data are. Something new takes a new number; the frame stays.
   ([the signature](#the-signature)). The unit checks it over the whole item and only then takes the
   item, at once: half an item, or a part slipped in, is never taken. It answers with its own end,
   the length and the CRC of what it took, or with an error.
+- **A part carries 1 to 17 B,** the last as many as remain; a frame is as long as its part.
+- **A read or a write begun ends the read being sent,** and an error ends it too.
 - **An error** carries its code, u8, and with code 3 the seconds left, u16:
 
 | code | meaning |
@@ -63,8 +65,8 @@ says what the data are. Something new takes a new number; the frame stays.
 | 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z, which is the gateway's, 205 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
 | 3 | the events' log, as text ([below](#the-events-log)) | yes | no |
-| 4 | the boot log: its records of 64 B, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
-| 5 | the dips kept, 10 B each | yes | no |
+| 4 | the boot log: its records of 64 B whose CRC holds, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
+| 5 | the dips kept, the oldest first, 10 B each: the time, UTC, u32, seconds since 1970; the bottom and the peak, u16, mV; the temperature, i16, 0.01 °C | yes | no |
 | 6 | the clock: UTC, u32, seconds since 1970; the time zone is in the settings | no | signed |
 | 7 | a command, u8: 1 to ST's loader, 2 a factory reset | no | signed |
 | 8 | the greeting: the protocol's version, u8; the firmware's version, 3 × u8; the version of the settings' bytes, u8; the salt, 16 B; the challenge, 16 B, new at each read | yes | no |
@@ -85,7 +87,8 @@ The page reads the greeting first. It leaves by disconnecting.
   packets (Cayre et al., InjectaBLE, IEEE/IFIP DSN 2021; the Bluetooth SIG: Core 4.0 to 5.2,
   links without encryption), so a login once a connection would not hold. A signature over each
   write does, without pairing.
-- **A wrong signature is a wrong try;** after three the window locks for 10 minutes.
+- **A wrong signature is a wrong try;** after three the window locks for 10 minutes, and every
+  frame meanwhile is answered by error 3.
 - **What is read is no secret:** someone listening hears it.
 - **A new password** is item 2 written, signed with the old key. How the first password is set is
   **open**.

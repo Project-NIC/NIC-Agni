@@ -608,8 +608,9 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 - **The flash is written 64 bits at a time,** each double word once until its page of 4 kB is
   erased; a write takes at most 90.8 µs, an erase at most 24.5 ms, at some 3.4 mA (DS11929
   table 65); a page takes 10 000 erases (table 66).
-- **The settings and the network's data:** each change writes a whole new copy with its number and
-  a check, and the newest whole copy counts; a full page is copied into the other and erased. ST's
+- **The settings and the network's data:** each change writes a whole new copy, with the password's
+  key and salt, its number and a check, and the newest whole copy counts; when a page is full, the
+  other is erased and takes the next copy, the newest staying in the full page until then. ST's
   Zigbee stack hands its data to the application to keep (ST AN5492 and ST's wiki on Zigbee's
   persistent data, known from search); the unit keeps them here, so that it rejoins after a change
   of cells without pairing. Their size is **to read** (AN5492, 6.4).
