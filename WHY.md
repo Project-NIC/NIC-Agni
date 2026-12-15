@@ -50,10 +50,14 @@ own LCD controller.
   sheet read.
 - **The 48-pin STM32WB55** — 4 × 13 = 52 segments (DS11929 table 2): enough for the content, no room
   for a clock; the 68-pin gives 4 × 28.
-- **ST's module STM32WBA5MMG** — the newer STM32WBA55, one Cortex-M33, Bluetooth LE 6.0, Zigbee and
-  Thread, where ST now puts Matter (DS14801, known from search; not read). At JLCPCB some three
-  times the price of the STM32WB5MMG (C49304689 against C5184586, 0 in stock for both), and the
-  pages are made for the WB5MMG. Left by the owner.
+- **Thread instead of Zigbee, beside Bluetooth** — ST's binaries for the WB55 carry Thread beside
+  Bluetooth only as a Full Thread Device, BLE_Thread_dynamic and BLE_Thread_static; a sleepy Thread
+  device, Thread_MTD, runs without Bluetooth (ST, STM32WB5x Copro Wireless Binaries, release notes,
+  V1.25.0). No binary carries Bluetooth, Zigbee and Thread together.
+- **Bluetooth with ST's bare 802.15.4, Thread in the program** — BLE_Mac_802_15_4 runs the two only
+  one at a time, switched by the program (ST's wiki, *STM32WB-WBA Zigbee-BLE concurrent mode*; ST's
+  community: no dynamic mode for Bluetooth with the MAC), and it gives a MAC, while OpenThread wants
+  a bare radio beneath its own MAC (openthread.io, *Implement Platform Abstraction Layer APIs*).
 
 ## The display
 

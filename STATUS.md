@@ -30,8 +30,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   cells' bay; the insulation, a slot of 2 mm and a box of ABS; the pins, VCOM from the low-power
   timer, the clock kept on VBAT, three cases at a start, a factory reset, two alarms on a piezo, the
   clock by DCF77 optional; the flash: the program's room, the settings kept always, the logs in
-  rings, updates over Bluetooth; the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md),
-  [`FRAMES.md`](FRAMES.md)),
+  rings, updates over Bluetooth, the radio's core's through FUS; the frames, one transfer
+  ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
@@ -69,9 +69,9 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   the relay stands,
 - **the module, to read:** AN5165 in its current revision, read in Rev 3; the range of the clock's
   calibration, the wake lines, PB3 after a reset, the clock's 1 Hz output (RM0434); ST's errata in
-  their current revision, ES0394 Rev 17; the loader's size, place and the pages it erases
-  (AN5247), the network's data's size (AN5492, 6.4), writing the flash while the radio's core runs
-  (AN5289),
+  their current revision, ES0394 Rev 17; the loader's size, place and the pages it erases, and
+  where the radio's core's new stack is written (AN5247), the network's data's size (AN5492,
+  6.4), writing the flash while the radio's core runs (AN5289),
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
 - **the network:** which attributes of the Zigbee clusters; how long one wake to the parent takes,

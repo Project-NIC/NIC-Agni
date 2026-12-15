@@ -612,6 +612,13 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   Zigbee's own updates are not used: they keep the whole new image beside the running one. The
   loader's size and place, as ST's forum gives them, and which pages it erases are **to read**
   (ST AN5247).
+- **The radio's core is updated the same way, from the phone's page:** FUS, ST's own loader at the
+  top of the flash, installs only stacks that ST signed and encrypted, and the program asks it
+  through the cores' mailbox, IPCC. The new stack is written into the program's room, below the
+  stack installed, and FUS installs it over several restarts; the program is sent again after it.
+  It runs only with the cells strong or medium: a supply that drops may corrupt the option bytes,
+  and ST's safe boot then erases the flash whole (ST's wiki, *STM32WB FUS*). Where the new stack is
+  written, and whether the pages above the program's room stay, is **to read** (ST AN5247).
 - **No memory outside the processor:** the data are some tens of kB.
 
 ## The board
