@@ -601,10 +601,13 @@ on Zigbee, every 7.5 s.
     confirmed, with OK at the end of setting it, or from the phone, the gateway or DCF77; the
     program may be changed meanwhile, and runs once the time is confirmed. A mode that needs no
     clock, the sun, the moon or the snowflake, holds on.
-- **Two alarms,** as on a phone but two: each rings on its days at its time until a button is
-  pressed, at most 10 minutes; one for the working week and one for the weekend, say. More would
-  come with the firmware. The clock's alarm A holds the nearer of them, so the processor wakes at
-  that minute (DS11929 Rev 18, 3.21: two programmable alarms).
+- **Two alarms,** as on a phone but two: each rings on its days at its local time until a button
+  is pressed, at most 10 minutes; one for the working week and one for the weekend, say. More would
+  come with the firmware. The press that stops a ring does nothing else; none rings while the clock
+  is lost, nor once the cells are empty; no repeat after a pause. The clock's alarm A holds the
+  nearer of them, so the processor wakes at that minute (DS11929 Rev 18, 3.21: two programmable
+  alarms); it is planned again at every reading, so a change of the alarms, the clock, the zone or
+  summer time holds within 10 s.
 - **A factory reset** clears the program, the settings, the password and the network's keys, and
   the unit starts as a new one; the events' log keeps the reset. It is made from the menu, where
   the buttons are free; from the phone, with the password; or by the reset button behind the
