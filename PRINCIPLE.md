@@ -143,9 +143,10 @@ above, bad from the test at the start.
 - **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
   event, sends one last report, which says the cells are empty and the unit sleeps until they are
   changed ([The network](#the-network)), clears the screen and sleeps in Stop 2, woken by the lid
-  switch alone: no readings, no radio, no pulses. The rail then draws what it draws asleep, some
-  13 µA at most ([The processor's day](#the-processors-day)), the display's VCOM still inverted
-  each second.
+  switch alone: no readings, no radio, no pulses; the clock still wakes it every 20 s for some
+  microseconds, only to refresh the watchdog, which runs in Stop 2. The rail then draws what it
+  draws asleep, some 13 µA at most ([The processor's day](#the-processors-day)), the display's
+  VCOM still inverted each second.
   The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
   and the converter start again, the start finds the state in the events' log (below) and sleeps
   again.
@@ -232,7 +233,8 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
 - **The independent watchdog** runs in Stop 2 too, at most some 32 s, refreshed at each reading.
 - **The module's 32 kHz crystal runs at 32.774 kHz,** 183 ppm above 32.768 kHz, and wants the
   medium-high drive (DS13252 3.3). The clock's digital calibration, in steps of 0.95 ppm (DS11929
-  3.21), takes the difference out; its range is **to read** (RM0434).
+  3.21), takes the difference out: 192 steps of the 511 it allows (ST's `stm32wbxx_ll_rtc.h`,
+  `LL_RTC_CAL_SetMinus`).
 - **ST's errata** (ES0394, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the crystal is not
   used, as it runs on LSI1, which may become unstable after a short drop of the supply; PC13, PH3
   and PA2 carry nothing that toggles, as that disturbs the crystal.
@@ -668,12 +670,15 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   again as the start goes takes a new place, the newest copy counting, so 16 kB hold the last 64
   starts written up to three times each.
 - **A write cut by a power loss** fails its check and is passed over. No write runs during a coil
-  pulse; how the processor writes while the radio's core runs is **to read** (ST AN5289).
+  pulse. While the radio's core runs, each double word and each erase waits for the cores'
+  semaphores, and an erase is announced to the radio's core, as ST's `flash_driver.c` does it in
+  its BLE examples; AN5289's own words on it are **to read**.
 - **Updates come over Bluetooth from the phone's page:** ST's loader writes the new program over
   the old, so the room is not halved, and a cut update leaves the loader, which takes it again.
   Zigbee's own updates are not used: they keep the whole new image beside the running one. The
-  loader's size and place, as ST's forum gives them, and which pages it erases are **to read**
-  (ST AN5247).
+  program asks the loader at the start of its RAM for an update and names the pages it may erase,
+  from page 7, the program's room, 122 pages; the loader keeps the 7 pages below, 28 kB, as ST's
+  BLE_Ota example has it (`app_conf.h`). AN5247's own words on it are **to read**.
 - **The radio's core is updated the same way, from the phone's page:** FUS, ST's own loader at the
   top of the flash, installs only stacks that ST signed and encrypted, and the program asks it
   through the cores' mailbox, IPCC. The new stack is written into the program's room, below the
