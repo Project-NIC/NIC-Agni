@@ -313,13 +313,14 @@ that the set temperature, the date and the time.
 | the output switched off by hand | `OFF` in the large digits |
 | a fault | `E` and a number, such as `E1` for the sensor |
 
-- **Three layouts of the main screen,** chosen in the display's menu: *room*, the room's
-  temperature large, the set temperature and the time small below it; *even*, as it comes, the
-  room's a little smaller, the row below larger; *clock*, the time large on top, the room's
-  temperature as large below it, the set temperature with its mode's symbol beside the date. The
-  letters are fixed bitmaps, a set of sizes for the three; a test draws the longest values in
-  each, such as −10.25 °F, 12:59 PM, Wed 30.12.2026, `OFF` and `E1`, and checks that nothing
-  touches or leaves the screen.
+- **Three layouts of the main screen,** chosen in the display's menu, the room's digits 104, 75
+  and 54 dots high: *room*, the room's temperature as large as the screen's width allows, the set
+  temperature and the time small below it; *even*, as it comes, the row below larger; *clock*, the
+  time large on top, the room's temperature as large below it, the set temperature with its mode's
+  symbol beside the date. A temperature of three digits, or with its sign, that does not fit steps
+  a size down. The letters are fixed bitmaps, a set of sizes for the three; a test draws the
+  longest values in each, such as −10.25 °F, 12:59 PM, Wed 30.12.2026, `OFF` and `E1`, and checks
+  that nothing touches or leaves the screen.
 - **The blink,** switched on in the menu: once a minute the whole picture is inverted for half a
   second, so that a person at work sees from the corner of an eye that the unit lives, through the
   box's glass and in daylight. The second of its two whole rewrites is the minute's own: some
