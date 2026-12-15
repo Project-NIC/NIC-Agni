@@ -488,7 +488,7 @@ Every change of the buttons' rights is kept in the events.
 hours** after a hold of 2 s, with its safeguards:
 
 - off as it comes, switched on in the menu or from the phone;
-- a press during a raise adds nothing and lengthens nothing;
+- a press during a raise adds nothing and lengthens nothing, nor does a clock set back;
 - within the limits, where the buttons' rights are *within limits*, and 30 °C at most;
 - every press kept in the events with its time.
 
@@ -650,10 +650,10 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   persistent data, known from search); the unit keeps them here, so that it rejoins after a change
   of cells without pairing. Their size is **to read** (AN5492, 6.4).
 - **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; once a day, when the day closes
-  (below), where Z changed, it is written with its check to its own page; a page takes
-  10 000 erases (table 66), some 27 years even if Z changes every day. After a change of cells or
-  an update Z is read back; where its copy is broken, the moon holds until the gateway sends Z
-  again.
+  (below), where Z changed, it is written with its check and the gateway's choice whether it runs to
+  its own page; a page takes 10 000 erases (table 66), some 27 years even if Z changes every day.
+  After a change of cells or an update Z is read back; where its copy is broken, the moon holds
+  until the gateway sends Z again.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
   The day closes at midnight of the unit's time, fixed in the firmware. The events' log takes a
   record of 64 B at each event, 256 in its 16 kB, read from the phone at any time. The boot log
@@ -846,7 +846,17 @@ alone: no Wi-Fi, Z-Wave, Thread or Matter in this firmware.
 **The reports** are Zigbee's own: for each value the gateway sets the shortest and the longest time
 between two reports and the change that sends one (Espressif, ESP Zigbee SDK, *ZCL General
 Report*), such as the room's temperature once a minute for a boiler that controls itself. The
-gateway notices a missing report: empty cells or a dead unit.
+gateway notices a missing report: empty cells or a dead unit. The unit hands each value to its
+stack whenever it changes, whoever changed it, at the unit, from the phone or from the gateway, and
+at most once a reading.
+
+- **The gateway's writes** are held to the column *from the gateway* of
+  [the settings](#the-settings) and to each setting's range, as the menu's and the phone's are: a
+  temperature is taken to its setting's step, the snowflake and the limits by 0.5 °C, the
+  hysteresis by 0.05 °C, and a value out of range is refused, so that the stack answers the gateway
+  with an error. The set temperature is written only while Z is the program; the programming
+  operation mode makes Z the program, its mode the program's. A schedule out of time order or out
+  of 5 to 30 °C is refused whole.
 
 - **A Bluetooth listener**, instead of Zigbee: the unit sends its readings in advertisements, at a
   time fixed in the firmware (**open**), which any listener hears without a connection; the format
