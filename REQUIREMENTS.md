@@ -124,7 +124,8 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 
 - **A password** of 8 to 16 characters, never sent over the air; a few wrong tries lock the window
   for a while.
-- **The window is opened only by the button** at the unit, and closes by itself.
+- **The window is opened only by the button** at the unit, and closes by itself, also when the page
+  is left open: a unit played with must not empty its cells.
 - **Joining a network** is started only at the unit; how the gateway's settings are secured is
   **open**.
 - **Every event is kept with its time:** the box opened, the output switched off by hand, the second

@@ -746,6 +746,9 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   Someone listening hears the program but cannot change it. Phones with Bluetooth 4.0 serve; no
   pairing is needed.
 - **Three wrong tries lock the window** for 10 minutes.
+- **The page asks only when the person acts,** opening a screen or saving; it never refreshes by
+  itself, so a page left lying goes quiet and the unit ends the connection
+  ([`FRAMES.md`](FRAMES.md#the-window)).
 - **The frames,** one transfer with the item named in its header, are in [`FRAMES.md`](FRAMES.md).
 
 ## The network

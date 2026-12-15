@@ -54,6 +54,13 @@ give for the module's sleep and for the display.
 | the same on a Zigbee network | 45.1 | 50.4 |
 | over a year, mAh | 395 | 441 |
 
+## The phone window at its most
+
+| what | at 2.4 V, µA | at 2.1 V, µA |
+|---|---|---|
+| a unit played with: a window at its ceiling of 10 min every day instead of 12 a year, the radio receiving throughout: the total | 80.9 | 92.0 |
+| over a year, mAh | 709 | 806 |
+
 ## Switched on in the menu
 
 | what | at 2.4 V, µA | at 2.1 V, µA |

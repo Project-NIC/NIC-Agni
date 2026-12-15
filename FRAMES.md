@@ -155,7 +155,14 @@ Item 1, one byte a setting, 205 B; the flash keeps the same bytes, and byte 0 na
 
 - **Opened by a hold at the unit** ([`PRINCIPLE.md`](PRINCIPLE.md#the-buttons)): the page connects
   within its 2 minutes. The connection lasts while frames come, and ends 2 minutes after the last,
-  or when the page disconnects.
+  when the page disconnects, or 10 minutes after the window opened, whatever comes; another window
+  wants another hold at the unit. A page left open thus costs no more than one window; a window at
+  its ceiling every day would more than double a unit's draw
+  ([`calc/out/numbers.md`](calc/out/numbers.md#the-phone-window-at-its-most)).
+- **The connection idles between frames:** the unit asks the phone, by Bluetooth LE's connection
+  parameter update, for a long interval between frames and a short one while they come. The data
+  are small, the whole settings 205 B in 11 frames, so what costs is the idle connection, not the
+  transfer. The intervals, and whether Chrome on Android and Windows grants them, are **open**.
 
 ## The updates
 

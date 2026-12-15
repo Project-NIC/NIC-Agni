@@ -64,6 +64,8 @@ T_BLE_S = 120.0         # s, the window opened by the button
 I_BLE_MA = 4.5          # mA, receiving, the module's SMPS on, 3.3 V (DS11929 table 30): typical,
 #                         ST gives no maximum for the radio
 N_BLE_YEAR = 12         # ASSUMPTION: windows a year
+T_BLE_MOST_S = 600.0    # s, the window's ceiling, whatever comes (FRAMES.md, The window)
+N_BLE_MOST_DAY = 1      # ASSUMPTION: a unit played with, a window at its ceiling every day
 
 # --- the relay, fed from the cells -------------------------------------------------------------
 R_COIL = 22.0           # ohm +-10 %, TE PE014F02, coil code F02 (TE/Schrack PE bistable, Rev. 0717)
@@ -296,6 +298,17 @@ def main():
     out.append(f"| the same on a Zigbee network | {most_net[0]:.1f} | {most_net[1]:.1f} |")
     out.append(f"| over a year, mAh | {mah_year(most_net[0]):.0f} | "
                f"{mah_year(most_net[1]):.0f} |")
+    out.append("")
+    out.append("## The phone window at its most")
+    out.append("")
+    out.append(f"| what | at {V_BAT_MID} V, µA | at {V_BAT_END} V, µA |")
+    out.append("|---|---|---|")
+    most_ble_rail_ua = I_BLE_MA * 1000 * T_BLE_MOST_S * N_BLE_MOST_DAY / 86400 - ble_ua
+    play = [t + from_cells(most_ble_rail_ua, v) for t, v in zip(total, volts)]
+    out.append(f"| a unit played with: a window at its ceiling of {T_BLE_MOST_S / 60:.0f} min "
+               f"every day instead of {N_BLE_YEAR} a year, the radio receiving throughout: the "
+               f"total | {play[0]:.1f} | {play[1]:.1f} |")
+    out.append(f"| over a year, mAh | {mah_year(play[0]):.0f} | {mah_year(play[1]):.0f} |")
     out.append("")
     out.append("## Switched on in the menu")
     out.append("")

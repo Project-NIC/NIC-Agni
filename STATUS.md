@@ -93,7 +93,8 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
 - **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the count of
   PBKDF2's rounds, how the first password is set; what the events' log's line a day holds and the
-  hour the day closes,
+  hour the day closes; the connection's intervals, idle and while frames come, and whether Chrome
+  on Android and Windows grants them,
 - **the firmware and the page,**
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
   box closed tight wants the sensor at the board's edge behind a membrane.
