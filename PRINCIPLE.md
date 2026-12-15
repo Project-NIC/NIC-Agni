@@ -299,7 +299,7 @@ that the set temperature, the date and the time.
 |---|---|
 | the room's temperature | the large digits, in °C or °F, rounded to the step set: 0.1, 0.25, 0.5 or 1 °C |
 | the set temperature | the small digits, three with a point |
-| the date and the time | the time in 24 hours, or in 12 with AM or PM |
+| the date and the time | the time in 24 hours, or in 12 with AM or PM; the date with its weekday, day.month.year |
 | the sun, the moon or the snowflake | in the bar: the sun while the sun's temperature holds, the moon while the moon's, the snowflake in its mode |
 | the heating or the cooling on | in the bar: a flame while the unit asks for heat, a snowflake while it asks for cold |
 | an open window | in the bar: a window |
@@ -316,25 +316,43 @@ that the set temperature, the date and the time.
   box's glass and in daylight. The second of its two whole rewrites is the minute's own: some
   1.4–1.6 µA more from the cells ([`calc/out/numbers.md`](calc/out/numbers.md)). Off as it comes.
 - **The menu:** five or six rows at once, the chosen one inverted; a row that opens a further menu
-  ends in `>`; the bottom line names what OK and Esc do there. Without a press for 30 s the screen
-  goes back to the main one, and a value being changed is not kept. An arrow held down repeats,
-  faster after a while.
+  ends in `>`; the bottom line names what Esc does on its left and what OK does on its right, as the
+  buttons lie. Without a press for 30 s the screen goes back to the main one, and a value being
+  changed is not kept. An arrow held down repeats, faster after a while: after 0.5 s, 5 times a
+  second, and 20 times a second after 2 s.
 - **The program's screen:** a day as 48 ticks across the display, 5 dots each, high for the sun and
   low for the moon; for U1 to U4 the arrows move along the day, OK turns the tick under the cursor
-  between the sun and the moon, and a day is copied to others; P1 to P4 are only shown. Z, with its
-  own times and temperatures, shows a day as a list of its changes, a row each with its time and
-  its temperature, as the menu's rows: the arrows scroll, OK goes to the next day, Esc back; it is
-  only shown, as P1 to P4 are. An empty Z shows `Z empty`.
-- **The main menu:** the mode (the program, the sun, the moon, the snowflake); the program (which
-  runs, P1 to P4, U1 to U4 or Z; U1 to U4 edited); the temperatures (the sun's, the moon's, the
-  snowflake's, the hysteresis, the sensor's offset); the clock (the time, the date, 12 or 24 hours,
-  the time zone, summer time, DCF77 where it is fitted); the alarms (their days and times, the
-  sound, the volume); the display (the temperature's step, °C or °F, the blink; the front light,
-  where it is fitted); the open window; the second button, where it is fitted; the output; the
-  network (none, Zigbee or Bluetooth, and joining); the information (the firmware, the cells' state
-  and dips, the events); the factory reset. The password, the buttons' rights and their limits are
-  set only from the phone ([the settings](#the-settings)). The menus below the main one are
-  **open**.
+  between the sun and the moon, Esc keeps the day, Menu and the 30 s leave it unkept; a day is
+  copied by the row *Copy*, to another day, to Monday–Friday, to Saturday–Sunday or to all; P1 to P4
+  are only shown. Z, with its own times and temperatures, shows a day as a list of its changes, a
+  row each with its time and its temperature, as the menu's rows: the arrows scroll, OK goes to the
+  next day, Esc back; it is only shown, as P1 to P4 are. An empty Z shows `Z empty`; T the same.
+- **The main menu:** the mode (the program, the sun, the moon, the snowflake; no snowflake while it
+  cools); the program (which runs, P1 to P4, U1 to U4, Z or T; U1 to U4 edited); the temperatures
+  (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the clock (the
+  time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is fitted); the alarms
+  (their days and times, the sound, the volume); the display (the temperature's step, °C or °F, the
+  blink; the front light, where it is fitted); the open window; the second button, where it is
+  fitted; the output; the network (none, Zigbee or Bluetooth, and joining); the information (the
+  firmware, the cells' state and dips, the events); the factory reset. The password, the buttons'
+  rights and their limits are set only from the phone ([the settings](#the-settings)).
+- **The menus below the main one,** as the firmware builds them, a value on a row's right:
+
+| menu | its rows |
+|---|---|
+| the program | *Runs*, P1 to T; then P1 to T, each opening its days, U1 to U4 with *Copy*; Z and T open their lists |
+| the temperatures | the sun, the moon and the snowflake by their symbols, by 0.5 °C; the hysteresis, ± by 0.05 °C; the sensor's offset, by 0.1 °C |
+| the clock | the time and the date, by their fields; 24 or 12 hours; the zone, as UTC+1; summer time, off or auto; DCF77 where it is fitted |
+| the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; the sound, 1 to 4; the volume, 1 to 4 |
+| the display | the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
+| the output | its row is *Use*: heating, thermometer or cooling |
+| the network | none, Zigbee or Bluetooth; *Join* |
+| the information | the firmware's version; the cells: their state, their own values, their rest now, the headroom, the dips; the events, the newest first, the chosen one's date in the title |
+| the factory reset | OK twice, the row asking *yes?* |
+
+- **The words** on the screen are English, other languages **open**; the sun, the moon and the
+  snowflake are their symbols in the menus too. The letters are DejaVu Sans
+  ([`README.md`](README.md#acknowledgements)).
 
 ## The sensor
 
@@ -432,8 +450,8 @@ Five buttons in a cross, and a sixth beside it if fitted:
   the right, opens a row, starts changing a value, keeps it and moves on to its next field (the
   hours, then the minutes); Esc, on the left, goes back one step without keeping; Menu goes back to
   the main screen without keeping.
-- **Outside the menu** up and down change the set temperature until the program next changes
-  between the sun and the moon, where the buttons' rights allow it.
+- **Outside the menu** up and down change the set temperature by 0.5 °C, from 5 to 30 °C, until the
+  program next changes between the sun and the moon, where the buttons' rights allow it.
 - **Every press** lights the front light, where fitted, as it is set ([The display](#the-display)).
 
 | the Menu button | what happens |
@@ -458,7 +476,7 @@ hours** after a hold of 2 s, with its safeguards:
 
 - off as it comes, switched on in the menu or from the phone;
 - a press during a raise adds nothing and lengthens nothing;
-- within the limits, where the buttons' rights are *within limits*;
+- within the limits, where the buttons' rights are *within limits*, and 30 °C at most;
 - every press kept in the events with its time.
 
 Any pin wakes the processor from Stop 2, but a pin number has one wake line, shared by the ports, so

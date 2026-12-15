@@ -98,4 +98,7 @@ pictures, under the CERN-OHL-P v2, see [LICENSE-HW](LICENSE-HW).
 
 To the AI assistant Claude (Anthropic), for its great help with this project.
 
+The display's letters are drawn from DejaVu Sans, under Bitstream Vera's licence, DejaVu's changes
+in the public domain; the notice goes with the firmware's fonts.
+
 Vive la résistance ! ✊
