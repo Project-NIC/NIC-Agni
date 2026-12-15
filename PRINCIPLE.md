@@ -410,8 +410,9 @@ leads serves.
 - **Found by its pulses,** as T's level alone does not tell a module from none: at each start the
   processor wakes it for 3 minutes and reads T with no pull. Five seconds in a row, one level for
   0.1 or 0.2 s and the other for the rest of the second, find it, and the short level is taken as
-  the drop. A find is kept while the clock is kept; a module that hears no signal in those
-  minutes is not found until the next start. The 3 minutes at 85 µA cost about 4 µAh a start.
+  the drop. A find is kept in the flash with the settings ([The flash](#the-flash)), through a
+  change of cells and a factory reset; a module that hears no signal in those minutes is not found
+  until the next start. The 3 minutes at 85 µA cost about 4 µAh a start.
 - **What it draws:** sellers give 1.1–3.3 V and 85 µA at most, with no maker's sheet and no figure
   asleep. MAS6180B, one such receiver, draws 31–68–85 µA at 3.6 V and 0.1 µA at most asleep, and
   starts within 1.3–3.5 s when woken by its power-down input (MAS, DA6180B.003, electrical
@@ -506,8 +507,8 @@ Every change of the buttons' rights is kept in the events.
 **The function button**, if fitted and switched on, raises the set temperature by **2 °C for 2
 hours** after a hold of 2 s, with its safeguards:
 
-- found by its first press, as a button not pressed reads like none; the find kept while the
-  clock is kept, and its row in the menu shown from then on;
+- found by its first press, as a button not pressed reads like none; the find kept in the flash with
+  the settings, and its row in the menu shown from then on;
 - off as it comes, switched on in the menu or from the phone;
 - a press during a raise adds nothing and lengthens nothing, nor does a clock set back;
 - within the limits, where the buttons' rights are *within limits*, and 30 °C at most;
@@ -664,17 +665,20 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 - **The flash is written 64 bits at a time,** each double word once until its page of 4 kB is
   erased; a write takes at most 90.8 µs, an erase at most 24.5 ms, at some 3.4 mA (DS11929
   table 65); a page takes 10 000 erases (table 66).
-- **The settings and the network's data:** each change writes a whole new copy, with the password's
-  key and salt, its number and a check, and the newest whole copy counts; when a page is full, the
-  other is erased and takes the next copy, the newest staying in the full page until then. ST's
-  Zigbee stack hands its data to the application to keep (ST AN5492 and ST's wiki on Zigbee's
+- **The settings and the network's data:** each change writes a whole new copy of 264 B, with the
+  password's key and salt, what the unit found (the function button, DCF77 and its polarity), its
+  number and a check, and the newest whole copy counts; when a page is full, the other is erased and
+  takes the next copy, the newest staying in the full page until then. A page holds 15 copies and is
+  erased once in 30 changes, so its 10 000 erases take some 300 000 changes, 40 years at 20 a day.
+  ST's Zigbee stack hands its data to the application to keep (ST AN5492 and ST's wiki on Zigbee's
   persistent data, known from search); the unit keeps them here, so that it rejoins after a change
   of cells without pairing. Their size is **to read** (AN5492, 6.4).
-- **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; once a day, when the day closes
-  (below), where Z changed, it is written with its check and the gateway's choice whether it runs to
-  its own page; a page takes 10 000 erases (table 66), some 27 years even if Z changes every day.
-  After a change of cells or an update Z is read back; where its copy is broken, the moon holds
-  until the gateway sends Z again.
+- **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; where Z changed, it is written when
+  the day closes (below), when the cells' cover comes off and when the cells turn weak, while they
+  still erase a page safely, with its check and the gateway's choice whether it runs to its own
+  page; a page takes 10 000 erases (table 66), some 27 years even if Z changes every day. T, on the
+  versions with Thread, is kept the same way. After a change of cells or an update Z is read back;
+  where its copy is broken, the moon holds until the gateway sends Z again.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
   The day closes at midnight of the unit's time, fixed in the firmware. The events' log takes a
   record of 64 B at each event, 256 in its 16 kB, read from the phone at any time. The boot log
