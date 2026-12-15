@@ -196,6 +196,9 @@ own LCD controller.
   driver keeps it in silicon and sleeps by itself.
 - **TI DRV8212** — the same family, pin for pin; 280 mΩ and 4 A, more than a 100 mA coil needs. It
   can take DRV8210's place if that is not to be had.
+- **Cooling by moving the wire to the contact that opens,** as cheap thermostats do — every off
+  would become cooling on: the relay is reset when the lid opens, when the cells are empty, while
+  the window is open or the output is off by hand, and at every start.
 
 ## The energy for the last pulse
 

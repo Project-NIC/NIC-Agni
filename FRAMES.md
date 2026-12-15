@@ -99,7 +99,7 @@ Item 0, 17 B:
 | 0–1 | the room's temperature, i16, 0.01 °C |
 | 2–3 | the humidity, u16, 0.01 % |
 | 4–5 | the set temperature, i16, 0.01 °C |
-| 6 | the output: 0 off, 1 heating |
+| 6 | the output: 0 off, 1 heating or cooling |
 | 7 | the cells' state: 0 strong, 1 medium, 2 weak, 3 empty, 4 bad |
 | 8–9 | the cells' voltage at rest, u16, mV |
 | 10–11 | the headroom under the coil, i16, mV |
@@ -135,7 +135,7 @@ Item 1, one byte a setting, 205 B; the flash keeps the same bytes, and byte 0 na
 | 20 | the blink: 0 off, 1 on |
 | 21 | the open window: 0 off, 1 on |
 | 22 | the second button: 0 off, 1 on |
-| 23 | the output: 0 switching, 1 a thermometer |
+| 23 | the output: 0 heating, 1 a thermometer, 2 cooling |
 | 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener |
 | 25 | DCF77: 0 off, 1 on |
 | 26 | the first alarm: 0 off, 1 on |

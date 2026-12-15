@@ -22,7 +22,9 @@ guess.
 - The same unit for many rooms at once, in a hotel or a factory: set from one local computer over a
   Zigbee network, with no cloud; and, its output locked, as a thermometer that only reports.
 - It switches a boiler's input for a room thermostat. Such inputs are of two kinds: a low voltage
-  on newer boilers, and **230 VAC at 1–2 A** on the common ones; the contact serves both.
+  on newer boilers, and **230 VAC at 1–2 A** on the common ones; the contact serves both. Set to
+  cooling, the same contact switches the input of an air conditioner or a heat pump for a room
+  thermostat.
 
 ## What it switches
 

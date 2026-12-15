@@ -303,7 +303,7 @@ that the set temperature, the date and the time.
 | the set temperature | the small digits, three with a point |
 | the date and the time | the time in 24 hours, or in 12 with AM or PM |
 | the sun, the moon or the snowflake | in the bar: the sun while the sun's temperature holds, the moon while the moon's, the snowflake in its mode |
-| the heating on | in the bar: a flame, while the unit asks for heat |
+| the heating or the cooling on | in the bar: a flame while the unit asks for heat, a snowflake while it asks for cold |
 | an open window | in the bar: a window |
 | the buttons locked | in the bar: a lock |
 | the network | in the bar: the Zigbee or the Bluetooth sign |
@@ -502,7 +502,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the blink | off, once a minute | off | yes | no |
 | the open window | off, on | off | yes | yes |
 | the second button | off, on: 2 °C more for 2 hours | off | yes | no |
-| the output | switching, locked as a thermometer | switching | yes | yes |
+| the output | heating, cooling, or locked as a thermometer | heating | yes | yes |
 | the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
 | DCF77 | off, on; where it is fitted | off | yes | no |
 | the password | 8 to 16 characters | **open** | no | no |
@@ -554,6 +554,12 @@ on Zigbee, every 7.5 s.
   ±0.5 or ±0.25 °C): the heating starts at the set temperature less the hysteresis or below and
   stops at the set temperature plus it or above, and between them stays as it is. At 21 °C and
   ±0.25 °C it starts at 20.75 °C and stops at 21.25 °C.
+- **Cooling is the heating turned over,** as Computherm's Q7 has both on the same contact (its
+  manual, 3.3): the unit turns the room's and the set temperature over and regulates as it heats,
+  so the contact closes at the set temperature plus the hysteresis or above and opens at the set
+  temperature less it or below, and an open window is found by a fast rise. Every off stays off,
+  the relay reset: the lid, empty cells, the open window, the output off by hand, a start. The
+  wiring stays on the contact that closes; the snowflake's mode is not offered while cooling.
 - **No control by PID in the unit:** a boiler that modulates knows its power and its water and
   controls itself; the unit gives it the room's temperature as often as the gateway asks, such as
   once a minute.
@@ -799,7 +805,7 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 |---|---|---|
 | Bluetooth LE | the unit's own service, its frames in [`FRAMES.md`](FRAMES.md) | the phone's page |
 | Bluetooth LE | BTHome v2 in advertisements, a candidate (**to read**) | a Bluetooth listener |
-| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the set temperature as its occupied setpoint, written by the gateway in Z, its weekly schedule as Z, the limits, whether it heats), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
+| Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the set temperature as its occupied setpoint, written by the gateway in Z, its weekly schedule as Z, the limits, whether it heats or cools: the system mode Heat or Cool, 0x001C, the set temperature as the heating or the cooling setpoint, 0x0012 or 0x0011), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
 
 Which attributes of each is **to read** in the ZCL. The radio carries Bluetooth LE and IEEE 802.15.4
 alone: no Wi-Fi, Z-Wave, Thread or Matter in this firmware.

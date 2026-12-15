@@ -19,19 +19,19 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - what the unit must do ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
   the processor's day and the open window, the display always showing with its screen, its blink and
-  its menu, the sensor, the relay, its bridge and its daily test pulse, the five buttons in a cross
-  and their rights, the settings, one byte each, nine programs: four fixed, four of one's own in
-  half hours of the sun and the moon, one from the Zigbee gateway with its own temperatures, in RAM
-  with a copy of the day, the snowflake against frost a mode, the safeguards against tricks, the
-  phone and its password, the network, one at a time, what goes over the air, Zigbee's own reports;
-  the cells: their reading, a test of load at each start, their states, the sleep when they are
-  empty, the dips, their headroom day by day and its trend, and a pulse cut before the converter
-  stops; one board, the cells at its edge, one lid switch, the terminals covered, a label in the
-  cells' bay; the insulation, a slot of 2 mm and a box of ABS; the pins, VCOM from the low-power
-  timer, the clock kept on VBAT, three cases at a start, a factory reset, two alarms on a piezo, the
-  clock by DCF77 optional; the flash: the program's room, the settings kept always, the logs in
-  rings, updates over Bluetooth, the radio's core's through FUS; the frames, one transfer
-  ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
+  its menu, the sensor, the relay, its bridge and its daily test pulse, heating or cooling on its
+  one contact, the five buttons in a cross and their rights, the settings, one byte each, nine
+  programs: four fixed, four of one's own in half hours of the sun and the moon, one from the Zigbee
+  gateway with its own temperatures, in RAM with a copy of the day, the snowflake against frost a
+  mode, the safeguards against tricks, the phone and its password, the network, one at a time, what
+  goes over the air, Zigbee's own reports; the cells: their reading, a test of load at each start,
+  their states, the sleep when they are empty, the dips, their headroom day by day and its trend,
+  and a pulse cut before the converter stops; one board, the cells at its edge, one lid switch, the
+  terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a box of ABS; the
+  pins, VCOM from the low-power timer, the clock kept on VBAT, three cases at a start, a factory
+  reset, two alarms on a piezo, the clock by DCF77 optional; the flash: the program's room, the
+  settings kept always, the logs in rings, updates over Bluetooth, the radio's core's through FUS;
+  the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
   relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
   switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
