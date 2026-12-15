@@ -182,9 +182,11 @@ above, bad from the test at the start.
   dip, as the cells' own values do. A start takes the state back from it, unless the lid has been
   opened since, so weak, empty and bad hold through a restart. Empty is written only once a whole
   pulse has reset the relay, so a start that takes it back sends no pulse and goes back to sleep, as
-  one that takes bad back; after a cut pulse alone the start resets the relay. The log is plain
-  text, an event a line in `key=value` as the boot log has it, read by any editor; its place is in
-  [The flash](#the-flash). Starts and such events come a few times in the cells' life.
+  one that takes bad back; after a cut pulse alone the start resets the relay. The log keeps a
+  record of 64 B an event, with its check, as the boot log keeps its starts, and gives the phone
+  plain text, an event a line in `key=value`, read by any editor
+  ([`FRAMES.md`](FRAMES.md#the-events-log)); its place is in [The flash](#the-flash). Starts and
+  such events come a few times in the cells' life.
 
 **The headroom,** at every pulse, whatever the cells' kind:
 
@@ -438,7 +440,7 @@ Five buttons in a cross, and a sixth beside it if fitted:
 |---|---|
 | a short press | the menu, where the buttons are free |
 | a hold of 5–10 s, then let go | the phone's window opens for 2 minutes; the Bluetooth sign shows at 5 s |
-| a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; the program does not cancel it |
+| a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; neither the program nor a restart cancels it, a factory reset does |
 
 **As it comes they may do everything, so a unit at home is set at its own buttons; only the phone or
 the gateway locks, limits or unlocks them:**
@@ -617,8 +619,8 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   an update Z is read back; where its copy is broken, the moon holds until the gateway sends Z
   again.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
-  The day closes at midnight of the unit's time, fixed in the firmware. The events' log takes a line
-  of some 64 B at each event, 256 lines in its 16 kB, read from the phone at any time. The boot log
+  The day closes at midnight of the unit's time, fixed in the firmware. The events' log takes a
+  record of 64 B at each event, 256 in its 16 kB, read from the phone at any time. The boot log
   keeps its 64 records of 64 B
   ([`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md)); a record written
   again as the start goes takes a new place, the newest copy counting, so 16 kB hold the last 64

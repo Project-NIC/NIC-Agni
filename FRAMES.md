@@ -62,7 +62,7 @@ says what the data are. Something new takes a new number; the frame stays.
 | 0 | the state ([below](#the-state)) | yes | no |
 | 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z, which is the gateway's, 205 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
-| 3 | the events' log, as text ([`PRINCIPLE.md`](PRINCIPLE.md#the-cells)) | yes | no |
+| 3 | the events' log, as text ([below](#the-events-log)) | yes | no |
 | 4 | the boot log: its records of 64 B, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
 | 5 | the dips kept, 10 B each | yes | no |
 | 6 | the clock: UTC, u32, seconds since 1970; the time zone is in the settings | no | signed |
@@ -169,6 +169,38 @@ Item 1, one byte a setting, 205 B; the flash keeps the same bytes, and byte 0 na
 - **Command 1 sends the unit to ST's loader,** which restarts it; the page then speaks the loader's
   own service, whose frames are ST's (AN5247, **to read**). While it runs, the loader takes an image
   from anyone in range; it runs only after a signed command, or when the program is broken.
+
+## The events' log
+
+Item 3: an event a line, the oldest first, each ended by a line feed; a line is `key=value` pairs
+with one space between two, the keys always in this order, a key not known left out, as NIC-SDK's
+boot log writes its text. The flash keeps a record of 64 B an event, with its number and a CRC-32;
+a record whose check fails gives no line ([`PRINCIPLE.md`](PRINCIPLE.md#the-flash)).
+
+| key | written |
+|---|---|
+| `n` | the record's number, from 1 |
+| `utc` | `2026-12-15T06:00:00Z`; left out while the clock is lost |
+| `event` | the event's word, below |
+| the event's own keys | below |
+
+| event | what | its own keys |
+|---|---|---|
+| `lid` | the lid opened | — |
+| `output_off`, `output_on` | the output off by hand, and that cancelled | — |
+| `second_button` | a press of the second button | — |
+| `rights` | the buttons' rights changed | `rights=` `free`, `limits` or `locked` |
+| `network` | a network joined, or left | `network=` `zigbee`, `thread`, `listener`, or `none` where it left |
+| `cells` | the cells' own values when put in, and again as the lid closes on the same cells | `rest=3200mV coil=3100mV r=789mohm temp=21.25C` |
+| `cells_weak`, `cells_empty`, `cells_bad`, `pulse_cut` | the cells' events, with the last dip | `bottom=2290mV peak=3000mV temp=21.25C` |
+| `clock_lost` | the clock lost at a start | — |
+| `factory_reset` | the factory reset | — |
+
+```log
+n=41 utc=2026-12-15T06:00:00Z event=lid
+n=42 utc=2026-12-15T06:01:12Z event=cells rest=3200mV coil=3100mV r=789mohm temp=21.25C
+n=43 utc=2026-12-15T06:20:00Z event=output_off
+```
 
 ## Open
 
