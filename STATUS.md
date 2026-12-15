@@ -88,13 +88,11 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   to it,
 - **the screen and the menu:** the menus below the main one; the open window's fall and time,
   fixed in the firmware,
-- **the settings:** how Z shows on the screen, what an empty Z does, how the gateway chooses Z and
-  what it reads as the week's count; the hour of Z's copy; the values marked open in
-  [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
+- **the settings:** the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
 - **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the count of
-  PBKDF2's rounds, how the first password is set; what the events' log's line a day holds and the
-  hour the day closes; the connection's intervals, idle and while frames come, and whether Chrome
-  on Android and Windows grants them,
+  PBKDF2's rounds, how the first password is set; what the events' log's line a day holds; the
+  connection's intervals, idle and while frames come, and whether Chrome on Android and Windows
+  grants them,
 - **the firmware and the page,**
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
   box closed tight wants the sensor at the board's edge behind a membrane.

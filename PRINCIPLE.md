@@ -323,8 +323,10 @@ that the set temperature, the date and the time.
   faster after a while.
 - **The program's screen:** a day as 48 ticks across the display, 5 dots each, high for the sun and
   low for the moon; for U1 to U4 the arrows move along the day, OK turns the tick under the cursor
-  between the sun and the moon, and a day is copied to others; P1 to P4 are only shown. How Z, with
-  its own temperatures, is shown is **open**.
+  between the sun and the moon, and a day is copied to others; P1 to P4 are only shown. Z, with its
+  own times and temperatures, shows a day as a list of its changes, a row each with its time and
+  its temperature, as the menu's rows: the arrows scroll, OK goes to the next day, Esc back; it is
+  only shown, as P1 to P4 are. An empty Z shows `Z empty`.
 - **The main menu:** the mode (the program, the sun, the moon, the snowflake); the program (which
   runs, P1 to P4, U1 to U4 or Z; U1 to U4 edited); the temperatures (the sun's, the moon's, the
   snowflake's, the hysteresis, the sensor's offset); the clock (the time, the date, 12 or 24 hours,
@@ -527,12 +529,21 @@ on Zigbee, every 7.5 s.
     Cluster Specification, Ally 1.12, 09-04-2021); Z lives in RAM too, with a copy of the day in
     the flash ([The flash](#the-flash)).
   - **Over Zigbee** ([The network](#the-network)) the gateway's weekly schedule (Set Weekly
-    Schedule) becomes Z, read back by Get Weekly Schedule and emptied by Clear Weekly Schedule; in
-    Z the gateway's occupied setpoint (0x0012) changes the set temperature until Z next changes,
-    held in RAM. The unit reports 48 changes a day (Number of Daily Transitions, 0x0022); the
-    week's count (0x0021) is one byte and cannot hold 336, and what it reports is **open**, from
-    the Zigbee Cluster Library. How the gateway chooses Z, by the programming operation mode
-    (0x0025) as the Ally has it, and what an empty Z does are **open**.
+    Schedule) becomes Z, read back by Get Weekly Schedule and emptied by Clear Weekly Schedule; a
+    schedule received is only stored, and changes no program. In Z the gateway's occupied setpoint
+    (0x0012) changes the set temperature until Z next changes, held in RAM.
+  - **The gateway chooses Z** by bit 0 of the programming operation mode (0x0025), as the Ally has
+    it, 0 a set temperature and 1 the schedule: 1 runs Z with its schedule; 0 keeps Z with its
+    schedule stopped, the set temperature held and changed only by the arrows and the gateway. The
+    unit reports 1 only while Z runs with its schedule, 0 under any other program or mode; bits 1
+    and 2 are not used and read 0.
+  - **An empty Z** does as Z stopped: it holds the set temperature, and where it has none since a
+    start, the moon, as when Z's copy is broken ([The flash](#the-flash)).
+  - **The counts:** 48 changes a day (Number of Daily Transitions, 0x0022) and 254 a week (Number of
+    Weekly Transitions, 0x0021), the most a byte holds, as 0xff is an unsigned byte's invalid
+    number (ZCL 075123r02ZB, table 2.15). The Ally reports a day's count times seven, 6 and 42;
+    48 times seven, 336, does not fit a byte. A gateway that keeps to the count sends 254 changes
+    at most, and the unit takes all 336.
 - **The snowflake is a mode,** not a program: it holds its temperature all day, every day,
   until the mode changes, as a building lowered to frost for a night must be heated through again.
 - **Summer time, auto,** runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last
@@ -593,13 +604,14 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   Zigbee stack hands its data to the application to keep (ST AN5492 and ST's wiki on Zigbee's
   persistent data, known from search); the unit keeps them here, so that it rejoins after a change
   of cells without pairing. Their size is **to read** (AN5492, 6.4).
-- **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; once a day, at an hour fixed in the
-  firmware (**open**), where Z changed, it is written with its check to its own page; a page takes
+- **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; once a day, when the day closes
+  (below), where Z changed, it is written with its check to its own page; a page takes
   10 000 erases (table 66), some 27 years even if Z changes every day. After a change of cells or
   an update Z is read back; where its copy is broken, the moon holds until the gateway sends Z
   again.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
-  The events' log takes a line a day, some 60 B filled to 64 B, some 23 kB a year: it keeps six to
+  The day closes at midnight of the unit's time, fixed in the firmware; the events' log then takes
+  its line a day, some 60 B filled to 64 B, some 23 kB a year: it keeps six to
   eight months, enough for the cells' trend, read from the phone at any time. The boot log keeps
   its 64 records of 64 B
   ([`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md)); a record written
