@@ -482,7 +482,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | U1 to U4 | each a week, each day 48 half hours, each the sun or the moon | each the sun from 6:00 to 22:00 | yes | no |
 | Z | the Zigbee gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
 | the set temperature | the sun's or the moon's, or Z's own; the arrows change it until the program next changes, and in Z the gateway too | from the program | yes; within limits too | in Z |
-| the hysteresis | ± about the set temperature, by 0.05 °C, at least one step, as the boiler wants: ±1 °C for a pellet boiler that must not start often; its highest **open** | ±0.25 °C | yes | yes |
+| the hysteresis | ± about the set temperature, ±0.1 to ±5 °C by 0.05 °C, as the heating wants | ±0.25 °C | yes | yes |
 | the sensor's offset | ±3 °C, by 0.1 °C | 0 | yes | no |
 | the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range, 5 to 30 °C | no | yes |
 | the buttons' rights | free, within limits, locked | free | no | yes |
@@ -553,8 +553,7 @@ on Zigbee, every 7.5 s.
   1 and 3.4: ±0.1, ±0.2 or ±0.3 °C) and Salus's RT510 (its installation manual, the DIP switches:
   ±0.5 or ±0.25 °C): the heating starts at the set temperature less the hysteresis or below and
   stops at the set temperature plus it or above, and between them stays as it is. At 21 °C and
-  ±0.25 °C it starts at 20.75 °C and stops at 21.25 °C; a pellet boiler at ±1 °C starts at 20 °C
-  and stops at 22 °C.
+  ±0.25 °C it starts at 20.75 °C and stops at 21.25 °C.
 - **No control by PID in the unit:** a boiler that modulates knows its power and its water and
   controls itself; the unit gives it the room's temperature as often as the gateway asks, such as
   once a minute.

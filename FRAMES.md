@@ -117,7 +117,7 @@ Item 1, one byte a setting, 205 B; the flash keeps the same bytes, and byte 0 na
 | 2 | the sun's temperature, u8, by 0.5 °C: 10 to 60, 5 to 30 °C |
 | 3 | the moon's temperature, as byte 2 |
 | 4 | the snowflake's temperature, u8, by 0.5 °C: 10 to 34, 5 to 17 °C |
-| 5 | the hysteresis, ± about the set temperature, u8, by 0.05 °C: 1 and above |
+| 5 | the hysteresis, ± about the set temperature, u8, by 0.05 °C: 2 to 100, ±0.1 to ±5 °C |
 | 6 | the sensor's offset, i8, by 0.1 °C: −30 to 30, ±3 °C |
 | 7 | the lowest temperature of *within limits*, as byte 2 |
 | 8 | the highest temperature of *within limits*, as byte 2 |

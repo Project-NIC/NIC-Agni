@@ -68,8 +68,8 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - **The programs, as common thermostats have them:** four fixed and four of one's own, each day 48
   half hours of the sun or the moon; one from the Zigbee gateway, with its own times and
   temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program, the
-  sun, the moon, or the snowflake against frost. The hysteresis is set to the boiler, wide for one
-  that must not start often.
+  sun, the moon, or the snowflake against frost. The hysteresis is set to the heating, ±0.1 to
+  ±5 °C.
 - **A factory reset:** from the menu where the buttons are free, from the phone, or by a button
   behind the cells' cover; it clears the program, the settings, the password and the network.
 - **Two alarms,** each with its days of the week and its time, a sound of four and a volume of
