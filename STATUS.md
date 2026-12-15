@@ -74,25 +74,25 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   6.4), writing the flash while the radio's core runs (AN5289),
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
-- **the network:** which attributes of the Zigbee clusters; how long one wake to the parent takes,
-  from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used; how
-  joining is started at the unit and how the gateway's settings are secured; how the gateway takes
-  back a unit silent for days after its cells are changed; the Bluetooth listener's format, BTHome
-  v2 a candidate,
-- **direct binding** to a radiator valve, an electric heater or a relay: it depends on the device,
+- **the network:** the attributes not mapped yet and the values to read in the ZCL
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)); whether ST's stack polls by itself; whether the
+  frame counter lets the unit back on after an unexpected reset; how long one wake to the parent
+  takes, from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used;
+  how joining is started at the unit and how the gateway's settings are secured; how the gateway
+  takes back a unit silent for days after its cells are changed; the Bluetooth listener's format,
+  BTHome v2 a candidate,
+- **direct binding** to a radiator valve, an electric heater or a relay: which devices take the
+  unit's On and Off,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
   offers shorter pulses at higher voltages on request; the coil is held at its rated voltage by PWM,
-- **the program's room:** how much of its 488 kB the program takes, from a build, and the RAM left
-  to it,
 - **the screen and the menu:** the menus below the main one; the open window's fall and time,
   fixed in the firmware,
 - **the settings:** the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
-- **the frames** ([`FRAMES.md`](FRAMES.md)): the service's UUIDs, the count of
-  PBKDF2's rounds, how the first password is set; the
-  connection's intervals, idle and while frames come, and whether Chrome on Android and Windows
-  grants them,
+- **the frames** ([`FRAMES.md`](FRAMES.md)): the count of PBKDF2's rounds, how the first password is
+  set; the connection's intervals, idle and while frames come, and whether Chrome on Android and
+  Windows grants them,
 - **the firmware and the page,**
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
   box closed tight wants the sensor at the board's edge behind a membrane.

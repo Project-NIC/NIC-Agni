@@ -655,9 +655,10 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 | from | size | what |
 |---|---|---|
 | 0x08000000 | 28 kB | ST's loader for updates over Bluetooth, BLE_Ota |
-| 0x08007000 | 488 kB | the program's room; the program takes what a build shows |
+| 0x08007000 | 480 kB | the program's room; the program takes what a build shows |
+| 0x0807F000 | 8 kB | the network stack's data |
 | 0x08081000 | 4 kB | Z's copy of the day |
-| 0x08082000 | 8 kB | the settings and the network's data |
+| 0x08082000 | 8 kB | the settings |
 | 0x08084000 | 16 kB | the events' log |
 | 0x08088000 | 16 kB | the boot log |
 | 0x0808C000 | 464 kB | ST's wireless stack, the radio's core's |
@@ -665,14 +666,19 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 - **The flash is written 64 bits at a time,** each double word once until its page of 4 kB is
   erased; a write takes at most 90.8 µs, an erase at most 24.5 ms, at some 3.4 mA (DS11929
   table 65); a page takes 10 000 erases (table 66).
-- **The settings and the network's data:** each change writes a whole new copy of 264 B, with the
+- **The settings:** each change writes a whole new copy of 264 B, with the
   password's key and salt, what the unit found (the function button, DCF77 and its polarity), its
   number and a check, and the newest whole copy counts; when a page is full, the other is erased and
   takes the next copy, the newest staying in the full page until then. A page holds 15 copies and is
   erased once in 30 changes, so its 10 000 erases take some 300 000 changes, 40 years at 20 a day.
-  ST's Zigbee stack hands its data to the application to keep (ST AN5492 and ST's wiki on Zigbee's
-  persistent data, known from search); the unit keeps them here, so that it rejoins after a change
-  of cells without pairing. Their size is **to read** (AN5492, 6.4).
+- **The network stack's data:** ST's Zigbee stack hands its data to the application to keep
+  (ZbPersistGet and ZbStartupPersist, ST's zigbee.h); the unit keeps a whole copy of at most
+  4 080 B, as ST's examples keep 4 kB, with a header of its number, length and check written after
+  it, two pages in turn, the newest whole copy counting. A copy is written when the unit joins and,
+  where the stack says its data changed, with Z's copy (below), so that the unit rejoins after a
+  change of cells without pairing; a page is erased once in two copies, 10 000 times, some 55 years
+  at a copy a day. The data's size is **to read** (AN5492, 6.4), and so is whether the frame
+  counter, kept only with the copy, lets the unit back on after an unexpected reset.
 - **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; where Z changed, it is written when
   the day closes (below), when the cells' cover comes off and when the cells turn weak, while they
   still erase a page safely, with its check and the gateway's choice whether it runs to its own
@@ -844,14 +850,17 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   Zigbee alone is **open**, measured on the first unit.
 - **One network at a time:** Zigbee or a Bluetooth listener, never both; Bluetooth beside Zigbee
   serves only the phone's window.
-- **The program's room:** 488 kB ([The flash](#the-flash)); how much the program with its menus,
-  its fonts and its clusters takes is known from a build. The RAM left to it is **open**.
+- **The program's room:** 480 kB ([The flash](#the-flash)); a build of the WB5MMG's firmware, with
+  its menus, its fonts and ST's Zigbee library, takes some 118 kB. Of the processor's 192 kB of RAM
+  it takes some 140 kB, 100 kB of them the heap ST's Zigbee library allocates from, as in ST's
+  examples.
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
   every 7.5 s, fixed in the firmware, it asks its parent, a mains-powered device of the network, for
   messages. A parent holds a message some 7.68 s (Silicon Labs, Zigbee, End Devices and Polling), so
-  a message reaches the unit within seconds. A parent drops a child silent for too long; the timeout
-  of the gateway used is **open**.
+  a message reaches the unit within seconds; whether ST's stack also polls by itself is **open**. A
+  parent drops a child silent for too long: the unit asks for 256 minutes (the end device timeout 8,
+  ST's zigbee.h); the timeout of the gateway used is **open**.
 - **Empty cells do not take the unit off the network:** it sends no Zigbee leave, which would
   remove it and call for pairing again. Its last report says that it sleeps until the cells are
   changed ([The cells](#the-cells)), so that the gateway knows it went on purpose. The network's
@@ -868,7 +877,26 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 | Bluetooth LE | BTHome v2 in advertisements, a candidate (**to read**) | a Bluetooth listener |
 | Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the set temperature as its occupied setpoint, written by the gateway in Z, its weekly schedule as Z, the limits, whether it heats or cools: the system mode Heat or Cool, 0x001C, the set temperature as the heating or the cooling setpoint, 0x0012 or 0x0011), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
 
-Which attributes of each is **to read** in the ZCL. The radio carries Bluetooth LE and IEEE 802.15.4
+**The attributes** the firmware keeps, by ST's Zigbee library's headers and the values as
+Espressif's ESP Zigbee SDK lists them:
+
+- **Thermostat:** the local temperature 0x0000 (0x8000 while none is read), the cooling or the
+  heating setpoint 0x0011 or 0x0012 by the output, the lowest and the highest heating setpoint
+  0x0015 and 0x0016, the system mode 0x001C (Heat 4, Cool 3, the thermometer Off 0; the gateway
+  writes only Heat or Cool), 254 weekly and 48 daily transitions 0x0021 and 0x0022, the
+  programming operation mode 0x0025 (its bit 0 makes Z the program) and the running state 0x0029
+  (bit 0 heats, bit 1 cools). The weekly schedule takes at most 10 transitions a command, each
+  command replacing the days it names; more than 10 a day over several commands is **open**.
+- **The user interface:** the display mode and the keypad lockout, the numbers of the unit's own
+  settings: 0 °C and 1 °F; 0 free, 1 within limits, 2 locked.
+- **Time:** the clock and the time zone, whole hours only. **Temperature Measurement** from −40 to
+  125 °C and **Relative Humidity** from 0 to 100 %, the sensor's ranges. **Basic:** the maker
+  "Project-NIC" and the model "NIC-Agni".
+- **Not mapped yet** (**to read** in the ZCL): the cells in Power Configuration, Identify on the
+  display, the control sequence of operation, the power source, the snowflake, the hysteresis,
+  summer time and the open window; that 0 is °C in the display mode is **to read** too.
+
+The radio carries Bluetooth LE and IEEE 802.15.4
 alone: no Wi-Fi, Z-Wave, Thread or Matter in this firmware.
 
 **The reports** are Zigbee's own: for each value the gateway sets the shortest and the longest time
@@ -891,8 +919,10 @@ at most once a reading.
   BTHome v2 is a candidate (**to read**); the listener only reads, and settings over Bluetooth come
   only from the phone.
 - **Joining a network** is started only at the unit; how is **open**, and so is how the gateway's
-  settings are secured.
+  settings are secured. The unit looks on all the channels of 2.4 GHz and joins with Zigbee 3.0's
+  default link key (ST's sec_key_ha); an install code is **open**.
 - **The thermometer:** the output locked from the phone; the relay may be left unfitted. The cells
   are then checked under the radio's load instead of the coil's (**open**).
-- **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway,
-  depends on the device (**open**); it would come in the firmware.
+- **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: the
+  unit sends On or Off to the devices bound to its On/Off client whenever its output switches; which
+  devices take it is **open**.

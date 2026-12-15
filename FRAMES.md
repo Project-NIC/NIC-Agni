@@ -21,8 +21,9 @@ says what the data are. Something new takes a new number; the frame stays.
 | to the unit | the page: reads asked, settings and commands written | written |
 | from the unit | the unit: the data asked, answers | notified |
 
-- **Both in a service of the unit's own,** with UUIDs of its own; they are chosen with the
-  firmware (**open**).
+- **Both in a service of the unit's own:** the service d6f30001-7393-4a87-a84a-d79b32975f20, the
+  characteristic written to the unit d6f30002-…, the one notified from it d6f30003-…, the rest of
+  the UUID the same.
 - **A frame is at most 20 B,** so that it passes on any phone with Bluetooth 4.0: there an
   attribute's value carries 20 B, the default ATT MTU of 23 B less 3 (the Bluetooth Core
   Specification; written from memory, **to read**).
@@ -163,6 +164,8 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
   wants another hold at the unit. A page left open thus costs no more than one window; a window at
   its ceiling every day would more than double a unit's draw
   ([`calc/out/numbers.md`](calc/out/numbers.md#the-phone-window-at-its-most)).
+- **The unit advertises only while the window is open,** connectable, as "Agni" with the
+  service's UUID, every 80 to 100 ms as ST's fast advertising; the address is the module's own.
 - **The connection idles between frames:** the unit asks the phone, by Bluetooth LE's connection
   parameter update, for a long interval between frames and a short one while they come. The data
   are small, the whole settings 206 B in 11 frames, so what costs is the idle connection, not the
@@ -208,5 +211,4 @@ n=43 utc=2026-12-15T06:20:00Z event=output_off
 
 ## Open
 
-- the service's UUIDs; the count of PBKDF2's rounds; how the first password
-  is set.
+- the count of PBKDF2's rounds; how the first password is set.
