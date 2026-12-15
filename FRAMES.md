@@ -62,7 +62,7 @@ says what the data are. Something new takes a new number; the frame stays.
 | number | item | read | written |
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
-| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z, which is the gateway's, 207 B ([below](#the-settings)) | yes | signed |
+| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z, which is the gateway's, 206 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
 | 3 | the events' log, as text ([below](#the-events-log)) | yes | no |
 | 4 | the boot log: its records of 64 B whose CRC holds, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
@@ -111,7 +111,7 @@ Item 0, 17 B:
 
 ## The settings
 
-Item 1, one byte a setting, 207 B; the flash keeps the same bytes, and byte 0 names their layout.
+Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 names their layout.
 
 | byte | what |
 |---|---|
@@ -153,8 +153,7 @@ Item 1, one byte a setting, 207 B; the flash keeps the same bytes, and byte 0 na
 | 35 | its volume: 1 to 4 |
 | 36 | the program running: 0 to 3 P1 to P4, 4 to 7 U1 to U4, 8 Z |
 | 37–204 | U1 to U4, 42 B each: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
-| 205 | the main screen's layout: 0 the room large, 1 even, 2 the clock large |
-| 206 | when the output is off: 0 nothing, 1 the snowflake against frost, heating only |
+| 205 | when the output is off: 0 nothing, 1 the snowflake against frost, heating only |
 
 ## The window
 
@@ -166,7 +165,7 @@ Item 1, one byte a setting, 207 B; the flash keeps the same bytes, and byte 0 na
   ([`calc/out/numbers.md`](calc/out/numbers.md#the-phone-window-at-its-most)).
 - **The connection idles between frames:** the unit asks the phone, by Bluetooth LE's connection
   parameter update, for a long interval between frames and a short one while they come. The data
-  are small, the whole settings 207 B in 11 frames, so what costs is the idle connection, not the
+  are small, the whole settings 206 B in 11 frames, so what costs is the idle connection, not the
   transfer. The intervals, and whether Chrome on Android and Windows grants them, are **open**.
 
 ## The updates

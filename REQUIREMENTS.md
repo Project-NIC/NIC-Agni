@@ -39,7 +39,7 @@ guess.
 | quantity | range | accuracy |
 |---|---|---|
 | the room's temperature | −20 to +40 °C | some ±0.3 K without calibration; one offset set from the phone |
-| the room's humidity | as the sensor gives it | reported to the phone and the network; it switches nothing |
+| the room's humidity | as the sensor gives it | shown, and reported to the phone and the network; it switches nothing |
 | how often | a reading every 10 s | a room changes over minutes; an open window, in a small room some 2 °C in one |
 | the cells' voltage | 1.8–3.6 V | enough to call them empty in time |
 
@@ -63,8 +63,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 
 ## What a person sees and presses
 
-- **A display that always shows** the room's temperature, the set temperature, the date and the
-  time, and a bar of symbols, and the menus where the buttons are allowed. Readable in daylight
+- **A display that always shows** the room's temperature and humidity, the date and the time, and
+  a bar of symbols; the set temperature at a press of an arrow; and the menus where the buttons are
+  allowed. Readable in daylight
   without light of its own; a front light may be fitted, lit at each press or only in a dark room,
   its brightness set.
 - **The programs, as common thermostats have them:** four fixed and four of one's own, each day 48

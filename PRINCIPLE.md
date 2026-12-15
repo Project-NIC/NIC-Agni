@@ -294,14 +294,15 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
   from the threshold to the dark, and the MOSFET's leakage at 3.3 V (AOS AO3400A gives 1 µA at
   most at 30 V and 25 °C, 5 µA at 55 °C).
 
-**The screen:** a bar of symbols at the top; below it the room's temperature in large digits; below
-that the set temperature, the date and the time.
+**The screen:** the date and the time on top; the room's temperature in large digits, a line, the
+room's humidity; a line, and the bar of symbols at the foot.
 
 | what it shows | how |
 |---|---|
-| the room's temperature | the large digits, in °C or °F, rounded to the step set: 0.1, 0.25, 0.5 or 1 °C |
-| the set temperature | the small digits, three with a point |
-| the date and the time | the time in 24 hours, or in 12 with AM or PM; the date with its weekday, day.month.year |
+| the room's temperature | the large digits, all one size, with the degree sign, in °C or °F, rounded to the step set: 0.1, 0.25, 0.5 or 1 °C; a size smaller where it is wider, such as −10.25° |
+| the room's humidity | below a line, a size smaller, in whole percent |
+| the set temperature | in the room's place after a press of an arrow ([The buttons](#the-buttons)), with *set* in the bar |
+| the date and the time | on top: the weekday and day.month. on the left; the time on the right, in 24 hours, or in 12 with AM or PM smaller |
 | the sun, the moon or the snowflake | in the bar: the sun while the sun's temperature holds, the moon while the moon's, the snowflake in its mode |
 | the heating or the cooling on | in the bar: a flame while the unit asks for heat, a snowflake while it asks for cold |
 | an open window | in the bar: a window |
@@ -309,17 +310,15 @@ that the set temperature, the date and the time.
 | the network | in the bar: the Zigbee or the Bluetooth sign |
 | the cells' state | in the bar: a cell, half for medium, empty for weak, crossed for empty, with an exclamation mark for bad ([The cells](#the-cells)) |
 | the phone's window open | in the bar: the Bluetooth sign, blinking |
+| an alarm on | in the bar: an alarm clock |
 | the clock not set | in the bar: a clock |
-| the output switched off by hand | `OFF` in the large digits |
+| the output switched off by hand | `OFF` in the large digits; in the bar the snowflake where it still heats against frost, nothing else |
 | a fault | `E` and a number, such as `E1` for the sensor |
 
-- **Three layouts of the main screen,** chosen in the display's menu, the room's digits 104, 75
-  and 54 dots high: *room*, the room's temperature as large as the screen's width allows, the set
-  temperature and the time small below it; *even*, as it comes, the row below larger; *clock*, the
-  time large on top, the room's temperature as large below it, the set temperature with its mode's
-  symbol beside the date. A temperature of three digits, or with its sign, that does not fit steps
-  a size down. The letters are fixed bitmaps, a set of sizes for the three; a test draws the
-  longest values in each, such as −10.25 °F, 12:59 PM, Wed 30.12.2026, `OFF` and `E1`, and checks
+- **One main screen, kept simple:** no choice of layout, the set temperature shown only when it is
+  wanted. The temperature's digits are 60 dots high, the humidity's 47, the date's letters
+  DejaVu Sans Bold of 26 points, all fixed bitmaps. A test draws the longest values, such as
+  −10.25°, 100 %, 12:59 PM and Wed 30.12., `OFF` and `E1`, with every sign of the bar, and checks
   that nothing touches or leaves the screen.
 - **The blink,** switched on in the menu: once a minute the whole picture is inverted for half a
   second, so that a person at work sees from the corner of an eye that the unit lives, through the
@@ -341,9 +340,9 @@ that the set temperature, the date and the time.
   cools); the program (which runs, P1 to P4, U1 to U4, Z or T; U1 to U4 edited); the temperatures
   (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the clock (the
   time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is fitted); the alarms
-  (their days and times, the sound, the volume); the display (the layout, the temperature's step, °C
-  or °F, the blink; the front light, where it is fitted); the open window; the second button, where
-  it is fitted; the output and what it does when off; the network (none, Zigbee or Bluetooth, and
+  (their days and times, the sound, the volume); the display (the temperature's step, °C or °F, the
+  blink; the front light, where it is fitted); the open window; the second button, where it is
+  fitted; the output and what it does when off; the network (none, Zigbee or Bluetooth, and
   joining); the information (the firmware, the cells' state and dips, the events); the factory
   reset. The password, the buttons' rights and their limits are set only from the phone ([the
   settings](#the-settings)).
@@ -355,7 +354,7 @@ that the set temperature, the date and the time.
 | the temperatures | the sun, the moon and the snowflake by their symbols, by 0.5 °C; the hysteresis, ± by 0.05 °C; the sensor's offset, by 0.1 °C |
 | the clock | the time and the date, by their fields; 24 or 12 hours; the zone, as UTC+1; summer time, off or auto; DCF77 where it is fitted |
 | the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; the sound, 1 to 4; the volume, 1 to 4 |
-| the display | the layout; the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
+| the display | the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
 | the output | *Use*: heating, thermometer or cooling; *When off*: the snowflake or nothing |
 | the network | none, Zigbee or Bluetooth; *Join* |
 | the information | the firmware's version; the cells: their state, their own values, their rest now, the headroom, the dips; the events, the newest first, the chosen one's date in the title |
@@ -376,7 +375,8 @@ away what is left.
   1 ms and measures at medium repeatability within 4.5 ms, drawing at most 500 µA (tables 4, 5);
   some 0.2 µA on average ([`calc/out/numbers.md`](calc/out/numbers.md)). While it is off, SCL and
   SDA are held low (4.8).
-- **The humidity** is reported to the phone and the network; it switches nothing.
+- **The humidity** is shown below the temperature and reported to the phone and the network; it
+  switches nothing.
 - **Its place:** behind the box's vents, away from the wall and from the board's warm parts, with
   slots cut in the board around it; the unit itself draws too little to warm it. Its response, 2 s
   to 63 % on its own, depends on how it is fitted (table 2). A box closed tight lets the room's air
@@ -461,8 +461,10 @@ Five buttons in a cross, and a sixth beside it if fitted:
   the right, opens a row, starts changing a value, keeps it and moves on to its next field (the
   hours, then the minutes); Esc, on the left, goes back one step without keeping; Menu goes back to
   the main screen without keeping.
-- **Outside the menu** up and down change the set temperature by 0.5 °C, from 5 to 30 °C, until the
-  program next changes between the sun and the moon, where the buttons' rights allow it.
+- **Outside the menu** a first press of up or down shows the set temperature in the room's place;
+  the next ones change it by 0.5 °C, from 5 to 30 °C, until the program next changes between the
+  sun and the moon, where the buttons' rights allow it; 5 s after the last press the room's shows
+  again, as it does after the second button's raise.
 - **Every press** lights the front light, where fitted, as it is set ([The display](#the-display)).
 
 | the Menu button | what happens |
@@ -527,7 +529,6 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | its threshold | lux, for the light sensor | **open** | yes | no |
 | how long it lights | seconds | 5 s | yes | no |
 | the blink | off, once a minute | off | yes | no |
-| the layout | the main screen's: the room large, even, the clock large ([The display](#the-display)) | even | yes | no |
 | the open window | off, on | off | yes | yes |
 | the second button | off, on: 2 °C more for 2 hours | off | yes | no |
 | the output | heating, cooling, or locked as a thermometer | heating | yes | yes |
@@ -614,7 +615,7 @@ on Zigbee, every 7.5 s.
   and a lower limit as *within limits* does; the snowflake 5 to 17 °C, as the frost temperature of
   Salus's RT510 (its manual, parameter d03); the sensor's offset ±3 °C, as the RT510 and
   Computherm's Q7 (its manual, technical data).
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 207 B, U1 to
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 206 B, U1 to
   U4 168 B of it, the password's key and its salt 48 B more; Z, 1344 B, lives in RAM with its copy
   of the day ([The flash](#the-flash)). A unit on Zigbee then has its programs at once after a
   change of cells, Z as of its last copy, and keeps them while its gateway is away.
