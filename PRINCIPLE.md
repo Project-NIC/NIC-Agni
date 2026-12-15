@@ -406,8 +406,14 @@ leads serves.
 - **What it draws:** sellers give 1.1–3.3 V and 85 µA at most, with no maker's sheet and no figure
   asleep. MAS6180B, one such receiver, draws 31–68–85 µA at 3.6 V and 0.1 µA at most asleep, and
   starts within 1.3–3.5 s when woken by its power-down input (MAS, DA6180B.003, electrical
-  characteristics). Received once a day for three minutes it adds some 0.2 µA.
+  characteristics). Received once a day for two to five minutes at 85 µA it adds 0.12–0.3 µA.
 - **Switched on in the menu,** where it is fitted; the time it gives counts as confirmed.
+- **When it listens:** at 3:00 of the unit's time each day; with the clock lost, at the start and
+  each hour after. It sleeps again as soon as two minutes in a row agree, the clock set as the
+  next minute begins, or after 5 minutes. Each minute's code carries the time of the minute that
+  follows, with CET or CEST, the weekday and three parities; a minute with a parity wrong, a field
+  out of its range or a weekday not the date's is dropped, and a leap second's minute of 60 marks
+  is not used (PTB, *DCF77 time code*; D. Mills, *Time and Standard Frequency Station DCF77*).
 - **JLCPCB has no such module,** nor a ferrite antenna; MAS6180C is listed as a chip alone, none
   in stock: the module is soldered by hand.
 - **Open:** the module, its pitch and its antenna's place in the box; the display's and the
