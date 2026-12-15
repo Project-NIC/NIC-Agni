@@ -451,8 +451,12 @@ processor only starts and stops it.
   **open**. At −20 °C the coil draws some 120 mA at its rated voltage.
 - **With fresh cells** the bridge is switched by the timer at tens of kHz, so that the coil's
   average stays at its rated 2.2 V (a duty of some 64 % at 3.6 V); the coil's inductance smooths the
-  current. Whether a short pulse at the full voltage is allowed instead is not known from its sheet
-  (**open**); the PWM stays.
+  current. One input stays high through the pulse and the other is switched, so that the bridge
+  drives and brakes in turn, the current running on through its two low sides between (SLVSFY8B,
+  table 8-3). The share that drives is 2.2 V over what the cells give the coil through the
+  bridge's 1.05 Ω, worked out again from each sample of the cells under the load: some 77 % at
+  3.0 V, all of it from some 2.3 V down. Whether a short pulse at the full voltage is allowed
+  instead is not known from its sheet (**open**); the PWM stays.
 
 ## The buttons
 
