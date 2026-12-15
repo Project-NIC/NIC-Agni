@@ -341,7 +341,7 @@ room's humidity; a line, and the bar of symbols at the foot.
 - **The main menu:** the mode (the program, the sun, the moon, the snowflake; no snowflake while it
   cools); the program (which runs, P1 to P4, U1 to U4, Z or T; U1 to U4 edited); the temperatures
   (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the clock (the
-  time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is fitted); the alarms
+  time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is found); the alarms
   (their days and times, the sound, the volume); the display (the temperature's step, °C or °F, the
   blink; the front light, where it is fitted); the open window; the second button, where it is
   fitted; the output and what it does when off; the network (none, Zigbee or Bluetooth, and
@@ -354,7 +354,7 @@ room's humidity; a line, and the bar of symbols at the foot.
 |---|---|
 | the program | *Runs*, P1 to T; then P1 to T, each opening its days, U1 to U4 with *Copy*; Z and T open their lists |
 | the temperatures | the sun, the moon and the snowflake by their symbols, by 0.5 °C; the hysteresis, ± by 0.05 °C; the sensor's offset, by 0.1 °C |
-| the clock | the time and the date, by their fields; 24 or 12 hours; the zone, as UTC+1; summer time, off or auto; DCF77 where it is fitted |
+| the clock | the time and the date, by their fields; 24 or 12 hours; the zone, as UTC+1; summer time, off or auto; DCF77 where it is found |
 | the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; the sound, 1 to 4; the volume, 1 to 4 |
 | the display | the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
 | the output | *Use*: heating, thermometer or cooling; *When off*: the snowflake or nothing |
@@ -403,13 +403,20 @@ with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C
 leads serves.
 
 - **Its supply** is the 3.3 V. PON, from PB15, high holds it asleep and low wakes it; T, its pulses
-  of the time, active low, goes to PD1, a wake line ([The pins](#the-pins)) (Espruino, *DCF77*;
-  a module's sheet on Parallax's forum).
+  of the time, goes to PD1, a wake line ([The pins](#the-pins)). Modules differ in T's polarity
+  (Espruino, *DCF77*; a module's sheet on Parallax's forum); MAS6180B's own output is low while the
+  carrier is whole and high during its drops, gives 5 µA and is pulled low asleep (MAS,
+  DA6180B.003, pad notes 2 to 4).
+- **Found by its pulses,** as T's level alone does not tell a module from none: at each start the
+  processor wakes it for 3 minutes and reads T with no pull. Five seconds in a row, one level for
+  0.1 or 0.2 s and the other for the rest of the second, find it, and the short level is taken as
+  the drop. A find is kept while the clock is kept; a module that hears no signal in those
+  minutes is not found until the next start. The 3 minutes at 85 µA cost about 4 µAh a start.
 - **What it draws:** sellers give 1.1–3.3 V and 85 µA at most, with no maker's sheet and no figure
   asleep. MAS6180B, one such receiver, draws 31–68–85 µA at 3.6 V and 0.1 µA at most asleep, and
   starts within 1.3–3.5 s when woken by its power-down input (MAS, DA6180B.003, electrical
   characteristics). Received once a day for two to five minutes at 85 µA it adds 0.12–0.3 µA.
-- **Switched on in the menu,** where it is fitted; the time it gives counts as confirmed.
+- **Switched on in the menu,** where it is found; the time it gives counts as confirmed.
 - **When it listens:** at 3:00 of the unit's time each day; with the clock lost, at the start and
   each hour after. It sleeps again as soon as two minutes in a row agree, the clock set as the
   next minute begins, or after 5 minutes. Each minute's code carries the time of the minute that
@@ -546,7 +553,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the output | heating, cooling, or locked as a thermometer | heating | yes | yes |
 | when off | the output switched off by hand: the snowflake, heating below its temperature against frost; or nothing, all off; heating only | the snowflake | yes | no |
 | the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
-| DCF77 | off, on; where it is fitted | off | yes | no |
+| DCF77 | off, on; where it is found | off | yes | no |
 | the password | 8 to 16 characters | **open** | no | no |
 
 Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, the holds of 5 and
