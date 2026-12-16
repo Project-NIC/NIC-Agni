@@ -669,6 +669,7 @@ void port_dcf77(bool on)
  * puts the processor in System OFF (standby()). */
 void port_sleep_lid(void)
 {
+    radio_listen_end();
     lid_sleep = true;
     lcd_power(false);
     for (unsigned k = 0; k < BUTTONS; k++)

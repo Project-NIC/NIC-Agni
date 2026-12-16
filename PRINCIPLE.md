@@ -281,15 +281,18 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
   supply; PC13, PH3 and PA2 carry nothing that toggles, as that disturbs the crystal. The 32 MHz
   crystal may start at once as Stop 2 ends, with no way round it (2.2.18); what that adds to a
   wake is not given.
-- **Asleep the rail draws some 13 µA at most at 25 °C,** the display 7 µA of it, the processor in
-  Stop 2 4.4 µA, its timer for the display's VCOM some 0.1 µA and the front light's MOSFET 1 µA.
-  With the readings, the phone, the relay, a whole rewrite of the display a minute and the front
-  light, as assumed in [`calc/budget.py`](calc/budget.py), the cells give some 31 µA at 2.4 V and
-  35 µA at 2.1 V: some 270–300 mAh a year. On a Zigbee network, asking its parent every 7.5 s and
-  awake an assumed 10 ms each time, some 40–46 µA: some 350–400 mAh a year
+- **Asleep the rail draws some 15 µA at most at 25 °C,** the display 7 µA of it, the resistor at
+  its switch's gate 2.2 µA, the processor in Stop 2 4.4 µA, its timer for the display's VCOM some
+  0.1 µA and the front light's MOSFET 1 µA. With the readings, the phone, the relay, a whole
+  rewrite of the display a minute and the front light, as assumed in
+  [`calc/budget.py`](calc/budget.py), the cells give some 35 µA at 2.4 V and 39 µA at 2.1 V: some
+  310–350 mAh a year. On a Zigbee network, asking its parent every 7.5 s and awake an assumed
+  10 ms each time, some 45–51 µA: some 390–440 mAh a year. With a Bluetooth listener, an
+  advertisement a minute, some 37–41 µA: some 320–360 mAh a year
   ([`calc/out/numbers.md`](calc/out/numbers.md)). Switching 200 times a day, beside a heater, adds
-  some 5 µA: some 310–340 mAh a year, some 390–440 on a network. The sheets give these maxima at
-  25 °C alone; at 40 °C, for the processor asleep and for the display, they are **open**.
+  some 5 µA: some 350–390 mAh a year, some 430–480 on a Zigbee network. The sheets give these
+  maxima at 25 °C alone; at 40 °C, for the processor asleep and for the display, they are
+  **open**.
 
 ## The display
 
@@ -1024,8 +1027,16 @@ at most once a reading.
   which any listener hears without a connection, in the format BTHome v2, an open format that Home
   Assistant reads as it is (bthome.io, *BLE advertising in the BTHome v2 format*). The listener
   only reads: BTHome has no thermostat and nothing to write, and settings over Bluetooth come only
-  from the phone. How often the unit advertises is **open**: BTHome sets no time, its device byte
-  says only whether a device sends regularly. The firmware does not send this advertisement yet.
+  from the phone. The unit advertises once a minute, and at once when the set temperature, the
+  output or the cells' low changes; the readings change by a digit at almost every reading and go
+  with the minute's advertisement. BTHome sets no time: its device byte says only whether a
+  device sends regularly. Each advertisement goes out three times within a quarter of a second,
+  and the packet's number tells a listener that the three are one; whether a listener that
+  listens only part of the time hears them is **open**. While the phone's window is open the
+  unit does not advertise to a listener. An advertisement a minute takes some 1.6 µA from the
+  cells, by ST's figure for advertising from Stop 2, 13 µA every 1.28 s (DS11929 Rev 18,
+  table 23), and an assumed 4 ms of the processor for each
+  ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
   | bytes | what |
   |---|---|

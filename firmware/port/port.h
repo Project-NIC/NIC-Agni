@@ -82,6 +82,10 @@ bool port_flash_erase(port_region_t r, uint32_t page);
 void port_window(bool open);
 bool port_frame(const uint8_t *frame, unsigned n);
 void port_report(net_item_t item, int32_t value);
+/* A Bluetooth listener's advertisement (net.c): n bytes of advertising data, at most 31, sent not
+ * connectable under the unit's own address some three times within a quarter of a second; left
+ * out while the phone's window is open. */
+void port_advertise(const uint8_t *ad, unsigned n);
 bool port_network_joined(void);
 void port_network_join(void);  /* the menu's joining: the stack looks for a network to join */
 /* Off the network for good: the stack leaves it, telling its parent where it can, and clears what

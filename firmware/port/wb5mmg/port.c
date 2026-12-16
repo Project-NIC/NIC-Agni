@@ -787,6 +787,7 @@ void port_dcf77(bool on)
  * 20 s, only to refresh the watchdog, which runs in Stop 2. */
 void port_sleep_lid(void)
 {
+    radio_listen_end();
     lid_sleep = true;
     lcd_power(false);
     for (unsigned k = 0; k < BUTTONS; k++)

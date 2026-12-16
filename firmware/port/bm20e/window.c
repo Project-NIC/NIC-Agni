@@ -158,9 +158,17 @@ void port_window(bool open)
     window = open;
     if (!ready)
         return;
+    radio_listener(NULL, 0);  /* the host refuses a second start */
     advertise(open);
     if (!open && link)
         (void)bt_conn_disconnect(link, BT_HCI_ERR_REMOTE_USER_TERM_CONN);
+}
+
+/* A Bluetooth listener's advertisement, left out while the window is open. */
+void port_advertise(const uint8_t *ad, unsigned n)
+{
+    if (ready && !window && !link)
+        radio_listener(ad, n);
 }
 
 bool port_frame(const uint8_t *frame, unsigned n)

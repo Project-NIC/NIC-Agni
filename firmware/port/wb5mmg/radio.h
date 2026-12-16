@@ -11,6 +11,7 @@ void radio_events(void);     /* the same without the unit's asking its parent: t
 uint32_t radio_due(uint32_t now);  /* ms until the radio's next work of its own */
 bool radio_busy(void);       /* the radio's core wants the processor awake */
 void radio_tone(bool on);    /* a carrier sent, for the cells' test under the radio's load */
+void radio_listen_end(void); /* a listener's advertisement waited out and stopped */
 void radio_erase(bool on);   /* an erase of the flash coming, the radio's core told */
 
 #endif

@@ -30,6 +30,7 @@ typedef enum {
 
 void net_start(void);     /* Z read back from its copy, or empty where the copy is broken */
 void net_tick(void);      /* every reading: the values reported as they change; Z's copy */
+void net_last(void);      /* the last report, of cells empty or bad, before the unit sleeps */
 void net_clear(void);     /* Z empty, its copy erased */
 /* Off the network, at a factory reset or a change of network: the stack leaves it and clears what
  * it kept of it, the leaving goes into the events, Z is emptied. */

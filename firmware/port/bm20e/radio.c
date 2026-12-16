@@ -45,6 +45,57 @@ void radio_advertise(bool on, const struct bt_data *ad, size_t n)
         (void)bt_le_adv_stop();
 }
 
+/* --- Bluetooth: a listener's advertisement (net.c) -------------------------------------------- */
+
+/* Not connectable, every 100 ms, under the unit's identity address, which a listener knows the
+ * unit by: without the option Zephyr advertises under a private address that changes
+ * (bluetooth.h, BT_LE_ADV_OPT_USE_IDENTITY). Stopped by the main loop after 250 ms, which gives
+ * three: one at the start and one 100 to 110 ms after each (the interval and the Core
+ * Specification's delay of up to 10 ms). */
+#define LISTEN_ADV 0xA0u
+#define LISTEN_MS 250u
+
+static bool listening;
+static uint32_t listen_until;
+
+static void listen_stop(void)
+{
+    if (listening) {
+        (void)bt_le_adv_stop();
+        listening = false;
+    }
+}
+
+void radio_listener(const uint8_t *ad, unsigned n)
+{
+    static uint8_t raw[31];
+    struct bt_data items[3];
+    size_t k = 0;
+    listen_stop();
+    if (!ad || n > sizeof raw)
+        return;
+    memcpy(raw, ad, n);
+    for (unsigned at = 0; k < ARRAY_SIZE(items) && at + 1u < n && raw[at] != 0
+                          && at + 1u + raw[at] <= n; at += 1u + raw[at]) {
+        items[k].type = raw[at + 1u];
+        items[k].data_len = (uint8_t)(raw[at] - 1u);
+        items[k].data = &raw[at + 2u];
+        k++;
+    }
+    if (bt_le_adv_start(BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY, LISTEN_ADV, LISTEN_ADV, NULL),
+                        items, k, NULL, 0) != 0)
+        return;
+    listening = true;
+    listen_until = port_ms() + LISTEN_MS;
+}
+
+void radio_listen_end(void)
+{
+    if (listening && (int32_t)(listen_until - port_ms()) > 0)
+        k_msleep((int32_t)(listen_until - port_ms()));
+    listen_stop();
+}
+
 /* --- Zigbee: a sleepy end device with a thermostat's clusters (PRINCIPLE.md, The network) ----- */
 
 #define ENDPOINT 1u
@@ -663,6 +714,8 @@ void radio_poll(void)
         net_left();
     }
     const uint32_t now = port_ms();
+    if (listening && (int32_t)(now - listen_until) >= 0)
+        listen_stop();
     if ((int32_t)(now - rejoin_at) >= 0) {
         rejoin_at = now + REJOIN_MS;
         if (kept && !joined && !joining)
@@ -670,10 +723,10 @@ void radio_poll(void)
     }
 }
 
+/* The main loop's tick looks at the hour's search; a listener's advertisement ends on time. */
 uint32_t radio_due(uint32_t now)
 {
-    (void)now;
-    return UINT32_MAX;  /* the main loop's tick looks at the hour's search */
+    return !listening ? UINT32_MAX : (int32_t)(listen_until - now) > 0 ? listen_until - now : 0u;
 }
 
 /* No carrier yet: ZBOSS holds the 802.15.4 radio, and a carrier beside it is open (BM20E.md). */

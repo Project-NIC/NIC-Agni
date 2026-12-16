@@ -1043,6 +1043,74 @@ int main(void)
     CHECK(host.alarm == 0);
     host.utc = mon6 + 6 * 3600;
 
+    /* a Bluetooth listener: BTHome v2 in an advertisement once a minute, the packet's number one
+     * more where it differs; at once where the set temperature changed; no reading, no
+     * temperatures */
+    {
+        uint8_t keep[SETTINGS_SIZE];
+        memcpy(keep, s, SETTINGS_SIZE);
+        unsigned ads = host.ads;
+        agni_wake(AGNI_TICK);
+        CHECK(host.ads == ads);                               /* no listener, nothing sent */
+        s[S_NETWORK] = NETWORK_LISTENER;
+        agni_settings_write(s);
+        host.ms += 10000;
+        agni_wake(AGNI_TICK);
+        const int32_t room = host.report[NET_ROOM], set = host.report[NET_SET];
+        const int32_t rh = host.report[NET_HUMIDITY], mv = host.report[NET_CELLS_MV];
+        const uint8_t packet = host.ad[9];
+        const uint8_t want[26] = {
+            0x02, 0x01, 0x06, 0x16, 0x16, 0xD2, 0xFC, 0x40, 0x00, packet,
+            0x02, (uint8_t)room, (uint8_t)(room >> 8), 0x02, (uint8_t)set, (uint8_t)(set >> 8),
+            0x03, (uint8_t)rh, (uint8_t)(rh >> 8), 0x0C, (uint8_t)mv, (uint8_t)(mv >> 8),
+            0x10, host.report[NET_HEATING] != 0, 0x15, host.report[NET_CELLS] >= CELLS_WEAK};
+        CHECK(room != NET_NONE && mv == host.cells_mv);
+        CHECK(host.ads == ads + 1 && host.ad_n == 26 && memcmp(host.ad, want, 26) == 0);
+        host.room_rh += 100;                                  /* a reading waits for the minute */
+        for (unsigned k = 0; k < 5; k++) {
+            host.ms += 10000;
+            agni_wake(AGNI_TICK);
+        }
+        CHECK(host.ads == ads + 1);
+        host.ms += 10000;
+        agni_wake(AGNI_TICK);
+        CHECK(host.ads == ads + 2 && host.ad[9] == (uint8_t)(packet + 1));
+        CHECK(host.ad[17] == (uint8_t)host.room_rh && host.ad[18] == (uint8_t)(host.room_rh >> 8));
+        for (unsigned k = 0; k < 6; k++) {
+            host.ms += 10000;
+            agni_wake(AGNI_TICK);
+        }
+        CHECK(host.ads == ads + 3 && host.ad[9] == (uint8_t)(packet + 1));  /* the same again */
+        s[S_MODE] = MODE_SUN;                                 /* the set temperature: at once */
+        s[S_SUN] = s[S_SUN] == 44 ? 46 : 44;
+        agni_settings_write(s);
+        host.ms += 10000;
+        agni_wake(AGNI_TICK);
+        CHECK(host.ads == ads + 4 && host.ad[9] == (uint8_t)(packet + 2));
+        const int32_t sun = s[S_SUN] * 50;
+        CHECK(host.report[NET_SET] == sun);
+        CHECK(host.ad[14] == (uint8_t)sun && host.ad[15] == (uint8_t)(sun >> 8));
+        host.sensor_fails = true;
+        for (unsigned k = 0; k < 10; k++) {
+            host.ms += 10000;
+            agni_wake(AGNI_TICK);
+        }
+        CHECK(host.ad_n == 17 && host.ad[3] == 13 && host.ad[10] == 0x0C);  /* no reading */
+        host.sensor_fails = false;
+        host.room_rh -= 100;
+        for (unsigned k = 0; k < 7; k++) {
+            host.ms += 10000;
+            agni_wake(AGNI_TICK);
+        }
+        CHECK(host.ad_n == 26 && host.ad[10] == 0x02);
+        ads = host.ads;
+        memcpy(s, keep, SETTINGS_SIZE);
+        agni_settings_write(s);
+        host.ms += 60000;
+        agni_wake(AGNI_TICK);
+        CHECK(host.ads == ads);
+    }
+
     /* the network's items: the gateway's writes held to its column and to the ranges; the values
      * reported as they change; Z stored, chosen, run, and kept through a restart by its copy */
     agni_wake(AGNI_TICK);

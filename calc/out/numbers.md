@@ -47,6 +47,14 @@ give for the module's sleep and for the display.
 | the total on the chip's revision Y, its converter in bypass, the wake at 9.2 mA | 54.7 | 62.1 |
 | a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
+## With a Bluetooth listener
+
+| what | at 2.4 V, µA | at 2.1 V, µA |
+|---|---|---|
+| an advertisement every 60 s and 24 a day at once, each 3 advertising events of 14.3 µC and the processor awake 4 ms, 1.01 µA on the rail | 1.64 | 1.87 |
+| **total, with the above** | **36.5** | **41.3** |
+| over a year, mAh | 320 | 361 |
+
 ## Switching most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |

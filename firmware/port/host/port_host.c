@@ -126,6 +126,12 @@ void port_random(uint8_t *out, unsigned n)
     }
 }
 void port_loader(void) { host.loader = true; }
+void port_advertise(const uint8_t *ad, unsigned n)
+{
+    host.ad_n = (uint8_t)(n < sizeof host.ad ? n : sizeof host.ad);
+    memcpy(host.ad, ad, host.ad_n);
+    host.ads++;
+}
 void port_report(net_item_t item, int32_t value)
 {
     if ((unsigned)item < sizeof host.report / sizeof host.report[0])

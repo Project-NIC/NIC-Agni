@@ -127,6 +127,19 @@ I_POLL_BYPASS_MA = 9.2  # mA, the same with the SMPS in bypass (same table), as 
 #                         revision Y, where the firmware leaves it there (ES0394 Rev 18, 2.2.21)
 T_ALIVE_S = 3600.0      # s, ASSUMPTION: a unit that only reports, once an hour
 
+# --- the network: a Bluetooth listener, only where the unit is set to one -----------------------
+I_ADV_UA = 13.0         # uA, typical: advertising from Stop 2 every 1.28 s, 31 bytes on three
+#                         channels at 0 dBm, at 3.3 V, averaged over 100 s, both cores and the
+#                         radio in it (ST DS11929 Rev 18, table 23)
+T_ADV_S = 1.28          # s, that period
+I_ADV_STOP2_UA = 1.85   # uA, Stop 2 in the same table: all above it is taken as the advertising's
+N_ADV = 3               # advertising events an advertisement: 250 ms at 100 ms (the firmware)
+T_LISTENER_S = 60.0     # s, an advertisement a minute (the firmware)
+N_LISTENER_DAY = 24     # ASSUMPTION: advertisements at once a day, the output or the set
+#                         temperature changed
+T_LISTENER_AWAKE_S = 0.004  # s, ASSUMPTION: the processor awake 2 ms to start an advertisement
+#                             and 2 ms to stop it
+
 # --- the peak: the coil, the radio sending and the front light, each apart from the others --------
 I_RUN_R1_MA = 4.63       # mA, Run, range 1, 32 MHz from the crystal, from flash, at most at
 #                          85 C, 4.25 at 25 C; Bluetooth LE needs range 1 (DS11929 Rev 18,
@@ -223,6 +236,12 @@ def main():
     poll = [from_cells(poll_rail_ua, v) for v in volts]
     net = [t + p for t, p in zip(total, poll)]
     alive_rail_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
+    # with a Bluetooth listener
+    adv_uc = (I_ADV_UA - I_ADV_STOP2_UA) * T_ADV_S
+    listen_uc = N_ADV * adv_uc + I_RUN_MA * 1000 * T_LISTENER_AWAKE_S
+    listen_rail_ua = listen_uc / T_LISTENER_S + listen_uc * N_LISTENER_DAY / 86400
+    listen = [from_cells(listen_rail_ua, v) for v in volts]
+    heard = [t + p for t, p in zip(total, listen)]
     bypass_rail_ua = I_POLL_BYPASS_MA * 1000 * T_POLL_AWAKE_S / T_POLL_S
     bypass = [t + from_cells(bypass_rail_ua, v) for t, v in zip(total, volts)]
 
@@ -311,6 +330,17 @@ def main():
     out.append(f"| a unit that only reports: a wake every {T_ALIVE_S / 60:.0f} min instead | "
                f"{from_cells(alive_rail_ua, V_BAT_MID):.3f} | "
                f"{from_cells(alive_rail_ua, V_BAT_END):.3f} |")
+    out.append("")
+    out.append("## With a Bluetooth listener")
+    out.append("")
+    out.append(f"| what | at {V_BAT_MID} V, µA | at {V_BAT_END} V, µA |")
+    out.append("|---|---|---|")
+    out.append(f"| an advertisement every {T_LISTENER_S:g} s and {N_LISTENER_DAY} a day at once, "
+               f"each {N_ADV} advertising events of {adv_uc:.1f} µC and the processor awake "
+               f"{T_LISTENER_AWAKE_S * 1000:.0f} ms, {listen_rail_ua:.2f} µA on the rail | "
+               f"{listen[0]:.2f} | {listen[1]:.2f} |")
+    out.append(f"| **total, with the above** | **{heard[0]:.1f}** | **{heard[1]:.1f}** |")
+    out.append(f"| over a year, mAh | {mah_year(heard[0]):.0f} | {mah_year(heard[1]):.0f} |")
     out.append("")
     out.append("## Switching most")
     out.append("")

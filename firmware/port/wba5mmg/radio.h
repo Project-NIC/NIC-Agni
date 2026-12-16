@@ -16,6 +16,7 @@ void radio_sleep(bool stop);   /* before the WFI, the interrupts off */
 void radio_wake(bool stop);    /* after it, the interrupts still off */
 void radio_clock_back(void);   /* after Stop, the interrupts on: the crystal back */
 void radio_tone(bool on);      /* a carrier sent, for the cells' test under the radio's load */
+void radio_listen_end(void);   /* a listener's advertisement waited out and stopped */
 void radio_window(uint32_t us);  /* a time of us microseconds clear of the radio, waited for */
 bool radio_window_open(void);  /* that time not yet past */
 void radio_window_end(void);   /* that time given back */

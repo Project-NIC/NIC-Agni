@@ -35,7 +35,7 @@ static void spent(bool report)
     if (!cells_spent())
         return;
     if (report)
-        port_report(NET_CELLS, (int32_t)cells_state());
+        net_last();
     alarms_stop();
     dcf77_stop();
     ui_sleep();

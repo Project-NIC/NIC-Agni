@@ -432,6 +432,11 @@ void radio_advertise(bool on, const struct bt_data *ad, size_t n)
         (void)PlatformMgr().ScheduleWork(advertise_work);
 }
 
+/* No listener's advertisement from Thread's program: where the settings name a listener the
+ * main loop goes to the other program (port.c, programs_check). */
+void radio_listener(const uint8_t *, unsigned) {}
+void radio_listen_end(void) {}
+
 /* --- the port's calls ------------------------------------------------------------------------- */
 
 void port_report(net_item_t item, int32_t value)

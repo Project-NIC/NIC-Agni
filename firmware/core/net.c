@@ -28,6 +28,14 @@ static int32_t last[NET_ITEMS];
 static bool sent[NET_ITEMS];
 static uint8_t on;    /* the network the events' log has the unit on (enum network), none off */
 
+/* A Bluetooth listener's advertisement: the last one sent, when, the packet's number, and what
+ * goes at once where it changes: the set temperature, the output and the cells low. */
+#define AD_MAX 26u
+static uint8_t ad_last[AD_MAX], ad_n, packet, ad_bits;
+static uint32_t ad_ms;
+static int32_t ad_set;
+static bool ad_any;
+
 static void p32(uint8_t *p, uint32_t v)
 {
     for (unsigned k = 0; k < 4; k++)
@@ -66,6 +74,8 @@ void net_start(void)
     day = 0;
     on = events_network();
     memset(sent, 0, sizeof sent);
+    ad_any = false;
+    packet = 0;
     if (port_flash_read(REGION_GATEWAY, 0, b, COPY_SIZE)
         && crc32(0, b, COPY_SIZE - 4) == g32(b + COPY_SIZE - 4)) {
         memcpy(&z, b, sizeof z);
@@ -150,6 +160,86 @@ static int32_t value(net_item_t item)
     }
 }
 
+/* --- a Bluetooth listener: BTHome v2 in an advertisement (PRINCIPLE.md, The network) -------- */
+
+#define AD_PACKET 9u       /* where the packet's number lies */
+#define LISTENER_MS 60000u /* the advertisement once a minute */
+
+static uint8_t *two(uint8_t *p, uint8_t number, int32_t v)
+{
+    *p++ = number;
+    *p++ = (uint8_t)v;
+    *p++ = (uint8_t)((uint32_t)v >> 8);
+    return p;
+}
+
+/* The flags; service data under BTHome's identifier 0xFCD2 with the device byte 0x40: version 2,
+ * not encrypted, sent regularly; then the values, each after its number, in the rising order of
+ * the numbers as BTHome asks (bthome.io): 0x00 the packet's number, 0x02 the room's and then the
+ * set temperature by 0.01 C, 0x03 the humidity by 0.01 %, 0x0C the cells' voltage at rest in mV,
+ * 0x10 the output, 0x15 the cells low: weak, empty or bad. BTHome has no value for no reading:
+ * the two temperatures and the humidity are left out while the sensor gives none. */
+static unsigned advertisement(uint8_t *ad)
+{
+    uint8_t *p = ad;
+    const int32_t room = value(NET_ROOM);
+    *p++ = 2;
+    *p++ = 0x01;
+    *p++ = 0x06;
+    uint8_t *const len = p++;
+    *p++ = 0x16;
+    *p++ = 0xD2;
+    *p++ = 0xFC;
+    *p++ = 0x40;
+    *p++ = 0x00;
+    *p++ = packet;
+    if (room != NET_NONE) {
+        p = two(p, 0x02, room);
+        p = two(p, 0x02, value(NET_SET));
+        p = two(p, 0x03, value(NET_HUMIDITY));
+    }
+    p = two(p, 0x0C, value(NET_CELLS_MV));
+    *p++ = 0x10;
+    *p++ = value(NET_HEATING) != 0;
+    *p++ = 0x15;
+    *p++ = value(NET_CELLS) >= (int32_t)CELLS_WEAK;
+    *len = (uint8_t)(p - len - 1);
+    return (unsigned)(p - ad);
+}
+
+/* Once a minute, and at once where the set temperature, the output or the cells' low changed, or
+ * now. The readings change by a digit at almost every reading and go with the minute's. The
+ * packet's number is one more wherever the advertisement differs from the last one sent. */
+static void listener(bool now)
+{
+    uint8_t ad[AD_MAX];
+    if (agni_settings()[S_NETWORK] != NETWORK_LISTENER) {
+        ad_any = false;
+        return;
+    }
+    const unsigned n = advertisement(ad);
+    const int32_t set = value(NET_SET);
+    const uint8_t bits = (uint8_t)(ad[n - 3u] << 1 | ad[n - 1u]);  /* the output, the cells low */
+    if (ad_any && set == ad_set && bits == ad_bits && !now
+        && port_ms() - ad_ms + AGNI_TICK_S * 500u < LISTENER_MS)
+        return;
+    if (!ad_any || n != ad_n || memcmp(ad, ad_last, n) != 0)
+        ad[AD_PACKET] = ++packet;
+    memcpy(ad_last, ad, n);
+    ad_n = (uint8_t)n;
+    ad_set = set;
+    ad_bits = bits;
+    ad_any = true;
+    ad_ms = port_ms();
+    port_advertise(ad, n);
+}
+
+void net_last(void)
+{
+    port_report(NET_CELLS, (int32_t)cells_state());
+    listener(true);
+}
+
 void net_tick(void)
 {
     joined();
@@ -161,6 +251,7 @@ void net_tick(void)
             port_report((net_item_t)i, v);
         }
     }
+    listener(false);
     if (!clock_known())
         return;
     const uint8_t *s = agni_settings();

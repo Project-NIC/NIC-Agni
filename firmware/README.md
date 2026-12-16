@@ -83,7 +83,9 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
   its screens and the menu, the buttons' holds and repeats, the frost's heat when off, the front
   light and the blink, the function button's raise, the fonts made by `tools/font.py` from DejaVu
   Sans; the alarms, the clock's alarm A at the nearer, the ring stopped by a press or after 10
-  minutes; the network's items, the gateway's writes and the reports, Z and its copy; DCF77, its
+  minutes; the network's items, the gateway's writes and the reports, Z and its copy; a Bluetooth
+  listener's advertisement in BTHome v2, once a minute and at once where the set temperature, the
+  output or the cells' low changed, sent three times by each port; DCF77, its
   hours and its decoding; the reset button's hold, with the front off too; joining a network and
   leaving it; the WB5MMG's port, the processor's side and its radio; the WBA5MMG's port, the
   processor's side and its radio; on both, a flash word left unreadable by a cut write, read on

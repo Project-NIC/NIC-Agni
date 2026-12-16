@@ -451,6 +451,52 @@ static void advertise(bool on)
     }
 }
 
+/* A Bluetooth listener's advertisement (net.c): not connectable, every 100 ms, stopped by the
+ * main loop after 250 ms, which gives three: one at the start and one 100 to 110 ms after each
+ * (the interval and the Core Specification's delay of up to 10 ms). The stack starts with its
+ * own flags and transmit power as the data (ble_gap_aci.h, ACI_GAP_SET_DISCOVERABLE); the power
+ * is taken out and the advertisement put in, its flags for the stack's. Whether the first of the
+ * three already carries it is open. Left out while the window is open or its page is linked. */
+#define LISTEN_ADV 0xA0u
+#define LISTEN_MS 250u
+
+static bool listening;
+static uint32_t listen_until;
+
+static void listen_stop(void)
+{
+    if (listening) {
+        (void)aci_gap_set_non_discoverable();
+        listening = false;
+    }
+}
+
+void port_advertise(const uint8_t *ad, unsigned n)
+{
+    if (!ready || window || advertising || link != NO_LINK || n > 31u)
+        return;
+    listen_stop();
+    if (aci_gap_set_discoverable(ADV_NONCONN_IND, LISTEN_ADV, LISTEN_ADV, GAP_PUBLIC_ADDR,
+                                 NO_WHITE_LIST_USE, 0, NULL, 0, NULL, 0, 0)
+        != BLE_STATUS_SUCCESS)
+        return;
+    listening = true;
+    listen_until = port_ms() + LISTEN_MS;
+    (void)aci_gap_delete_ad_type(AD_TYPE_TX_POWER_LEVEL);
+    (void)aci_gap_update_adv_data((uint8_t)n, ad);
+}
+
+static void listen_due(void)
+{
+    if (listening && (int32_t)(port_ms() - listen_until) >= 0)
+        listen_stop();
+}
+
+static uint32_t listen_left(uint32_t now)
+{
+    return !listening ? UINT32_MAX : (int32_t)(listen_until - now) > 0 ? listen_until - now : 0u;
+}
+
 /* The stack's events that the window takes, kept for the task that follows: no command may be
  * given from within the stack's own processing (blestack.h). A full queue holds the stack back
  * until it is emptied, as ST's memory manager does. */
@@ -615,6 +661,7 @@ void port_window(bool open)
     window = open;
     if (!ready)
         return;
+    listen_stop();
     advertise(open);
     if (!open && link != NO_LINK)
         (void)hci_disconnect(link, HCI_REMOTE_USER_TERMINATED_CONNECTION_ERR_CODE);
@@ -1227,6 +1274,7 @@ void radio_poll(void)
 {
     timers_due();
     UTIL_SEQ_Run(UTIL_SEQ_DEFAULT);
+    listen_due();
     if (forget_due) {
         forget_due = false;
         forget();
@@ -1251,8 +1299,16 @@ uint32_t radio_due(uint32_t now)
 {
     const uint32_t poll = joined ? ((int32_t)(poll_at - now) > 0 ? poll_at - now : 0u)
                                  : UINT32_MAX;
-    const uint32_t t = timers_next(now);
-    return t < poll ? t : poll;
+    const uint32_t t = timers_next(now), listen = listen_left(now);
+    return listen < t && listen < poll ? listen : t < poll ? t : poll;
+}
+
+/* Before Standby, where the main loop would not stop it: a listener's advertisement still going
+ * is waited out, the link layer's tasks run meanwhile, and stopped. */
+void radio_listen_end(void)
+{
+    while (listening)
+        radio_poll();
 }
 
 /* A task of the sequencer waiting, or the link layer wanting the processor running. */
@@ -1268,7 +1324,7 @@ bool radio_busy(void)
  * it while Zigbee holds the radio is open. */
 void radio_tone(bool on)
 {
-    if (!ready || link != NO_LINK || advertising)
+    if (!ready || link != NO_LINK || advertising || listening)
         return;
     (void)(on ? aci_hal_tone_start(19, 0) : aci_hal_tone_stop());
 }

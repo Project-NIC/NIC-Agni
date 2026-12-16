@@ -16,6 +16,8 @@ struct host {
     unsigned pulses, lcd_writes, lcd_lines, frames, reports;
     unsigned left;                   /* the network's leavings */
     int32_t report[24];              /* the last value reported of each network item */
+    uint8_t ad[31], ad_n;            /* the last advertisement to a Bluetooth listener */
+    unsigned ads;                    /* how many went */
     bool joined, joining, loader, sensor_fails, dcf77;  /* dcf77: the receiver woken */
     const char *qr, *manual;         /* the network's setup code, NULL where it has none */
     uint32_t ms, wake_in;            /* the milliseconds; the ui's next wake, 0 none */

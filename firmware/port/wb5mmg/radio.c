@@ -196,6 +196,52 @@ static void advertise(bool on)
     }
 }
 
+/* A Bluetooth listener's advertisement (net.c): not connectable, every 100 ms, stopped by the
+ * main loop after 250 ms, which gives three: one at the start and one 100 to 110 ms after each
+ * (the interval and the Core Specification's delay of up to 10 ms). The stack starts with its
+ * own flags and transmit power as the data (ble_gap_aci.h, ACI_GAP_SET_DISCOVERABLE); the power
+ * is taken out and the advertisement put in, its flags for the stack's. Whether the first of the
+ * three already carries it is open. Left out while the window is open or its page is linked. */
+#define LISTEN_ADV 0xA0u
+#define LISTEN_MS 250u
+
+static bool listening;
+static uint32_t listen_until;
+
+static void listen_stop(void)
+{
+    if (listening) {
+        (void)aci_gap_set_non_discoverable();
+        listening = false;
+    }
+}
+
+void port_advertise(const uint8_t *ad, unsigned n)
+{
+    if (!ready || window || advertising || link != NO_LINK || n > 31u)
+        return;
+    listen_stop();
+    if (aci_gap_set_discoverable(ADV_NONCONN_IND, LISTEN_ADV, LISTEN_ADV, GAP_PUBLIC_ADDR,
+                                 NO_WHITE_LIST_USE, 0, NULL, 0, NULL, 0, 0)
+        != BLE_STATUS_SUCCESS)
+        return;
+    listening = true;
+    listen_until = port_ms() + LISTEN_MS;
+    (void)aci_gap_delete_ad_type(AD_TYPE_TX_POWER_LEVEL);
+    (void)aci_gap_update_adv_data((uint8_t)n, ad);
+}
+
+static void listen_due(void)
+{
+    if (listening && (int32_t)(port_ms() - listen_until) >= 0)
+        listen_stop();
+}
+
+static uint32_t listen_left(uint32_t now)
+{
+    return !listening ? UINT32_MAX : (int32_t)(listen_until - now) > 0 ? listen_until - now : 0u;
+}
+
 static void ble_event(void *payload)
 {
     tHCI_UserEvtRxParam *p = payload;
@@ -286,6 +332,7 @@ void port_window(bool open)
     window = open;
     if (!ready)
         return;
+    listen_stop();
     advertise(open);
     if (!open && link != NO_LINK)
         (void)hci_disconnect(link, HCI_REMOTE_USER_TERMINATED_CONNECTION_ERR_CODE);
@@ -854,6 +901,7 @@ void radio_events(void)
         hci_user_evt_proc();
     }
     zigbee_work();
+    listen_due();
     if (forget_due) {
         forget_due = false;
         forget();
@@ -880,7 +928,19 @@ void radio_poll(void)
 
 uint32_t radio_due(uint32_t now)
 {
-    return joined ? ((int32_t)(poll_at - now) > 0 ? poll_at - now : 0u) : UINT32_MAX;
+    const uint32_t poll = joined ? ((int32_t)(poll_at - now) > 0 ? poll_at - now : 0u)
+                                 : UINT32_MAX;
+    const uint32_t listen = listen_left(now);
+    return listen < poll ? listen : poll;
+}
+
+/* Before the sleep that the lid alone ends, where the main loop would not stop it: a listener's
+ * advertisement still going is waited out, the radio's core sending it by itself, and stopped. */
+void radio_listen_end(void)
+{
+    while (listening && listen_left(port_ms()))
+        ;
+    listen_stop();
 }
 
 /* Until both stacks are set up, and while an event waits, the processor stays awake, as ST's
@@ -895,7 +955,7 @@ bool radio_busy(void)
  * BLE_Zigbee_RFD takes the test command is open. */
 void radio_tone(bool on)
 {
-    if (!ready || link != NO_LINK || advertising)
+    if (!ready || link != NO_LINK || advertising || listening)
         return;
     (void)(on ? aci_hal_tone_start(19, 0) : aci_hal_tone_stop());
 }
