@@ -73,7 +73,8 @@ own LCD controller.
 
 - **AOS AO3401A as the display's switch** — its lowest threshold, 0.5 V, lets 1 MΩ at most hold
   its gate against the leakage, 3.3 µA all the time the display is on (Rev 3.1); HL3401A's 0.7 V
-  lets 1.5 MΩ, 2.2 µA.
+  lets 1.5 MΩ, 2.2 µA. At the cells' divider HL3401A gives the same figures as it, so the board
+  carries the one type.
 - **LRC LBSS84LT1G as the display's switch** — its gate leaks 10 nA at most and its lowest
   threshold is 0.8 V, but its resistance on is given at 5 V on the gate alone, 10 Ω (Rev A).
 - **The display fed from a pin, no switch** — no resistor and no steady draw, but Kyocera gives

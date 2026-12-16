@@ -126,8 +126,8 @@ put in, whatever their kind.
 - **What it costs:** the divider is on some 1 ms a reading, some 480 nC with the gates and the
   ADC: some 50 nA at a reading every 10 s. Its two 10 kΩ give the ADC a source of 5 kΩ, which
   wants 526 ns of sampling at 12 bits (DS11929 Rev 18, table 78); the firmware gives each sample
-  2.9 µs. Off, the two MOSFETs leak at most 1 µA each, a figure
-  given at 30 V alone (AOS AO3401A, AO3400A, Rev 3.1), and the sums take it
+  2.9 µs. Off, the two MOSFETs leak at most 1 µA each, a figure given at 24 V and at 30 V alone
+  (Hongjiacheng HL3401A Rev 2.0, AOS AO3400A Rev 3.1), and the sums take it
   ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 **The two limits set by the hardware:**
@@ -182,7 +182,7 @@ above, bad from the test at the start.
   no radio, no pulses; the clock still wakes it every 20 s for some microseconds, only to refresh
   the watchdog, which runs in Stop 2. The rail then draws some 6.4 µA: the processor's 4.4 µA in
   Stop 2 and the two MOSFETs, the front light's and the display's, off at 1 µA at most each, given
-  at 30 V alone ([The processor's day](#the-processors-day)).
+  at 30 V and at 24 V alone ([The processor's day](#the-processors-day)).
   The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
   and the converter start again, the start finds the state in the events' log (below) and sleeps
   again.

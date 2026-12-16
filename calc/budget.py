@@ -92,11 +92,11 @@ N_PULSES_MOST = 200     # ASSUMPTION: the most switchings a day, 100 on and 100 
 R_DIV = 20.0e3          # ohm, the divider, 10 k and 10 k
 R_GATE = 100.0e3        # ohm, each MOSFET's gate resistor: the P-channel's to the cells, the
 #                         N-channel's to ground
-Q_GATE_P_NC = 7.0       # nC, AOS AO3401A, the P-channel on the cells' plus, at -4.5 V, typical
-#                         alone (Rev 3.1); less at the cells' voltage
+Q_GATE_P_NC = 10.0      # nC, Hongjiacheng HL3401A, the P-channel on the cells' plus, at -4.5 V,
+#                         typical, read off its figure 6 (Rev 2.0); less at the cells' voltage
 Q_GATE_N_NC = 7.0       # nC, AOS AO3400A, the N-channel at its gate, at 4.5 V, at most (Rev 3.1)
-I_DIV_FET_OFF_UA = 1.0  # uA, each of the two off, at most, VDS 30 V, 25 C (AOS AO3401A and
-#                         AO3400A, Rev 3.1); at the cells' voltage the sheets give nothing
+I_DIV_FET_OFF_UA = 1.0  # uA, each of the two off, at most, 25 C: HL3401A at VDS 24 V (Rev 2.0),
+#                         AO3400A at 30 V (Rev 3.1); at the cells' voltage the sheets give nothing
 N_SAMPLES = 256         # samples a reading, added up in the ADC to 16 bits (DS11929 3.14)
 F_SAMPLES_HZ = 0.305e6  # samples a second: 92.5 cycles of sampling for the divider's 5 kOhm and
 #                         12.5 of conversion, at 32 MHz (the port's; the sampling time that
@@ -127,7 +127,7 @@ I_POLL_BYPASS_MA = 9.2  # mA, the same with the SMPS in bypass (same table), as 
 #                         revision Y, where the firmware leaves it there (ES0394 Rev 18, 2.2.21)
 T_ALIVE_S = 3600.0      # s, ASSUMPTION: a unit that only reports, once an hour
 
-# --- the peak: the coil, the radio sending and the front light, each apart from the others ---------
+# --- the peak: the coil, the radio sending and the front light, each apart from the others --------
 I_RUN_R1_MA = 4.63       # mA, Run, range 1, 32 MHz from the crystal, from flash, at most at
 #                          85 C, 4.25 at 25 C; Bluetooth LE needs range 1 (DS11929 Rev 18,
 #                          table 37; table 7, note 3)

@@ -88,7 +88,7 @@ give for the module's sleep and for the display.
 | what | value |
 |---|---|
 | the divider on for a reading, 256 samples at 0.305 Msps | 1.0 ms |
-| a reading's charge at 3.6 V: the divider, the gates and their resistors, the ADC | 481 nC |
+| a reading's charge at 3.6 V: the divider, the gates and their resistors, the ADC | 484 nC |
 | the rail held by the converter's output capacitor alone, 13.6 µF, from 3.3 to 1.71 V, the processor awake | 4 ms |
 | a coil pulse, the shortest | 20 ms |
 | a pulse cut at 1.8 V, above the converter's highest stop, 1.68 V | 120 mV over it |
