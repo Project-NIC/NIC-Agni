@@ -315,8 +315,12 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
 - **Its supply is switched** by a P-channel MOSFET, AOS AO3401A, its gate on PA3 alone
   ([`PARTS.md`](PARTS.md)): off while the front is off and once the cells are spent, so that the
   panel draws nothing then. While the processor is held in reset, is being programmed or runs
-  ST's loader, the pin floats and the gate with it, and the panel's supply is then not defined; a
-  resistor from the gate to 3.3 V, which would hold it off, is **open**. It goes off as the
+  ST's loader, the pin floats and the gate with it, and the panel's supply is then not defined. A
+  resistor from the gate to 3.3 V would hold it off: 1 MΩ at most, as the pin leaks up to 150 nA
+  (DS11929 Rev 18, table 72) and the gate up to 100 nA (AO3401A Rev 3.1), 0.25 V across it
+  against the MOSFET's lowest threshold, 0.5 V. The pin then holds the gate low against it all
+  the time the display is on, 3.3 µA from the rail, which raises the unit's 31.3 µA to 36.7 µA;
+  the resistor is **open**. It goes off as the
   panel's sheet wants (TQ3C-8EAF0-E1YCA08-00, 6-2):
   VCOM and the lines low, after 1 ms RST high, which turns the picture black, after 1 ms the
   supply off. The sheet then holds RST high until VDD is at ground; but VDD falls only with the
@@ -497,8 +501,9 @@ leads serves.
   6.6 V (Same Sky CPT-1495CI-300 rev 1.03); its sound at 6.6 V is **to read**. A piezo is a
   capacitor to the pins that drive it, and each edge of 6.6 V charges its 20 nF at once, where
   a pin may give 20 mA at most (DS11929 Rev 18, table 21; 6.3.17). A resistor in series holds
-  the edge: 330 Ω to 20 mA, 470 Ω to 14 mA at the cost of 3 % of the voltage at 4 250 Hz. The
-  resistor, 470 Ω by this sum, is **open** as a part.
+  the edge: 330 Ω to 20 mA, 470 Ω to 14 mA at the cost of 3 % of the voltage at 4 250 Hz. It
+  is 470 Ω ([`PARTS.md`](PARTS.md)); with the piezo at its most, 26 nF, it takes some 5 mW of
+  the 62.5 mW it is rated for.
 
 ## The relay
 

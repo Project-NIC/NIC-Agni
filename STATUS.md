@@ -61,14 +61,14 @@ tested on a computer ([`firmware/`](firmware/README.md)).
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
   itself, measured on a piece, its resistance and its MOSFET's leakage,
-- **the alarm's piezo:** its sound at 6.6 V from peak to peak, its volumes by ear, and the
-  resistor in series that holds its edges to what a pin may give, 470 Ω by the sum, as a part,
+- **the alarm's piezo:** its sound at 6.6 V from peak to peak and its volumes by ear,
 - **the rail through a change of cells:** whether the converter draws from its output with its
   input gone (a question to TI), and what the rail's capacitors leak at 3.3 V (a question to
   Samsung),
 - **the display's switch:** whether RST may go low before the panel's VDD is at ground, against
   6-2 of its sheet (a question to Kyocera); a resistor that holds its gate off while the pin
-  floats, in a reset, in programming and in ST's loader,
+  floats, in a reset, in programming and in ST's loader: 1 MΩ holds it and raises the unit's
+  31.3 µA to 36.7 µA,
 - **the lid switch:** whether the pulse of its capacitor wets the gold contacts as the steady 1 mA
   of Omron's sheet does (a question to Omron),
 - **the DCF77 receiver:** the module, its pitch, its antenna's place in the box, and the noise
