@@ -33,6 +33,7 @@
 #include "../../core/agni.h"
 #include "../../core/crc32.h"
 #include "../../core/frames.h"
+#include "../../core/cells.h"
 #include "../../core/net.h"
 #include "../../core/settings.h"
 #include "radio.h"
@@ -364,7 +365,7 @@ bool port_frame(const uint8_t *frame, unsigned n)
 #define UINT16_NONE 0xFFFF
 
 static struct ZigBeeT *zb;
-static struct ZbZclClusterT *therm, *therm_ui, *temp, *rh, *timec, *onoff;
+static struct ZbZclClusterT *therm, *therm_ui, *temp, *rh, *timec, *onoff, *power;
 static bool joined, joining, dirty;
 static bool stopped;    /* the unit left the network: a joining that ends after it is undone */
 static bool forget_due; /* the kept copies to erase and the leaving to tell, from the main loop */
@@ -376,6 +377,7 @@ static bool held_any[NET_ITEMS];
 static enum ZclStatusCodeT written(struct ZbZclClusterT *c, struct ZbZclAttrCbInfoT *i);
 
 #define WRITABLE (ZCL_ATTR_FLAG_WRITABLE | ZCL_ATTR_FLAG_REPORTABLE | ZCL_ATTR_FLAG_CB_WRITE)
+#define WRITTEN (ZCL_ATTR_FLAG_WRITABLE | ZCL_ATTR_FLAG_CB_WRITE)  /* written, not reported */
 static const struct ZbZclAttrT therm_attrs[] = {
     {ZCL_THERM_SVR_ATTR_OCCUP_COOL_SETPOINT, ZCL_DATATYPE_SIGNED_16BIT, WRITABLE, 0, written,
      {0, 0}, {0, 0}},
@@ -395,6 +397,33 @@ static const struct ZbZclAttrT therm_attrs[] = {
      {0, 0}},
     {ZCL_THERM_SVR_ATTR_RUNNING_STATE, ZCL_DATATYPE_BITMAP_16BIT, ZCL_ATTR_FLAG_REPORTABLE, 0, NULL,
      {0, 0}, {0, 0}},
+    /* the snowflake: its temperature the unoccupied heating setpoint, its mode not occupied */
+    {ZCL_THERM_SVR_ATTR_OCCUPANCY, ZCL_DATATYPE_BITMAP_8BIT, ZCL_ATTR_FLAG_NONE, 0, NULL, {0, 0},
+     {0, 0}},
+    {ZCL_THERM_SVR_ATTR_UNOCCUP_HEAT_SETPOINT, ZCL_DATATYPE_SIGNED_16BIT, WRITTEN, 0, written,
+     {0, 0}, {0, 0}},
+    {ZCL_THERM_SVR_ATTR_MIN_COOL_SETPOINT, ZCL_DATATYPE_SIGNED_16BIT, WRITTEN, 0, written, {0, 0},
+     {0, 0}},
+    {ZCL_THERM_SVR_ATTR_MAX_COOL_SETPOINT, ZCL_DATATYPE_SIGNED_16BIT, WRITTEN, 0, written, {0, 0},
+     {0, 0}},
+    {ZCL_THERM_SVR_ATTR_CONTROL_SEQ_OPER, ZCL_DATATYPE_ENUMERATION_8BIT, ZCL_ATTR_FLAG_NONE, 0,
+     NULL, {0, 0}, {0, 0}},
+    {ZCL_THERM_SVR_ATTR_START_OF_WEEK, ZCL_DATATYPE_ENUMERATION_8BIT, ZCL_ATTR_FLAG_NONE, 0, NULL,
+     {0, 0}, {0, 0}},
+};
+/* The cells (ZCL revision 6, 3.3.2.2.3 and 3.3.2.2.4): the voltage at rest by 100 mV, the per
+ * cent by halves, AA, two of them, and the alarm's state. */
+static const struct ZbZclAttrT power_attrs[] = {
+    {ZCL_POWER_CONFIG_ATTR_BATTERY_VOLTAGE, ZCL_DATATYPE_UNSIGNED_8BIT, ZCL_ATTR_FLAG_NONE, 0, NULL,
+     {0, 0}, {0, 0}},
+    {ZCL_POWER_CONFIG_ATTR_BATTERY_PCT, ZCL_DATATYPE_UNSIGNED_8BIT, ZCL_ATTR_FLAG_REPORTABLE, 0,
+     NULL, {0, 0}, {0, 0}},
+    {ZCL_POWER_CONFIG_ATTR_BATTERY_SIZE, ZCL_DATATYPE_ENUMERATION_8BIT, ZCL_ATTR_FLAG_NONE, 0, NULL,
+     {0, 0}, {0, 0}},
+    {ZCL_POWER_CONFIG_ATTR_BATTERY_QUANTITY, ZCL_DATATYPE_UNSIGNED_8BIT, ZCL_ATTR_FLAG_NONE, 0,
+     NULL, {0, 0}, {0, 0}},
+    {ZCL_POWER_CONFIG_ATTR_BATTERY_ALARM_STATE, ZCL_DATATYPE_BITMAP_32BIT,
+     ZCL_ATTR_FLAG_REPORTABLE, 0, NULL, {0, 0}, {0, 0}},
 };
 static const struct ZbZclAttrT ui_attrs[] = {
     {ZCL_THERM_UI_SVR_ATTR_DISPLAY_MODE, ZCL_DATATYPE_ENUMERATION_8BIT, WRITABLE, 0, written,
@@ -419,8 +448,7 @@ static void on_off(bool on)
                   : ZbZclOnOffClientOffReq(onoff, ZbApsAddrBinding, NULL, NULL));
 }
 
-/* The core's report into the clusters. The cells' attributes, the mode, the program, the snowflake,
- * the hysteresis, summer time and the open window have none yet (to read in the ZCL). */
+/* The core's report into the clusters (PRINCIPLE.md, The network). */
 static void apply(net_item_t item, int32_t v)
 {
     const bool cooling = held_any[NET_OUTPUT] && held[NET_OUTPUT] == OUTPUT_COOLING;
@@ -439,8 +467,22 @@ static void apply(net_item_t item, int32_t v)
                             : ZCL_THERM_SVR_ATTR_OCCUP_HEAT_SETPOINT, v);
         break;
     case NET_SCHEDULE: attr(therm, ZCL_THERM_SVR_ATTR_PROG_OPER_MODE, v & 1); break;
-    case NET_LOWEST: attr(therm, ZCL_THERM_SVR_ATTR_MIN_HEAT_SETPOINT, v); break;
-    case NET_HIGHEST: attr(therm, ZCL_THERM_SVR_ATTR_MAX_HEAT_SETPOINT, v); break;
+    case NET_LOWEST:  /* one pair of limits, the heating's and the cooling's alike */
+        attr(therm, ZCL_THERM_SVR_ATTR_MIN_HEAT_SETPOINT, v);
+        attr(therm, ZCL_THERM_SVR_ATTR_MIN_COOL_SETPOINT, v);
+        break;
+    case NET_HIGHEST:
+        attr(therm, ZCL_THERM_SVR_ATTR_MAX_HEAT_SETPOINT, v);
+        attr(therm, ZCL_THERM_SVR_ATTR_MAX_COOL_SETPOINT, v);
+        break;
+    case NET_SNOWFLAKE: attr(therm, ZCL_THERM_SVR_ATTR_UNOCCUP_HEAT_SETPOINT, v); break;
+    case NET_OCCUPIED: attr(therm, ZCL_THERM_SVR_ATTR_OCCUPANCY, v & 1); break;
+    case NET_CELLS:  /* the alarm's state: bit 1 from weak down, bit 0 too when empty or bad */
+        attr(power, ZCL_POWER_CONFIG_ATTR_BATTERY_ALARM_STATE,
+             v >= (int32_t)CELLS_EMPTY ? 3 : v == (int32_t)CELLS_WEAK ? 2 : 0);
+        break;
+    case NET_CELLS_MV: attr(power, ZCL_POWER_CONFIG_ATTR_BATTERY_VOLTAGE, (v + 50) / 100); break;
+    case NET_CELLS_PCT: attr(power, ZCL_POWER_CONFIG_ATTR_BATTERY_PCT, v * 2); break;
     case NET_RIGHTS: attr(therm_ui, ZCL_THERM_UI_SVR_ATTR_KEYPAD_LOCKOUT, v); break;
     case NET_UNITS: attr(therm_ui, ZCL_THERM_UI_SVR_ATTR_DISPLAY_MODE, v); break;
     case NET_ZONE: attr(timec, ZCL_TIME_ATTR_TIME_ZONE, (long long)v * 3600); break;
@@ -475,8 +517,11 @@ static bool from_gateway(uint16_t cluster, uint16_t id, int32_t v, int32_t *stor
         switch (id) {
         case ZCL_THERM_SVR_ATTR_OCCUP_HEAT_SETPOINT: return !cooling && net_write(NET_SET, v);
         case ZCL_THERM_SVR_ATTR_OCCUP_COOL_SETPOINT: return cooling && net_write(NET_SET, v);
-        case ZCL_THERM_SVR_ATTR_MIN_HEAT_SETPOINT: return net_write(NET_LOWEST, v);
-        case ZCL_THERM_SVR_ATTR_MAX_HEAT_SETPOINT: return net_write(NET_HIGHEST, v);
+        case ZCL_THERM_SVR_ATTR_MIN_HEAT_SETPOINT:
+        case ZCL_THERM_SVR_ATTR_MIN_COOL_SETPOINT: return net_write(NET_LOWEST, v);
+        case ZCL_THERM_SVR_ATTR_MAX_HEAT_SETPOINT:
+        case ZCL_THERM_SVR_ATTR_MAX_COOL_SETPOINT: return net_write(NET_HIGHEST, v);
+        case ZCL_THERM_SVR_ATTR_UNOCCUP_HEAT_SETPOINT: return net_write(NET_SNOWFLAKE, v);
         case ZCL_THERM_SVR_ATTR_SYSTEM_MODE:
             return (v == SYS_MODE_HEAT && net_write(NET_OUTPUT, OUTPUT_HEATING))
                 || (v == SYS_MODE_COOL && net_write(NET_OUTPUT, OUTPUT_COOLING));
@@ -587,12 +632,19 @@ static enum ZclStatusCodeT clear_weekly(struct ZbZclClusterT *c, void *arg,
     return ZCL_STATUS_SUCCESS;
 }
 
+/* Setpoint Raise/Lower (ZCL revision 6, 6.3.2.3.1): the set temperature moved by the amount, in
+ * 0.1 C, where the mode names the setpoint in use, 0 heating or 1 cooling, or both, 2; taken as
+ * a write of it is, while the gateway's program runs. */
 static enum ZclStatusCodeT raise_lower(struct ZbZclClusterT *c, void *arg,
                                        struct ZbZclThermCliSetpointT *req,
                                        struct ZbZclAddrInfoT *src)
 {
-    (void)c; (void)arg; (void)req; (void)src;
-    return ZCL_STATUS_UNSUPP_COMMAND;  /* not in PRINCIPLE.md */
+    (void)c; (void)arg; (void)src;
+    const bool cooling = held_any[NET_OUTPUT] && held[NET_OUTPUT] == OUTPUT_COOLING;
+    if (!held_any[NET_SET] || req->mode > 2u || (req->mode != 2u && (req->mode == 1u) != cooling))
+        return ZCL_STATUS_INVALID_VALUE;
+    return net_write(NET_SET, held[NET_SET] + req->amount * 10) ? ZCL_STATUS_SUCCESS
+                                                                 : ZCL_STATUS_INVALID_VALUE;
 }
 
 static enum ZclStatusCodeT relay_log(struct ZbZclClusterT *c, void *arg, struct ZbZclAddrInfoT *src)
@@ -768,6 +820,8 @@ static bool zigbee_start(void)
         return false;
     text(ZCL_BASIC_ATTR_MFR_NAME, "Project-NIC");
     text(ZCL_BASIC_ATTR_MODEL_NAME, "NIC-Agni");
+    static const uint8_t battery = ZCL_BASIC_POWER_BATTERY;
+    (void)ZbZclBasicWriteDirect(zb, ENDPOINT, ZCL_BASIC_ATTR_POWER_SOURCE, &battery, 1u);
 
     static struct ZbZclThermServerCallbacksT therm_cb = {raise_lower, set_weekly, get_weekly,
                                                         clear_weekly, relay_log};
@@ -778,7 +832,7 @@ static bool zigbee_start(void)
     /* the sensor's range, −40 to 125 °C and 0 to 100 % (Sensirion SHT4x V7.3) */
     temp = with(ZbZclTempMeasServerAlloc(zb, ENDPOINT, -4000, 12500, 0));
     rh = with(ZbZclWaterContentMeasServerAlloc(zb, ENDPOINT, ZCL_CLUSTER_MEAS_HUMIDITY, 0, 10000));
-    (void)with(ZbZclPowerConfigServerAlloc(zb, ENDPOINT));
+    power = with(ZbZclPowerConfigServerAlloc(zb, ENDPOINT));
     struct ZbZclClusterT *const id = with(ZbZclIdentifyServerAlloc(zb, ENDPOINT, NULL));
     if (id)
         ZbZclIdentifyServerSetCallback(id, identify);
@@ -788,6 +842,13 @@ static bool zigbee_start(void)
     (void)ZbZclAttrAppendList(therm, therm_attrs, ZCL_ATTR_LIST_LEN(therm_attrs));
     (void)ZbZclAttrAppendList(therm_ui, ui_attrs, ZCL_ATTR_LIST_LEN(ui_attrs));
     (void)ZbZclAttrAppendList(timec, time_attrs, ZCL_ATTR_LIST_LEN(time_attrs));
+    if (power)
+        (void)ZbZclAttrAppendList(power, power_attrs, ZCL_ATTR_LIST_LEN(power_attrs));
+    attr(power, ZCL_POWER_CONFIG_ATTR_BATTERY_SIZE, ZCL_POWER_CONFIG_BATTERY_SIZE_AA);
+    attr(power, ZCL_POWER_CONFIG_ATTR_BATTERY_QUANTITY, 2);
+    /* heating and cooling both, the output choosing; the week from Monday */
+    attr(therm, ZCL_THERM_SVR_ATTR_CONTROL_SEQ_OPER, ZCL_THERM_CONTROL_OPERCOOL_HEAT);
+    attr(therm, ZCL_THERM_SVR_ATTR_START_OF_WEEK, 1);
     attr(therm, ZCL_THERM_SVR_ATTR_NUM_DAILY_TRANSITIONS, GW_PER_DAY);
     attr(therm, ZCL_THERM_SVR_ATTR_NUM_WEEKLY_TRANSITIONS, 254);  /* PRINCIPLE.md, The counts */
     for (unsigned k = 0; k < NET_ITEMS; k++)

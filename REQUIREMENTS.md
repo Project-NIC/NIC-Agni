@@ -121,11 +121,11 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   longest time between two and the change that sends one; the temperature, the humidity and the
   cells; the gateway notices a unit gone silent.
 - **The settings from the gateway** are those the table marks so
-  ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)): the clock, the mode, the program running, the
-  hysteresis, the limits and the buttons' rights among them; the sun's and the moon's
-  temperatures, the programs U1 to U4, the alarms, the display and the network are set only at the
-  unit and from the phone. The gateway's own program is Z, on Thread T; its writes reach the unit
-  when it next asks its parent in the network.
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)): the clock, the program running, the snowflake's
+  temperature, the limits and the buttons' rights among them; the mode, the hysteresis, the sun's
+  and the moon's temperatures, the programs U1 to U4, the alarms, the display and the network are
+  set only at the unit and from the phone. The gateway's own program is Z, on Thread T; its writes
+  reach the unit when it next asks its parent in the network.
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: it
   depends on the device, **open**; it would come in the firmware.
 

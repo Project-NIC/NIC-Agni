@@ -25,6 +25,7 @@
 #include <zb_nrf_platform.h>
 
 #include "../port.h"
+#include "../../core/cells.h"
 #include "../../core/net.h"
 #include "../../core/settings.h"
 #include "radio.h"
@@ -136,6 +137,14 @@ static zb_uint16_t identify_time;
 static zb_int16_t local_temp = INT16_NONE, cool_sp = 2600, heat_sp = 2000, min_heat = 700,
                   max_heat = 3000;  /* the ZCL's defaults until the core reports */
 static zb_uint8_t control_seq = 0x04;  /* cooling and heating: the output chooses */
+/* the snowflake: its temperature the unoccupied heating setpoint, its mode not occupied; the
+ * cooling's limits the heating's; the week from Monday */
+static zb_uint8_t occupancy = 1, start_of_week = ZB_ZCL_THERMOSTAT_START_OF_WEEK_MONDAY;
+static zb_int16_t unocc_heat = 2000, min_cool = 700, max_cool = 3000;
+/* the cells: the voltage at rest by 100 mV, the per cent by halves, AA, two, the alarm's state */
+static zb_uint8_t batt_voltage = 0xFF, batt_pct = 0xFF, batt_quantity = 2,
+                  batt_size = ZB_ZCL_POWER_CONFIG_BATTERY_SIZE_AA;
+static zb_uint32_t batt_alarm;
 static zb_uint8_t system_mode = SYS_MODE_HEAT, prog_mode;
 static zb_uint8_t weekly_transitions = 254, daily_transitions = GW_PER_DAY;  /* PRINCIPLE.md */
 static zb_uint16_t running_state;
@@ -149,6 +158,7 @@ static zb_int32_t time_zone;
 
 #define A_RW (ZB_ZCL_ATTR_ACCESS_READ_WRITE | ZB_ZCL_ATTR_ACCESS_REPORTING)
 #define A_RO ZB_ZCL_ATTR_ACCESS_READ_ONLY
+#define A_W ZB_ZCL_ATTR_ACCESS_READ_WRITE  /* written, not reported */
 #define A_RR (ZB_ZCL_ATTR_ACCESS_READ_ONLY | ZB_ZCL_ATTR_ACCESS_REPORTING)
 
 ZB_ZCL_START_DECLARE_ATTRIB_LIST_CLUSTER_REVISION(basic_attrs, ZB_ZCL_BASIC)
@@ -163,8 +173,18 @@ ZB_ZCL_FINISH_DECLARE_ATTRIB_LIST;
 
 ZB_ZCL_DECLARE_IDENTIFY_SERVER_ATTRIB_LIST(identify_attrs, &identify_time);
 
-/* The cells' attributes have none yet, as on the WBA5MMG (to read in the ZCL). */
+/* The cells, as on the WBA5MMG (ZCL revision 6, 3.3.2.2.3 and 3.3.2.2.4). */
 ZB_ZCL_START_DECLARE_ATTRIB_LIST_CLUSTER_REVISION(power_attrs, ZB_ZCL_POWER_CONFIG)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID, &batt_voltage,
+                       ZB_ZCL_ATTR_TYPE_U8, A_RO)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_PERCENTAGE_REMAINING_ID, &batt_pct,
+                       ZB_ZCL_ATTR_TYPE_U8, A_RR)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_SIZE_ID, &batt_size,
+                       ZB_ZCL_ATTR_TYPE_8BIT_ENUM, A_RO)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_QUANTITY_ID, &batt_quantity,
+                       ZB_ZCL_ATTR_TYPE_U8, A_RO)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_ALARM_STATE_ID, &batt_alarm,
+                       ZB_ZCL_ATTR_TYPE_32BITMAP, A_RR)
 ZB_ZCL_FINISH_DECLARE_ATTRIB_LIST;
 
 ZB_ZCL_START_DECLARE_ATTRIB_LIST_CLUSTER_REVISION(temp_attrs, ZB_ZCL_TEMP_MEASUREMENT)
@@ -208,6 +228,16 @@ ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_PROGRAMMING_OPERATION_M
                        ZB_ZCL_ATTR_TYPE_8BITMAP, A_RW)
 ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_RUNNING_STATE_ID, &running_state,
                        ZB_ZCL_ATTR_TYPE_16BITMAP, A_RR)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_OCCUPANCY_ID, &occupancy, ZB_ZCL_ATTR_TYPE_8BITMAP,
+                       A_RO)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_UNOCCUPIED_HEATING_SETPOINT_ID, &unocc_heat,
+                       ZB_ZCL_ATTR_TYPE_S16, A_W)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_MIN_COOL_SETPOINT_LIMIT_ID, &min_cool,
+                       ZB_ZCL_ATTR_TYPE_S16, A_W)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_MAX_COOL_SETPOINT_LIMIT_ID, &max_cool,
+                       ZB_ZCL_ATTR_TYPE_S16, A_W)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_START_OF_WEEK_ID, &start_of_week,
+                       ZB_ZCL_ATTR_TYPE_8BIT_ENUM, A_RO)
 ZB_ZCL_FINISH_DECLARE_ATTRIB_LIST;
 
 ZB_ZCL_START_DECLARE_ATTRIB_LIST_CLUSTER_REVISION(ui_attrs, ZB_ZCL_THERMOSTAT_UI_CONFIG)
@@ -243,7 +273,7 @@ static zb_zcl_cluster_desc_t clusters[] = {
     CLUSTER(ON_OFF, onoff_attrs, ZB_ZCL_CLUSTER_CLIENT_ROLE),
 };
 
-#define REPORTS 16  /* attributes reported at once: the reportable ones, 13, and spare */
+#define REPORTS 16  /* attributes reported at once: the reportable ones, 15, and spare */
 ZB_DECLARE_SIMPLE_DESC(8, 1);  /* clusters in and out, as numbers: ZBOSS pastes them */
 ZB_AF_SIMPLE_DESC_TYPE(8, 1) simple_desc = {
     ENDPOINT, ZB_AF_HA_PROFILE_ID, ZB_HA_THERMOSTAT_DEVICE_ID, ZB_HA_DEVICE_VER_THERMOSTAT, 0,
@@ -285,6 +315,12 @@ static void u8(zb_uint16_t cluster, zb_uint16_t id, int32_t v)
     set_attr(cluster, id, &x);
 }
 
+static void u32(zb_uint16_t cluster, zb_uint16_t id, uint32_t v)
+{
+    const zb_uint32_t x = v;
+    set_attr(cluster, id, &x);
+}
+
 static void s32(zb_uint16_t cluster, zb_uint16_t id, int32_t v)
 {
     const zb_int32_t x = v;
@@ -293,8 +329,7 @@ static void s32(zb_uint16_t cluster, zb_uint16_t id, int32_t v)
 
 static bool cooling(void) { return held_any[NET_OUTPUT] && held[NET_OUTPUT] == OUTPUT_COOLING; }
 
-/* The core's report into the clusters, as on the WBA5MMG. The cells' attributes, the mode, the
- * program, the snowflake, the hysteresis, summer time and the open window have none yet. */
+/* The core's report into the clusters, as on the WBA5MMG (PRINCIPLE.md, The network). */
 static void apply(net_item_t item, int32_t v)
 {
     switch (item) {
@@ -318,8 +353,30 @@ static void apply(net_item_t item, int32_t v)
     case NET_SCHEDULE:
         u8(THERM, ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_PROGRAMMING_OPERATION_MODE_ID, v & 1);
         break;
-    case NET_LOWEST: s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_MIN_HEAT_SETPOINT_LIMIT_ID, v); break;
-    case NET_HIGHEST: s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_MAX_HEAT_SETPOINT_LIMIT_ID, v); break;
+    case NET_LOWEST:  /* one pair of limits, the heating's and the cooling's alike */
+        s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_MIN_HEAT_SETPOINT_LIMIT_ID, v);
+        s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_MIN_COOL_SETPOINT_LIMIT_ID, v);
+        break;
+    case NET_HIGHEST:
+        s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_MAX_HEAT_SETPOINT_LIMIT_ID, v);
+        s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_MAX_COOL_SETPOINT_LIMIT_ID, v);
+        break;
+    case NET_SNOWFLAKE:
+        s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_UNOCCUPIED_HEATING_SETPOINT_ID, v);
+        break;
+    case NET_OCCUPIED: u8(THERM, ZB_ZCL_ATTR_THERMOSTAT_OCCUPANCY_ID, v & 1); break;
+    case NET_CELLS:  /* the alarm's state: bit 1 from weak down, bit 0 too when empty or bad */
+        u32(ZB_ZCL_CLUSTER_ID_POWER_CONFIG, ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_ALARM_STATE_ID,
+            v >= (int32_t)CELLS_EMPTY ? 3u : v == (int32_t)CELLS_WEAK ? 2u : 0u);
+        break;
+    case NET_CELLS_MV:
+        u8(ZB_ZCL_CLUSTER_ID_POWER_CONFIG, ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID,
+           (v + 50) / 100);
+        break;
+    case NET_CELLS_PCT:
+        u8(ZB_ZCL_CLUSTER_ID_POWER_CONFIG,
+           ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_PERCENTAGE_REMAINING_ID, v * 2);
+        break;
     case NET_RIGHTS: u8(THERM_UI, ZB_ZCL_ATTR_THERMOSTAT_UI_CONFIG_KEYPAD_LOCKOUT_ID, v); break;
     case NET_UNITS:
         u8(THERM_UI, ZB_ZCL_ATTR_THERMOSTAT_UI_CONFIG_TEMPERATURE_DISPLAY_MODE_ID, v);
@@ -391,8 +448,12 @@ static bool from_gateway(zb_uint16_t cluster, zb_uint16_t id, int32_t v, int32_t
             return !cooling() && net_write(NET_SET, v);
         case ZB_ZCL_ATTR_THERMOSTAT_OCCUPIED_COOLING_SETPOINT_ID:
             return cooling() && net_write(NET_SET, v);
-        case ZB_ZCL_ATTR_THERMOSTAT_MIN_HEAT_SETPOINT_LIMIT_ID: return net_write(NET_LOWEST, v);
-        case ZB_ZCL_ATTR_THERMOSTAT_MAX_HEAT_SETPOINT_LIMIT_ID: return net_write(NET_HIGHEST, v);
+        case ZB_ZCL_ATTR_THERMOSTAT_MIN_HEAT_SETPOINT_LIMIT_ID:
+        case ZB_ZCL_ATTR_THERMOSTAT_MIN_COOL_SETPOINT_LIMIT_ID: return net_write(NET_LOWEST, v);
+        case ZB_ZCL_ATTR_THERMOSTAT_MAX_HEAT_SETPOINT_LIMIT_ID:
+        case ZB_ZCL_ATTR_THERMOSTAT_MAX_COOL_SETPOINT_LIMIT_ID: return net_write(NET_HIGHEST, v);
+        case ZB_ZCL_ATTR_THERMOSTAT_UNOCCUPIED_HEATING_SETPOINT_ID:
+            return net_write(NET_SNOWFLAKE, v);
         case ZB_ZCL_ATTR_THERMOSTAT_SYSTEM_MODE_ID:
             return (v == SYS_MODE_HEAT && net_write(NET_OUTPUT, OUTPUT_HEATING))
                 || (v == SYS_MODE_COOL && net_write(NET_OUTPUT, OUTPUT_COOLING));
@@ -468,6 +529,24 @@ static zb_uint8_t set_weekly(zb_bufid_t buf)
     }
     radio_core(true);
     const bool ok = net_schedule(to_core(days), n, ch);
+    radio_core(false);
+    port_kick();
+    return ok ? ZB_ZCL_STATUS_SUCCESS : ZB_ZCL_STATUS_INVALID_VALUE;
+}
+
+/* Setpoint Raise/Lower, as on the WBA5MMG (ZCL revision 6, 6.3.2.3.1): the set temperature moved
+ * by the amount, in 0.1 C, where the mode names the setpoint in use, 0 heating or 1 cooling, or
+ * both, 2; taken as a write of it is, while the gateway's program runs. */
+static zb_uint8_t raise_lower(zb_bufid_t buf)
+{
+    const uint8_t *p = zb_buf_begin(buf);
+    if (zb_buf_len(buf) < 2u)
+        return ZB_ZCL_STATUS_INVALID_FIELD;
+    const uint8_t mode = p[0];
+    const int8_t amount = (int8_t)p[1];
+    radio_core(true);
+    const bool ok = held_any[NET_SET] && mode <= 2u && (mode == 2u || (mode == 1u) == cooling())
+                 && net_write(NET_SET, held[NET_SET] + amount * 10);
     radio_core(false);
     port_kick();
     return ok ? ZB_ZCL_STATUS_SUCCESS : ZB_ZCL_STATUS_INVALID_VALUE;
@@ -557,8 +636,8 @@ static zb_uint8_t ep_handler(zb_cb_param_t param)
         radio_core(false);
         ZB_ZCL_PROCESS_COMMAND_FINISH(buf, &h, ZB_ZCL_STATUS_SUCCESS);
         return ZB_TRUE;
-    case ZB_ZCL_CMD_THERMOSTAT_SETPOINT_RAISE_LOWER:  /* not in PRINCIPLE.md */
-        ZB_ZCL_PROCESS_COMMAND_FINISH(buf, &h, ZB_ZCL_STATUS_UNSUP_CMD);
+    case ZB_ZCL_CMD_THERMOSTAT_SETPOINT_RAISE_LOWER:
+        ZB_ZCL_PROCESS_COMMAND_FINISH(buf, &h, raise_lower(buf));
         return ZB_TRUE;
     default: return ZB_FALSE;
     }

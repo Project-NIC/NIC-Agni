@@ -442,12 +442,13 @@ int main(void)
     agni_wake(AGNI_LID);
     agni_wake(AGNI_TICK);
     CHECK(host.relay && !host.asleep);
-    /* empty under the coil as it switches off: one last report, then asleep */
+    /* empty under the coil as it switches off: the last report, state and per cent, then asleep */
     const unsigned reports = host.reports;
     host.pulse_mv = 2050;
     host.room_centi = 3000;
     agni_wake(AGNI_TICK);
-    CHECK(!host.relay && host.asleep && host.reports == reports + 1);
+    CHECK(!host.relay && host.asleep && host.reports == reports + 2);
+    CHECK(host.report[NET_CELLS] == CELLS_EMPTY && host.report[NET_CELLS_PCT] == 0);
     host.clock_kept = true;               /* the clock runs through what follows */
     pulses = host.pulses;                 /* a restart takes empty back: no pulse, asleep */
     host.asleep = false;
@@ -1121,7 +1122,7 @@ int main(void)
     CHECK(!net_write(NET_ROOM, 2000) && !net_write(NET_SET, 2200));  /* a reading; not in Z */
     CHECK(net_write(NET_SNOWFLAKE, 820) && agni_settings()[S_SNOW] == 16);  /* 8 C, its step */
     CHECK(!net_write(NET_SNOWFLAKE, 1800) && agni_settings()[S_SNOW] == 16);
-    CHECK(net_write(NET_HYSTERESIS, 50) && agni_settings()[S_HYST] == 10);
+    CHECK(host.report[NET_OCCUPIED] == 1 && host.report[NET_CELLS_PCT] == 100);
     CHECK(!net_write(NET_ZONE, 15) && net_write(NET_ZONE, 1));
     CHECK(!net_write(NET_PROGRAM, PROGRAM_T));
     const gw_change_t week[] = {{6 * 60 + 30, 2150}, {22 * 60, 1800}};
@@ -1296,6 +1297,8 @@ int main(void)
     memcpy(s, agni_settings(), SETTINGS_SIZE);
     s[S_MODE] = MODE_SNOWFLAKE;
     CHECK(agni_settings_write(s));
+    agni_wake(AGNI_TICK);
+    CHECK(host.report[NET_OCCUPIED] == 0);  /* the snowflake's mode: not occupied */
     tap(BUTTON_MENU, 1);
     tap(BUTTON_UP, 5);
     tap(BUTTON_OK, 1);                    /* Use */

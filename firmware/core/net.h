@@ -18,10 +18,12 @@ typedef enum {
     NET_HEATING,      /* reported: 1 while it heats, or cools */
     NET_CELLS,        /* reported: their state, cells.h */
     NET_CELLS_MV,     /* reported: their voltage at rest */
+    NET_CELLS_PCT,    /* reported: per cent by their state, as the display's cell: 100, 50, 10, 0 */
+    NET_OCCUPIED,     /* reported: 0 while the snowflake's mode holds, else 1 */
     NET_SET,          /* the set temperature: written only while the gateway's program runs */
     NET_SCHEDULE,     /* 1 it runs with its schedule, 0 it holds; reported 1 only while it runs */
-    NET_MODE, NET_PROGRAM, NET_SNOWFLAKE, NET_HYSTERESIS, NET_LOWEST, NET_HIGHEST,
-    NET_RIGHTS, NET_UNITS, NET_ZONE, NET_SUMMER, NET_OPEN_WINDOW, NET_OUTPUT,
+    NET_PROGRAM, NET_SNOWFLAKE, NET_LOWEST, NET_HIGHEST, NET_RIGHTS, NET_UNITS, NET_ZONE,
+    NET_OUTPUT,
     NET_TIME,         /* written: seconds from 2000-01-01 00:00 UTC */
     NET_IDENTIFY,     /* written: the seconds the display blinks to be found, 0 stops it */
     NET_ITEMS

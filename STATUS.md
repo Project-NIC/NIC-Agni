@@ -99,14 +99,15 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   give; ST's remedy is 2.2 Ω before 10 µF at the module,
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
-- **the network:** the attributes not mapped yet and the values to read in the ZCL
-  ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)); whether ST's stack polls by itself; whether the
-  frame counter lets the unit back on after an unexpected reset; how long one wake to the parent
-  takes, from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used;
-  how the gateway's settings are secured; how the gateway takes back a unit silent for days after
-  its cells are changed; which address ST's stack names when a gateway removes the unit; whether
-  a Bluetooth listener that listens only part of the time hears the unit's three advertisements a
-  minute, and whether on ST's stack the first of the three already carries the values,
+- **the network:** how a weekly schedule of more than 10 changes a day comes over several commands,
+  which the ZCL leaves unsaid ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)); whether ST's stack polls
+  by itself; whether the frame counter lets the unit back on after an unexpected reset; how long one
+  wake to the parent takes, from ST's figures (10 ms assumed in the sums); the parent's timeout of
+  the gateway used; how the gateway's settings are secured; how the gateway takes back a unit silent
+  for days after its cells are changed; which address ST's stack names when a gateway removes the
+  unit; whether a Bluetooth listener that listens only part of the time hears the unit's three
+  advertisements a minute, and whether on ST's stack the first of the three already carries the
+  values,
 - **direct binding** to a radiator valve, an electric heater or a relay: which devices take the
   unit's On and Off, and on Thread which gateways write the binding,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the

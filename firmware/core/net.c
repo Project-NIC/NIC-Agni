@@ -142,19 +142,20 @@ static int32_t value(net_item_t item)
     case NET_HEATING: return regulate_heating() && s[S_OUTPUT] != OUTPUT_THERMOMETER;
     case NET_CELLS: return (int32_t)cells_state();
     case NET_CELLS_MV: return cells_rest_mv();
+    case NET_CELLS_PCT: {
+        const enum cells_state c = cells_state();
+        return c == CELLS_STRONG ? 100 : c == CELLS_MEDIUM ? 50 : c == CELLS_WEAK ? 10 : 0;
+    }
+    case NET_OCCUPIED: return s[S_MODE] != MODE_SNOWFLAKE;
     case NET_SET: return agni_set();
     case NET_SCHEDULE: return in_z() && runs;
-    case NET_MODE: return s[S_MODE];
     case NET_PROGRAM: return s[S_PROGRAM];
     case NET_SNOWFLAKE: return s[S_SNOW] * 50;
-    case NET_HYSTERESIS: return s[S_HYST] * 5;
     case NET_LOWEST: return s[S_LOWEST] * 50;
     case NET_HIGHEST: return s[S_HIGHEST] * 50;
     case NET_RIGHTS: return s[S_RIGHTS];
     case NET_UNITS: return s[S_UNITS];
     case NET_ZONE: return (int8_t)s[S_ZONE];
-    case NET_SUMMER: return s[S_SUMMER];
-    case NET_OPEN_WINDOW: return s[S_WINDOW];
     case NET_OUTPUT: return s[S_OUTPUT];
     default: return NET_NONE;
     }
@@ -237,6 +238,7 @@ static void listener(bool now)
 void net_last(void)
 {
     port_report(NET_CELLS, (int32_t)cells_state());
+    port_report(NET_CELLS_PCT, value(NET_CELLS_PCT));
     listener(true);
 }
 
@@ -294,17 +296,13 @@ bool net_write(net_item_t item, int32_t v)
             changed = true;
         }
         break;
-    case NET_MODE: ok = set(S_MODE, v); break;
     case NET_PROGRAM: ok = set(S_PROGRAM, v); break;
     case NET_SNOWFLAKE: ok = set(S_SNOW, step(v, 50)); break;
-    case NET_HYSTERESIS: ok = set(S_HYST, step(v, 5)); break;
     case NET_LOWEST: ok = set(S_LOWEST, step(v, 50)); break;
     case NET_HIGHEST: ok = set(S_HIGHEST, step(v, 50)); break;
     case NET_RIGHTS: ok = set(S_RIGHTS, v); break;
     case NET_UNITS: ok = set(S_UNITS, v); break;
     case NET_ZONE: ok = v >= -12 && v <= 14 && set(S_ZONE, (uint8_t)(int8_t)v); break;
-    case NET_SUMMER: ok = set(S_SUMMER, v); break;
-    case NET_OPEN_WINDOW: ok = set(S_WINDOW, v); break;
     case NET_OUTPUT: ok = set(S_OUTPUT, v); break;
     case NET_TIME:
         ok = v > 0;

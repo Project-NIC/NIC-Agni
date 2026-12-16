@@ -186,10 +186,10 @@ above, bad from the test at the start.
   The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
   and the converter start again, the start finds the state in the events' log (below) and sleeps
   again.
-- **Over the air** go the state and the voltage at rest, in the reports and at once when the
-  state changes. BTHome carries the voltage as its voltage and the state as its battery, normal
-  or low ([The network](#the-network)); which attributes of Zigbee's Power Configuration carry
-  them is **to read**.
+- **Over the air** go the state and the voltage at rest, in the reports and at once when the state
+  changes. BTHome carries the voltage as its voltage and the state as its battery, normal or low
+  ([The network](#the-network)); Zigbee's Power Configuration carries the voltage, the state as its
+  alarm, and a per cent in the steps of the display's cell ([The network](#the-network)).
 
 **The cells' own values,** taken when they are put in:
 
@@ -608,7 +608,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | setting | values | as it comes | at the unit | from the gateway |
 |---|---|---|---|---|
 | the clock | the date and the time, kept through a change of cells ([The pins](#the-pins)) | not set, the clock sign shows | yes | yes |
-| the mode | the program; the sun all the time; the moon all the time; the snowflake, against frost, all the time | the program | yes | yes |
+| the mode | the program; the sun all the time; the moon all the time; the snowflake, against frost, all the time | the program | yes | no |
 | the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | no |
 | the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | no |
 | the snowflake | a temperature against frost, 5 to 17 °C, by 0.5 °C | 7 °C | yes | yes |
@@ -616,7 +616,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | U1 to U4 | each a week, each day 48 half hours, each the sun or the moon | each the sun from 6:00 to 22:00 | yes | no |
 | Z | the Zigbee gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
 | the set temperature | the sun's or the moon's, or Z's own; the arrows change it until the program next changes, and in Z the gateway too; in the sun's, the moon's or the snowflake's mode, which no program changes, until the mode is changed | from the program | yes; within limits too | in Z |
-| the hysteresis | ± about the set temperature, ±0.1 to ±5 °C by 0.05 °C, as the heating wants | ±0.25 °C | yes | yes |
+| the hysteresis | ± about the set temperature, ±0.1 to ±5 °C by 0.05 °C, as the heating wants | ±0.25 °C | yes | no |
 | the sensor's offset | ±3 °C, by 0.1 °C | 0 | yes | no |
 | the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range, 5 to 30 °C | no | yes |
 | the buttons' rights | free, within limits, locked | free | no | yes |
@@ -624,7 +624,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the units | °C, °F | °C | yes | yes |
 | the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
 | the time zone | by whole hours from UTC, −12 to +14, shown as `UTC+1` | +1 | yes | yes |
-| summer time | auto, by the EU's rule; off, winter time all year | auto | yes | yes |
+| summer time | auto, by the EU's rule; off, winter time all year | auto | yes | no |
 | the alarms | two, each on or off, with its days of the week and its time to the minute | off; the first Monday to Friday at 6:00, the second Saturday and Sunday at 8:00 | yes | no |
 | the alarm's sound | one of four | the first | yes | no |
 | its volume | 1 to 4 | 4 | yes | no |
@@ -634,7 +634,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | its threshold | lux, for the light sensor | **open** | yes | no |
 | how long it lights | seconds | 5 s | yes | no |
 | the blink | off, once a minute | off | yes | no |
-| the open window | off, on | off | yes | yes |
+| the open window | off, on | off | yes | no |
 | the function button | off, on: 2 °C more for 2 hours; where it is found | off | yes | no |
 | the output | heating, cooling, or locked as a thermometer; cooling chosen in the snowflake's mode puts the moon in its place | heating | yes | yes |
 | when off | the output switched off by hand: the snowflake, heating below its temperature against frost; or nothing, all off; heating only | the snowflake | yes | no |
@@ -1006,25 +1006,42 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 | Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the set temperature as its occupied setpoint, written by the gateway in Z, its weekly schedule as Z, the limits, whether it heats or cools: the system mode Heat or Cool, 0x001C, the set temperature as the heating or the cooling setpoint, 0x0012 or 0x0011), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
 | Thread with Matter, on the BM20E | Matter's clusters as Nordic's thermostat has them: Identify, Thermostat, Thermostat User Interface Configuration, Relative Humidity Measurement, Time Synchronization (the clock and the time zone), ICD Management for a sleepy device; On/Off as a client for direct binding ([`BM20E.md`](BM20E.md#the-radio)) | the gateway |
 
-**The attributes** the firmware keeps, by ST's Zigbee library's headers and the values as
-Espressif's ESP Zigbee SDK lists them:
+**The attributes** the firmware keeps, by the Zigbee Cluster Library, revision 6 (07-5123-06), under
+the names of ST's Zigbee library's headers:
 
-- **Thermostat:** the local temperature 0x0000 (0x8000 while none is read), the cooling or the
-  heating setpoint 0x0011 or 0x0012 by the output, the lowest and the highest heating setpoint
-  0x0015 and 0x0016, the system mode 0x001C (Heat 4, Cool 3, the thermometer Off 0; the gateway
-  writes only Heat or Cool), 254 weekly and 48 daily transitions 0x0021 and 0x0022, the
-  programming operation mode 0x0025 (its bit 0 makes Z the program) and the running state 0x0029
-  (bit 0 heats, bit 1 cools). The weekly schedule takes at most 10 transitions a command, each
-  command replacing the days it names; more than 10 a day over several commands is **open**.
-- **The user interface:** the display mode and the keypad lockout, the numbers of the unit's own
-  settings: 0 °C and 1 °F; 0 free, 1 within limits, 2 locked.
+- **Thermostat** (6.3.2.2): the local temperature 0x0000 (0x8000 while none is read), the cooling or
+  the heating setpoint 0x0011 or 0x0012 by the output, the lowest and the highest setpoint as the
+  heating's limits 0x0015 and 0x0016 and as the cooling's 0x0017 and 0x0018 alike, the control
+  sequence 0x001B fixed at 4, heating and cooling both, so that the gateway may write either system
+  mode, the system mode 0x001C (Heat 4, Cool 3, the thermometer Off 0; the gateway writes only Heat
+  or Cool), the week's start 0x0020, Monday, 254 weekly and 48 daily transitions 0x0021 and 0x0022,
+  the programming operation mode 0x0025 (its bit 0 makes Z the program) and the running state 0x0029
+  (bit 0 heats, bit 1 cools).
+- **The snowflake** has no attribute of its own in the ZCL: its temperature is the unoccupied
+  heating setpoint 0x0014, which the gateway may write, and while the snowflake's mode holds the
+  occupancy 0x0002 reads not occupied.
+- **The commands** (6.3.2.3): Setpoint Raise/Lower moves the set temperature by its amount, in 0.1
+  °C, where it names the setpoint in use or both, and is taken as a write of the setpoint is. The
+  weekly schedule takes at most 10 transitions a command, each command replacing the days it names;
+  a longer schedule goes in several commands, and how a second command for a day is told from a
+  replacement the ZCL does not say: **open**.
+- **Power Configuration** (3.3.2.2.3, 3.3.2.2.4): the cells' voltage at rest 0x0020, by 100 mV; what
+  is left of them 0x0021, by half a per cent, in the steps of the display's cell: strong 100 %,
+  medium 50 %, weak 10 %, empty or bad 0 %, the unit's own steps and not a measure of the charge;
+  the size 0x0031, AA, and the quantity 0x0033, two; the alarm's state 0x003E, its bit 1 from weak
+  down and its bit 0 too when the cells are empty or bad, the level below which the radio no longer
+  runs.
+- **The user interface** (6.6.2.2): the display mode and the keypad lockout, the numbers of the
+  unit's own settings: 0 °C and 1 °F, as the ZCL has them; 0 free, 1 within limits, 2 locked, the
+  lockout's levels being each device's own.
 - **Time:** the clock and the time zone, whole hours only. **Temperature Measurement** from −40 to
   125 °C and **Relative Humidity** from 0 to 100 %, the sensor's ranges. **Basic:** the maker
-  "Project-NIC" and the model "NIC-Agni". **Identify:** for the time the gateway gives, the whole
-  picture is inverted every half second.
-- **Not mapped yet** (**to read** in the ZCL): the cells in Power Configuration, the control
-  sequence of operation, the power source, the snowflake, the hysteresis, summer time and the open
-  window; that 0 is °C in the display mode is **to read** too.
+  "Project-NIC", the model "NIC-Agni" and the power source 0x0007, 3, a battery. **Identify:** for
+  the time the gateway gives, the whole picture is inverted every half second.
+- **Not from the gateway:** the mode, the hysteresis, summer time and the open window, set at the
+  unit and from the phone. The ZCL has no attribute for the unit's modes, for a hysteresis or for an
+  open window, and carries summer time only as the dates of its start and its end, which a gateway
+  writes anew each year (3.12.2.2.4), where the unit keeps the EU's rule by itself.
 
 The radio carries Bluetooth LE and IEEE 802.15.4 alone: no Wi-Fi ([`WHY.md`](WHY.md)) and no
 Z-Wave; Thread with Matter is the BM20E's alone ([`BM20E.md`](BM20E.md#the-radio)).
@@ -1036,13 +1053,13 @@ gateway notices a missing report: empty cells or a dead unit. The unit hands eac
 stack whenever it changes, whoever changed it, at the unit, from the phone or from the gateway, and
 at most once a reading.
 
-- **The gateway's writes** are held to the column *from the gateway* of
-  [the settings](#the-settings) and to each setting's range, as the menu's and the phone's are: a
-  temperature is taken to its setting's step, the snowflake and the limits by 0.5 °C, the
-  hysteresis by 0.05 °C, and a value out of range is refused, so that the stack answers the gateway
-  with an error. The set temperature is written only while Z is the program, on Thread T; the
-  programming operation mode makes Z the program, its mode the program's. A schedule out of time
-  order or out of 5 to 30 °C is refused whole.
+- **The gateway's writes** are held to the column *from the gateway* of [the
+  settings](#the-settings) and to each setting's range, as the menu's and the phone's are: a
+  temperature is taken to its setting's step, the snowflake and the limits by 0.5 °C, and a value
+  out of range is refused, so that the stack answers the gateway with an error. The set temperature
+  is written only while Z is the program, on Thread T; the programming operation mode makes Z the
+  program, its mode the program's. A schedule out of time order or out of 5 to 30 °C is refused
+  whole.
 
 - **A Bluetooth listener**, instead of Zigbee: the unit sends its readings in advertisements,
   which any listener hears without a connection, in the format BTHome v2, an open format that Home
