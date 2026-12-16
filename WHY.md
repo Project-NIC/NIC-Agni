@@ -297,6 +297,12 @@ own LCD controller.
 
 ## The network
 
+- **BTHome's encryption** — AES-CCM with a key of 16 bytes shared beforehand; it adds a counter
+  and a check of 4 bytes each, which makes the advertisement 34 bytes of 31, and the key would
+  have to be put into the unit and into the listener. BTHome's own page says that most listeners,
+  Home Assistant among them, take plain and encrypted messages alike without a check, and that
+  the counter guards against a repeat only where the listener checks it (bthome.io, *Encryption*).
+  The listener only reads, and nothing is set through it.
 - **Zigbee and a Bluetooth listener at once** — nobody needs two networks; the unit is on one, and
   Bluetooth beside Zigbee serves only the phone's window.
 - **ST's static concurrent mode** — it runs Bluetooth or Zigbee, one at a time, so Zigbee would stop

@@ -101,8 +101,9 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   frame counter lets the unit back on after an unexpected reset; how long one wake to the parent
   takes, from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used;
   how the gateway's settings are secured; how the gateway takes back a unit silent for days after
-  its cells are changed; which address ST's stack names when a gateway removes the unit; the
-  Bluetooth listener's format, BTHome v2 a candidate,
+  its cells are changed; which address ST's stack names when a gateway removes the unit; how
+  often the unit advertises to a Bluetooth listener, an advertisement the firmware does not send
+  yet,
 - **direct binding** to a radiator valve, an electric heater or a relay: which devices take the
   unit's On and Off, and on Thread which gateways write the binding,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the

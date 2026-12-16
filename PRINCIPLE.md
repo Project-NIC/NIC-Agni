@@ -187,8 +187,9 @@ above, bad from the test at the start.
   and the converter start again, the start finds the state in the events' log (below) and sleeps
   again.
 - **Over the air** go the state and the voltage at rest, in the reports and at once when the
-  state changes; which attributes of Zigbee's Power Configuration and of BTHome carry them is
-  **to read**.
+  state changes. BTHome carries the voltage as its voltage and the state as its battery, normal
+  or low ([The network](#the-network)); which attributes of Zigbee's Power Configuration carry
+  them is **to read**.
 
 **The cells' own values,** taken when they are put in:
 
@@ -977,7 +978,7 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 | over | what | for |
 |---|---|---|
 | Bluetooth LE | the unit's own service, its frames in [`FRAMES.md`](FRAMES.md) | the phone's page |
-| Bluetooth LE | BTHome v2 in advertisements, a candidate (**to read**) | a Bluetooth listener |
+| Bluetooth LE | BTHome v2 in advertisements, not encrypted: the room's temperature, the set temperature, the humidity, the output, the cells' voltage and whether they are low (below) | a Bluetooth listener |
 | Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the set temperature as its occupied setpoint, written by the gateway in Z, its weekly schedule as Z, the limits, whether it heats or cools: the system mode Heat or Cool, 0x001C, the set temperature as the heating or the cooling setpoint, 0x0012 or 0x0011), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
 | Thread with Matter, on the BM20E | Matter's clusters as Nordic's thermostat has them: Identify, Thermostat, Thermostat User Interface Configuration, Relative Humidity Measurement, Time Synchronization (the clock and the time zone), ICD Management for a sleepy device; On/Off as a client for direct binding ([`BM20E.md`](BM20E.md#the-radio)) | the gateway |
 
@@ -1019,10 +1020,35 @@ at most once a reading.
   programming operation mode makes Z the program, its mode the program's. A schedule out of time
   order or out of 5 to 30 °C is refused whole.
 
-- **A Bluetooth listener**, instead of Zigbee: the unit sends its readings in advertisements, at a
-  time fixed in the firmware (**open**), which any listener hears without a connection; the format
-  BTHome v2 is a candidate (**to read**); the listener only reads, and settings over Bluetooth come
-  only from the phone.
+- **A Bluetooth listener**, instead of Zigbee: the unit sends its readings in advertisements,
+  which any listener hears without a connection, in the format BTHome v2, an open format that Home
+  Assistant reads as it is (bthome.io, *BLE advertising in the BTHome v2 format*). The listener
+  only reads: BTHome has no thermostat and nothing to write, and settings over Bluetooth come only
+  from the phone. How often the unit advertises is **open**: BTHome sets no time, its device byte
+  says only whether a device sends regularly. The firmware does not send this advertisement yet.
+
+  | bytes | what |
+  |---|---|
+  | `02 01 06` | the flags, as BTHome asks |
+  | `16 16 D2 FC` | service data, 22 bytes, under BTHome's identifier 0xFCD2 |
+  | `40` | BTHome's device byte: version 2, not encrypted, sent regularly |
+  | `00`, one byte | the packet's number, one more with every change: news told from a repeat |
+  | `02`, two bytes | the room's temperature, signed, by 0.01 °C |
+  | `02`, two bytes | the set temperature, the same way |
+  | `03`, two bytes | the humidity, by 0.01 % |
+  | `0C`, two bytes | the cells' voltage at rest, in mV |
+  | `10`, one byte | the output: 1 while the unit heats or cools |
+  | `15`, one byte | the cells: 0 strong or medium, 1 weak, empty or bad |
+
+  These are 26 of the 31 bytes an advertisement holds (Zephyr, `bluetooth/gap.h`), so the name does
+  not go with them, and a listener knows the unit by its address. The values go in the rising order
+  of their numbers and always in the same order, as BTHome asks. BTHome has no value for a set
+  temperature, so it goes as a second temperature, and a listener tells the two apart only by their
+  order. While the sensor gives no reading, the two temperatures and the humidity are left out. The
+  cells' five states come down to BTHome's two, so the last report of empty cells says low, as a
+  report of weak ones does. The advertisement is not encrypted ([`WHY.md`](WHY.md)): anyone within
+  the radio's reach reads these values. BTHome's identifier is free to use for BTHome as bthome.io
+  defines it (Allterco Robotics, *License Statement*, dated 10/05/2022).
 - **Joining a network** is started only at the unit, by the menu's *Join*, where Zigbee or
   Thread is the network chosen; how the gateway's settings are secured is **open**. The unit looks
   on all the channels of 2.4 GHz and joins with Zigbee 3.0's default link key (ST's sec_key_ha);
