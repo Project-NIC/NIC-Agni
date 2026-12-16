@@ -67,7 +67,11 @@ straight.
   guarantees only 50 MΩ·µF, at the rated 6.3 V after 60–120 s ([`WHY.md`](WHY.md#the-supply)),
   which would be some 13 µA for the two at 3.3 V, as much as the unit draws asleep; the current at
   1 min is mostly absorption current, which falls 12 to 90 times by 1 h (Teverovsky, IEEE CPMT
-  2014, NASA NTRS 20140017067, VI and VII). What they leak at 3.3 V is **open**.
+  2014, NASA NTRS 20140017067, VI and VII). What they leak at 3.3 V is **open**, a question to
+  Samsung. Nothing else of the rail feeds the cells' side once they are out: the bridge's inputs
+  take up to 5.75 V whatever its VM is (SLVSFY8B 7.1) and are low asleep; the cells' divider is
+  off, and on it gives its pin half the cells at most; the N-channel MOSFET at its gate takes the
+  pin on its gate alone.
 - **The peak:** the coil, the radio sending and the front light are kept apart, so the cells see the
   largest of three. On the converter, the processor in range 1 with the radio sending at +6 dBm,
   12.7 mA typical and no maximum given (DS11929 tables 30, 37), or with the front light, and the
@@ -287,9 +291,13 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **Its supply is switched** by a P-channel MOSFET, AOS AO3401A, its gate on PA3 alone
   ([`PARTS.md`](PARTS.md)): off while the front is off and once the cells are spent, so that the
-  panel draws nothing then. VCOM is stopped and every line held low first, so that none feeds the
-  panel through its inputs; back on, RST holds the picture black until it is written whole, as at
-  power-on. The order the panel wants for this is **to read** (TQ3C-8EAF0-E1YCA08-00).
+  panel draws nothing then. It goes off as the panel's sheet wants (TQ3C-8EAF0-E1YCA08-00, 6-2):
+  VCOM and the lines low, after 1 ms RST high, which turns the picture black, after 1 ms the
+  supply off. The sheet then holds RST high until VDD is at ground; but VDD falls only with the
+  panel's own draw, and a line held high would feed the panel through its input's protection, so
+  RST goes low at once and no line stays high against the panel's dead supply. Whether the panel
+  allows it is **open**, a question to Kyocera. Back on, RST holds the picture black until it is
+  written whole, as at power-on, and VCOM starts 1 ms after RST falls (6-2, t2).
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. The
   board keeps its places, not fitted: a connector of two pins for the light's two leads, JST SH,
   its resistance, a MOSFET on the low side driven by a timer's PWM, and the light sensor. Any such
