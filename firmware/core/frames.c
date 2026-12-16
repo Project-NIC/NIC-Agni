@@ -12,6 +12,7 @@
 #include "clock.h"
 #include "crc32.h"
 #include "events.h"
+#include "regulate.h"
 #include "settings.h"
 #include "sha256.h"
 #include "../port/port.h"
@@ -246,7 +247,7 @@ static bool take(void)
         clock_set(g32(w_buf) - UNIX_2000);
         return true;
     case I_COMMAND:
-        return w_buf[0] == 1 || w_buf[0] == 2;
+        return w_buf[0] >= 1 && w_buf[0] <= 3;
     default:
         return false;
     }
@@ -266,7 +267,7 @@ static void write_end(uint8_t item, const uint8_t *data, unsigned n)
     if (!signed_well(data)) {
         if (++wrong >= TRIES) {
             wrong = 0;
-            locked_until = port_clock() + LOCK_S;
+            locked_until = clock_run_s() + LOCK_S;
         }
         return error(item, E_SIGNATURE);
     }
@@ -275,7 +276,9 @@ static void write_end(uint8_t item, const uint8_t *data, unsigned n)
     counter++;
     end(item, w_part, w_len, crc32(0, w_buf, w_len));
     send();
-    if (item == I_COMMAND && w_buf[0] == 2)
+    if (item == I_COMMAND && w_buf[0] == 3)
+        regulate_off(false);  /* the output switched off by hand, back on */
+    else if (item == I_COMMAND && w_buf[0] == 2)
         agni_factory_reset();
     else if (item == I_COMMAND)
         port_loader();
@@ -303,7 +306,7 @@ void frames_received(const uint8_t *f, unsigned n)
 {
     if (!is_open || n < 3 || n > FRAME_SIZE)
         return;
-    last = port_clock();
+    last = clock_run_s();
     if (frames_locked())
         return error(f[1], E_LOCKED);
     switch (f[0]) {
@@ -337,7 +340,7 @@ static void close_window(void)
 void frames_open(void)
 {
     is_open = true;
-    opened = last = port_clock();
+    opened = last = clock_run_s();
     wrong = 0;
     r_on = w_on = false;
     pending_n = 0;
@@ -349,7 +352,7 @@ void frames_closed(void) { close_window(); }
 
 void frames_tick(void)
 {
-    const uint32_t now = port_clock();
+    const uint32_t now = clock_run_s();
     if (is_open && (now - last >= IDLE_S || now - opened >= MOST_S))
         close_window();
 }
@@ -358,6 +361,6 @@ bool frames_window(void) { return is_open; }
 
 uint16_t frames_locked(void)
 {
-    const uint32_t now = port_clock();
+    const uint32_t now = clock_run_s();
     return now < locked_until ? (uint16_t)(locked_until - now) : 0;
 }

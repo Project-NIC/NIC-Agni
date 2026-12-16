@@ -58,6 +58,8 @@ int settings_check(const uint8_t s[SETTINGS_SIZE])
             return range[i].at;
     if ((int8_t)s[S_OFFSET] < -30 || (int8_t)s[S_OFFSET] > 30)
         return S_OFFSET;
+    if ((int8_t)s[S_ZONE] < -12 || (int8_t)s[S_ZONE] > 14)
+        return S_ZONE;
     if (s[S_LOWEST] > s[S_HIGHEST])
         return S_HIGHEST;
     if (s[S_OUTPUT] == OUTPUT_COOLING && s[S_MODE] == MODE_SNOWFLAKE)

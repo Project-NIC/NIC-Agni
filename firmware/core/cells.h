@@ -28,12 +28,14 @@ typedef struct {
 /* A start: the state and the own values taken back from the events' log, then the test, before
  * the relay is touched. True where empty or bad came back: the unit sleeps again at once. */
 bool cells_start(uint32_t now);
-/* The cover taken off: weak, empty and bad no longer hold. Put back with the same cells: the
- * test again, at rest, then under the radio's load, the coil in the next pulse; their values
- * stay. */
+/* The cover taken off: weak, empty and bad no longer hold. Put back: the test again, at rest,
+ * then under the radio's load, the coil in the next pulse, and the cells' own values anew, as the
+ * unit cannot tell whether the cells were changed. */
 void cells_lid(bool off, uint32_t now);
-/* The reading every 10 s, at rest, with the room's temperature. */
-void cells_tick(int16_t centi);
+/* The room's temperature, as last read: kept with the dips and the own values. */
+void cells_room(int16_t centi);
+/* The reading every 10 s, at rest. */
+void cells_tick(void);
 /* Every coil pulse: whole or cut at 1.8 V, the lowest under the coil. */
 void cells_pulse(bool whole, uint16_t low_mv, uint32_t now);
 /* The relay reset whole while the cells are empty: their event is written, once. */

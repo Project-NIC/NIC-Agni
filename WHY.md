@@ -2,7 +2,7 @@
 
 # Why not
 
-**So that nobody takes it up again without knowing.**
+**The graveyard: what was weighed and set aside, and why.**
 
 ↑ [NIC-Agni](README.md)
 
@@ -90,7 +90,7 @@ own LCD controller.
 - **JDI's memory LCDs** — LPM013M126C draws 105 µW at most (Ver.03), the Kyocera some 23 µW;
   LPM027M128C is no longer made.
 - **Azumo's light for the Kyocera** — found only in its development kit 13262-01_A1, with a board,
-  some 315 USD.
+  some $315.
 - **A constant-current driver for the front light** — it would hold the current against each
   LED's voltage and the cold, but a resistor and a MOSFET are simpler, hardly fail, and off draw no
   more by the sheets: TI LM27951, a 3/2× pump, 1 µA at most off and 1.9 mA of its own lit
@@ -128,7 +128,9 @@ own LCD controller.
 - **The module at 1.8 V, the display on a 3.3 V of its own** — a second converter and a translator
   for the display's lines; below 1.95 V the module's step-down converter must be in bypass
   (DS11929 table 24, note 2), and its radio then draws 9.2 mA against 4.5 mA (table 33). On a
-  network some 34 µA from the cells against some 31 µA with everything on 3.3 V, by the same sum.
+  network that gave some 3 µA more from the cells than everything on 3.3 V, by the sum as it
+  stood then, 34 against 31 µA; the comparison was not made again with
+  [today's sums](calc/out/numbers.md).
 - **The module's 130 mA as its peak** — it is what its supply pins may take (DS11929 table 21), not
   what it draws; the peak takes the processor in range 1 and the radio sending instead, with the
   coil kept apart.
@@ -166,7 +168,7 @@ own LCD controller.
   2.42 V at most, and runs down to 1.92 V only once started, with a diode from its output to its
   supply (Linear Technology 3129fc, Electrical Characteristics), so half-spent cells of 2.1–2.4 V
   put in might not start it, where TPS63900 starts from 1.77 V. It takes 1.3 µA typical and
-  2.0 µA at most asleep, against 1 µA at most, and some 9–12 $ at JLCPCB. The rest of the board
+  2.0 µA at most asleep, against 1 µA at most, and some $9–12 at JLCPCB. The rest of the board
   would not take 8.4 V either: the cells' divider would put 4.2 V on the ADC's input.
 
 ## The cells
@@ -275,8 +277,8 @@ own LCD controller.
   frames. The listener only reads.
 - **The gateway setting the sun's and the moon's temperatures** — they belong to the programs set by
   hand; the gateway's own program is Z.
-- **Z in each copy of the settings** — 2.9 kB a copy fills a page of the flash, so that each change
-  erases one; Z lives in RAM with a copy of the day.
+- **Z in each copy of the settings** — some 1.6 kB a copy, two to a page of the flash, so that
+  every other change erases one; Z lives in RAM with a copy of the day.
 
 ## The network
 

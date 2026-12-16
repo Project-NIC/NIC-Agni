@@ -30,7 +30,7 @@ and on the third, Fanstel's BM20E with Nordic's nRF54LM20A, is in [`WBA5MMG.md`]
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
-| the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right; a sixth, the function button, if fitted | a pin each, each wakes it |
+| the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right, the four around Menu fitted together or not at all; a sixth, the function button, if fitted | a pin each, each wakes it |
 | the lid switch | a lever microswitch, a changeover: to 3.3 V while the front, the cells' cover, is on; to ground as it comes off | a pin that wakes it |
 | the reset button | behind the cells' cover: held, a factory reset | a pin that wakes it |
 | the DCF77 receiver | optional, not fitted: a module with its antenna, the time by radio | a pin to its PON; its pulses to a pin that wakes it |
@@ -111,8 +111,10 @@ put in, whatever their kind.
   16 bits (DS11929 3.14): a step of some 0.1 mV at the cells, and less of the converter's noise. The
   accuracy stays that of the resistors, 1 % each, and of the reference, VREFINT, measured for each
   part by ST (3.14.2).
-- **What it costs:** the divider is on some 0.3 ms a reading, some 155 nC with the gates and the
-  ADC: some 16 nA at a reading every 10 s. Off, the two MOSFETs leak at most 1 µA each, a figure
+- **What it costs:** the divider is on some 1 ms a reading, some 480 nC with the gates and the
+  ADC: some 50 nA at a reading every 10 s. Its two 10 kΩ give the ADC a source of 5 kΩ, so each
+  sample is given a long sampling time; the time such a source needs is **to read**
+  (DS11929). Off, the two MOSFETs leak at most 1 µA each, a figure
   given at 30 V alone (AOS AO3401A, AO3400A, Rev 3.1), and the sums take it
   ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
@@ -155,7 +157,7 @@ above, bad from the test at the start.
 |---|---|---|---|
 | strong | the headroom within the values | nothing | everything |
 | medium | the headroom below *medium* of what the cells had when put in | a cell, half | everything |
-| weak | the headroom below *weak* of what they had when put in, or below *least headroom* | a cell, empty | it saves: no front light, no blink, the radio's wakes and reports rarer, how much **open**; the phone's window stays, and the heating goes on |
+| weak | the headroom below *weak* of what they had when put in, or below *least headroom* | a cell, empty | it saves: no front light and no blink; rarer wakes and reports of the radio are **open**, how much too; the phone's window stays, and the heating goes on |
 | empty | 2.1 V under the coil's load, or a pulse cut | a cell, crossed | the relay reset, the output off; then it sleeps until the cover is opened (below) |
 | bad | at a start, 2.1 V under the radio's load, or a resistance above *most resistance* | a cell with an exclamation mark | no pulse; it sleeps until the cover is opened, as when empty |
 
@@ -180,8 +182,8 @@ above, bad from the test at the start.
 
 - **The start's test leaves them:** the voltage at rest, the voltage under the coil and the
   resistance, with the temperature. They go into the events' log as one line, so a restart takes
-  them back; a start after the cover was opened, the cells changed, takes new ones. Putting the
-  cover back with the same cells repeats the test and keeps the values.
+  them back. The cover opened, the cells may have been changed: putting it back repeats the test
+  and takes new values, whichever cells are in.
 - **Whatever the pulse:** the start's reset or a switching, the coil's load is the same.
 
 **The dips,** kept in the RAM, which Stop 2 keeps:
@@ -244,8 +246,13 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
 
 - **Every 10 s** the clock wakes it for some milliseconds: it powers the sensor, reads it, compares
   the temperature with the program and the hysteresis, pulses the relay if the state must change,
-  refreshes the watchdog and sleeps again. The reading runs at a low clock in the processor's
-  lower voltage range; how fast and how long is tried on a built unit.
+  refreshes the watchdog and sleeps again. The firmware runs the processor from the module's
+  32 MHz crystal, in its upper voltage range; the sums count the reading at 16 MHz in the lower
+  range, and the figure at 32 MHz is **to read** (DS11929). How long a reading takes is tried on
+  a built unit.
+- **The sensor's fault:** a reading that fails keeps the last temperature and shows `E1`; after
+  three in a row, or with none since the start, the output is off until a reading comes, as common
+  thermostats stop on a sensor's fault.
 - **An open window:** where it is switched on, a fast fall of the temperature, such as 2 °C in a
   minute in a small room, stops the heating for a time, such as 20 minutes, or until the
   temperature rises again; the window shows in the bar. The fall, the time, and how well the sensor
@@ -294,7 +301,10 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **Its supply is switched** by a P-channel MOSFET, AOS AO3401A, its gate on PA3 alone
   ([`PARTS.md`](PARTS.md)): off while the front is off and once the cells are spent, so that the
-  panel draws nothing then. It goes off as the panel's sheet wants (TQ3C-8EAF0-E1YCA08-00, 6-2):
+  panel draws nothing then. While the processor is held in reset, is being programmed or runs
+  ST's loader, the pin floats and the gate with it, and the panel's supply is then not defined; a
+  resistor from the gate to 3.3 V, which would hold it off, is **open**. It goes off as the
+  panel's sheet wants (TQ3C-8EAF0-E1YCA08-00, 6-2):
   VCOM and the lines low, after 1 ms RST high, which turns the picture black, after 1 ms the
   supply off. The sheet then holds RST high until VDD is at ground; but VDD falls only with the
   panel's own draw, and a line held high would feed the panel through its input's protection, so
@@ -340,13 +350,13 @@ room's humidity; a line, and the bar of symbols at the foot.
 | the heating or the cooling on | in the bar: a flame while the unit asks for heat, a snowflake while it asks for cold |
 | an open window | in the bar: a window |
 | the buttons locked | in the bar: a lock |
-| the network | in the bar: the Zigbee or the Bluetooth sign |
+| the network | in the bar: the Zigbee sign, or the Bluetooth sign for a listener; Thread has no sign of its own yet ([`BM20E.md`](BM20E.md#open)) |
 | the cells' state | in the bar: a cell, half for medium, empty for weak, crossed for empty, with an exclamation mark for bad ([The cells](#the-cells)) |
 | the phone's window open | in the bar: the Bluetooth sign, blinking |
 | an alarm on | in the bar: an alarm clock |
 | the clock not set | in the bar: a clock |
 | the output switched off by hand | `OFF` in the large digits; in the bar the snowflake where it still heats against frost, nothing else |
-| a fault | `E` and a number, such as `E1` for the sensor |
+| a fault | `E` and a number: `E1` the sensor, whose last reading holds; after three failed in a row the output is off |
 
 - **One main screen, kept simple:** no choice of layout, the set temperature shown only when it is
   wanted. The temperature's digits are 60 dots high, the humidity's 47, the date's letters
@@ -457,8 +467,8 @@ leads serves.
   follows, with CET or CEST, the weekday and three parities; a minute with a parity wrong, a field
   out of its range or a weekday not the date's is dropped, and a leap second's minute of 60 marks
   is not used (PTB, *DCF77 time code*; D. Mills, *Time and Standard Frequency Station DCF77*).
-- **JLCPCB has no such module,** nor a ferrite antenna; MAS6180C is listed as a chip alone, none
-  in stock: the module is soldered by hand.
+- **JLCPCB has no such module,** nor a ferrite antenna; MAS6180C is listed as a chip alone:
+  the module is soldered by hand.
 - **Open:** the module, its pitch and its antenna's place in the box; the display's and the
   converter's noise at 77.5 kHz, tried on the first unit. A hall of steel takes no signal.
 
@@ -471,7 +481,10 @@ leads serves.
   −3 dB, 10 % some −10 dB, 5 % some −16 dB. What the ear hears is tried on the first unit.
 - **Four sounds,** patterns of beeps, fixed in the firmware.
 - **What it draws:** nothing at rest; ringing, at most 12 mA at 10 V from peak to peak, less at
-  6.6 V (Same Sky CPT-1495CI-300 rev 1.03); its sound at 6.6 V is **to read**.
+  6.6 V (Same Sky CPT-1495CI-300 rev 1.03); its sound at 6.6 V is **to read**. A piezo is a
+  capacitor to the pins that drive it, and each edge charges it at once: its capacitance, the
+  edge's current against what a pin may give (DS11929, **to read**) and a resistor in series
+  that would hold it are **open**.
 
 ## The relay
 
@@ -525,7 +538,7 @@ Five buttons in a cross, and a sixth beside it if fitted:
 |---|---|
 | a short press | the menu, where the buttons are free |
 | a hold of 5–10 s, then let go | the phone's window opens for 2 minutes; the Bluetooth sign shows at 5 s |
-| a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone or by another hold of 10 s; neither the program nor a restart cancels it, a factory reset does; against frost it still heats below the snowflake's temperature, as *When off* is set ([The settings](#the-settings)) |
+| a hold of more than 10 s | **the output off:** `OFF` shows at 10 s; it stays off until it is cancelled from the phone ([`FRAMES.md`](FRAMES.md#the-items), command 3) or by another hold of 10 s; neither the program nor a restart cancels it, a factory reset does; against frost it still heats below the snowflake's temperature, as *When off* is set ([The settings](#the-settings)) |
 
 **As it comes they may do everything, so a unit at home is set at its own buttons; only the phone or
 the gateway locks, limits or unlocks them:**
@@ -563,10 +576,10 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | no |
 | the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | no |
 | the snowflake | a temperature against frost, 5 to 17 °C, by 0.5 °C | 7 °C | yes | yes |
-| the program running | P1 to P4, fixed; U1 to U4, one's own; Z, from the Zigbee gateway | U1 | yes | yes |
+| the program running | P1 to P4, fixed; U1 to U4, one's own; Z, from the Zigbee gateway; on Thread T in Z's place, Matter's ([`BM20E.md`](BM20E.md#the-radio)) | U1 | yes | yes |
 | U1 to U4 | each a week, each day 48 half hours, each the sun or the moon | each the sun from 6:00 to 22:00 | yes | no |
 | Z | the Zigbee gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
-| the set temperature | the sun's or the moon's, or Z's own; the arrows change it until the program next changes, and in Z the gateway too | from the program | yes; within limits too | in Z |
+| the set temperature | the sun's or the moon's, or Z's own; the arrows change it until the program next changes, and in Z the gateway too; in the sun's, the moon's or the snowflake's mode, which no program changes, until the mode is changed | from the program | yes; within limits too | in Z |
 | the hysteresis | ± about the set temperature, ±0.1 to ±5 °C by 0.05 °C, as the heating wants | ±0.25 °C | yes | yes |
 | the sensor's offset | ±3 °C, by 0.1 °C | 0 | yes | no |
 | the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range, 5 to 30 °C | no | yes |
@@ -574,7 +587,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the temperature shown | by 0.1, 0.25, 0.5 or 1 °C | 0.1 °C | yes | no |
 | the units | °C, °F | °C | yes | yes |
 | the clock's hours | 24, or 12 with AM or PM | 24 | yes | no |
-| the time zone | by whole hours, shown with a city, such as +1 Prague | +1 | yes | yes |
+| the time zone | by whole hours from UTC, −12 to +14, shown as `UTC+1` | +1 | yes | yes |
 | summer time | auto, by the EU's rule; off, winter time all year | auto | yes | yes |
 | the alarms | two, each on or off, with its days of the week and its time to the minute | off; the first Monday to Friday at 6:00, the second Saturday and Sunday at 8:00 | yes | no |
 | the alarm's sound | one of four | the first | yes | no |
@@ -587,9 +600,9 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the blink | off, once a minute | off | yes | no |
 | the open window | off, on | off | yes | yes |
 | the function button | off, on: 2 °C more for 2 hours; where it is found | off | yes | no |
-| the output | heating, cooling, or locked as a thermometer | heating | yes | yes |
+| the output | heating, cooling, or locked as a thermometer; cooling chosen in the snowflake's mode puts the moon in its place | heating | yes | yes |
 | when off | the output switched off by hand: the snowflake, heating below its temperature against frost; or nothing, all off; heating only | the snowflake | yes | no |
-| the network | none, Zigbee 3.0, a Bluetooth listener; one at a time | none | yes; joining is started only at the unit | no |
+| the network | none, Zigbee 3.0, a Bluetooth listener, on the BM20E Thread too; one at a time; a change leaves the network the unit was on | none | yes; joining is started only at the unit | no |
 | DCF77 | off, on; where it is found | off | yes | no |
 | the password | 8 to 16 characters | **open** | no | no |
 
@@ -598,7 +611,8 @@ Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, th
 the 32 dips kept ([The cells](#the-cells)); the open window's fall and time; the wake to the parent
 on Zigbee, every 7.5 s.
 
-- **Nine programs, fixed and one's own, as common thermostats have them** (Watts 760, its guide
+- **Nine programs, fixed and one's own, as common thermostats have them,** and a tenth, T, where
+  Thread takes Z's place (Watts 760, its guide
   N304/R04, page 4; Fenix's TFT, its guide n735); one runs, and the heating follows its temperature
   with the hysteresis ([The display](#the-display) shows a day).
   - **P1 to P4, fixed,** Watts 760's first four, the sun in the hours given and the moon in the
@@ -650,12 +664,14 @@ on Zigbee, every 7.5 s.
   controls itself; the unit gives it the room's temperature as often as the gateway asks, such as
   once a minute.
 - **The clock at a start,** three cases:
-  - **a new unit, or after a factory reset:** the moon, as a mode, and the clock's sign;
+  - **a new unit:** the moon, as a mode, and the clock's sign; a factory reset keeps the clock,
+    as it clears what was set and not what the unit knows;
   - **the clock kept through a change of cells:** the program runs on; the processor knows it by a
     mark in a backup register, which VBAT keeps (DS11929 Rev 18, 3.8), found at the start;
   - **the clock lost, the program kept in the flash:** the moon until the time is set and
-    confirmed, with OK at the end of setting it, or from the phone, the gateway or DCF77; the
-    program may be changed meanwhile, and runs once the time is confirmed. A mode that needs no
+    confirmed, or comes from the phone, the gateway or DCF77; in the menu the time set leads
+    straight on to the date, and OK at the date's end confirms both; the program may be changed
+    meanwhile, and runs once the time is confirmed. A mode that needs no
     clock, the sun, the moon or the snowflake, holds on.
 - **Two alarms,** as on a phone but two: each rings on its days at its local time until a button
   is pressed, at most 10 minutes; one for the working week and one for the weekend, say. More would
@@ -664,11 +680,17 @@ on Zigbee, every 7.5 s.
   nearer of them, so the processor wakes at that minute (DS11929 Rev 18, 3.21: two programmable
   alarms); it is planned again at every reading, so a change of the alarms, the clock, the zone or
   summer time holds within 10 s.
-- **A factory reset** clears the program, the settings, the password and the network's keys, and
-  the unit starts as a new one; the events' log keeps the reset. It is made from the menu, where
-  the buttons are free; from the phone, with the password; or by the reset button behind the
-  cells' cover, held for 5 s, which also saves a unit whose password is forgotten. Whoever opens
-  the box can so unlock it; the lid switch keeps the opening in the events.
+- **A factory reset** clears the program, the settings and the password, and takes the unit off
+  its network, whose keys it erases; the clock, the events' log and what the unit found fitted
+  stay, and the log keeps the reset. It is made from the menu, where the buttons are free; from
+  the phone, with the password; or by the reset button behind the cells' cover, held for 5 s
+  with the cells in, which also saves a unit whose password is forgotten: the front is off then,
+  the unit asleep, and that button alone still works. Whoever opens the box can so unlock it; the
+  lid switch keeps the opening in the events.
+- **What runs for a time runs by the unit's own count of seconds,** not by the clock: the phone's
+  window and its lock, the function button's two hours, the open window's pause, the day between
+  two test pulses. Setting the clock, by hand, from the phone, the gateway or DCF77, ends none of
+  them early and stretches none.
 - **The ranges, as common thermostats have them:** the set temperature 5 to 30 °C, as Danfoss's
   TP5000 Si (its guide) and Siemens's RDH100 (A6V10954413, 2018-11-20), which narrow it by an upper
   and a lower limit as *within limits* does; the snowflake 5 to 17 °C, as the frost temperature of
@@ -700,7 +722,7 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 - **The flash is written 64 bits at a time,** each double word once until its page of 4 kB is
   erased; a write takes at most 90.8 µs, an erase at most 24.5 ms, at some 3.4 mA (DS11929
   table 65); a page takes 10 000 erases (table 66).
-- **The settings:** each change writes a whole new copy of 264 B, with the
+- **The settings:** each change writes a whole new copy of 272 B, with the
   password's key and salt, what the unit found (the function button, DCF77 and its polarity), its
   number and a check, and the newest whole copy counts; when a page is full, the other is erased and
   takes the next copy, the newest staying in the full page until then. A page holds 15 copies and is
@@ -735,8 +757,10 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   the old, so the room is not halved, and a cut update leaves the loader, which takes it again.
   Zigbee's own updates are not used: they keep the whole new image beside the running one. The
   program asks the loader at the start of its RAM for an update and names the pages it may erase,
-  from page 7, the program's room, 122 pages; the loader keeps the 7 pages below, 28 kB, as ST's
-  BLE_Ota example has it (`app_conf.h`). AN5247's own words on it are **to read**.
+  from page 7, the program's room, 120 pages, 480 kB, and no page of the unit's own data above
+  it; the loader keeps the 7 pages below, 28 kB, as ST's BLE_Ota example has it (`app_conf.h`).
+  AN5247's own words on it, and whether the loader erases every page named before it writes, are
+  **to read**.
 - **The radio's core is updated the same way, from the phone's page:** FUS, ST's own loader at the
   top of the flash, installs only stacks that ST signed and encrypted, and the program asks it
   through the cores' mailbox, IPCC. The new stack is written into the program's room, below the
@@ -841,8 +865,10 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
   of 5 or 1.5 kΩ while 3.3 V is there (DS11929 Rev 18, 3.8, table 87). Without 3.3 V the
   processor switches its clock, the 32 kHz crystal and the backup registers to VBAT by itself
   (3.8). They draw some 0.5 µA, 505 nA typical at 3.0 V and 25 °C, no maximum given (table 48),
-  and run down to 1.55 V (table 24): some 80 s with the capacitors at their least, 13.6 µF each at
-  3.3 V, and some 110 s at their typical 17.7 µF. The clock runs on as exactly as before, and the
+  and run down to 1.55 V (table 24): some 90 s with the capacitors at their least, 13.6 µF each at
+  3.3 V, and some 120 s at their typical 17.7 µF
+  ([the sums](calc/out/numbers.md#the-clock-on-vbat)). The clock runs on as exactly as before,
+  and the
   start that follows finds it running, if the rail's own capacitors have not carried the
   processor through ([The supply](#the-supply)). Whether the charging resistor drains the
   capacitors once 3.3 V is gone is **to read** (RM0434).
@@ -862,9 +888,11 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
 - **The clock runs through a change of cells** on the capacitors at VBAT ([The pins](#the-pins)).
   A unit whose clock is lost holds the moon until the clock is set again
   ([The settings](#the-settings)), so taking the cells out gives nobody more warmth.
-- **The events** are kept with their time: the lid opened, the output off by hand, the second
+- **The events** are kept with their time: the lid opened, the output off by hand, the function
   button, the buttons' rights changed, the network joined or left, the cells weak or empty, a
-  pulse cut, the clock lost.
+  pulse cut, the clock lost, a factory reset. The network joined is written when the unit comes
+  onto one after being off any, not at each start; left, when the unit leaves or the gateway
+  removes it.
 
 The last resort, if the unit itself fails, is the boiler's own: a jumper on its thermostat input.
 
@@ -893,8 +921,9 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 - **One network at a time:** Zigbee, a Bluetooth listener or, on the BM20E, Thread, never two;
   Bluetooth beside Zigbee or Thread serves only the phone's window and Matter's joining.
 - **The program's room:** 480 kB ([The flash](#the-flash)); a build of the WB5MMG's firmware, with
-  its menus, its fonts and ST's Zigbee library, takes some 121 kB. Of the processor's 192 kB of RAM
-  it takes some 140 kB, 100 kB of them the heap ST's Zigbee library allocates from, as in ST's
+  its menus, its fonts and ST's Zigbee library, takes some 121 kB. Of the 192 kB of RAM the
+  program has, the larger part of the processor's 256 kB, it takes some 140 kB,
+  100 kB of them the heap ST's Zigbee library allocates from, as in ST's
   examples.
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
@@ -954,18 +983,24 @@ at most once a reading.
   [the settings](#the-settings) and to each setting's range, as the menu's and the phone's are: a
   temperature is taken to its setting's step, the snowflake and the limits by 0.5 °C, the
   hysteresis by 0.05 °C, and a value out of range is refused, so that the stack answers the gateway
-  with an error. The set temperature is written only while Z is the program; the programming
-  operation mode makes Z the program, its mode the program's. A schedule out of time order or out
-  of 5 to 30 °C is refused whole.
+  with an error. The set temperature is written only while Z is the program, on Thread T; the
+  programming operation mode makes Z the program, its mode the program's. A schedule out of time
+  order or out of 5 to 30 °C is refused whole.
 
 - **A Bluetooth listener**, instead of Zigbee: the unit sends its readings in advertisements, at a
   time fixed in the firmware (**open**), which any listener hears without a connection; the format
   BTHome v2 is a candidate (**to read**); the listener only reads, and settings over Bluetooth come
   only from the phone.
-- **Joining a network** is started only at the unit, by the menu's *Join*; how the gateway's
-  settings are secured is **open**. The unit looks on all the channels of 2.4 GHz and joins with
-  Zigbee 3.0's default link key (ST's sec_key_ha); an install code is **open**. On Thread, Matter's
-  joining takes the setup code from the display.
+- **Joining a network** is started only at the unit, by the menu's *Join*, where Zigbee or
+  Thread is the network chosen; how the gateway's settings are secured is **open**. The unit looks
+  on all the channels of 2.4 GHz and joins with Zigbee 3.0's default link key (ST's sec_key_ha);
+  an install code is **open**. On Thread, Matter's joining takes the setup code from the display,
+  which stays until the unit is joined or Esc is pressed.
+- **Leaving it:** the network set to another or to none, and a factory reset, take the unit off
+  the network: the gateway is told by Zigbee's leave, the keys and the gateway's program are
+  erased, and joining again is the menu's *Join*. A gateway that removes the unit does the same
+  from its side. A unit reset with the front off sleeps with its radio off on the WBA5MMG and the
+  BM20E, and leaves without telling the gateway.
 - **The thermometer:** the output locked from the phone; the relay may be left unfitted. The cells
   are then checked under the radio's load instead of the coil's (**open**).
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: the

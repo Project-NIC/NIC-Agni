@@ -22,7 +22,9 @@ static int16_t room_centi;
 static uint16_t room_rh;
 static uint32_t period = 0xFFFFFFFFu;  /* the key of the set temperature's period */
 static bool room_ok;          /* the last reading came: else the fault E1 */
-static uint32_t raised_until; /* the function button's raise, 0 none */
+static bool room_any;         /* a reading came since the start */
+static uint8_t room_fails;    /* the readings failed in a row */
+static uint32_t raised_until; /* the function button's raise, by the unit's running s; 0 none */
 static uint8_t found;         /* what the port found, kept with the settings */
 static bool was_weak;
 
@@ -40,13 +42,27 @@ static void spent(bool report)
     port_sleep_lid();
 }
 
-/* The room from the sensor, with its offset; a failed reading leaves the last one and shows E1. */
+/* The room from the sensor, with its offset; a failed reading leaves the last one and shows E1.
+ * Three failed in a row, half a minute, or none since the start: the output off until a reading
+ * comes, as common thermostats stop on a sensor's fault (PRINCIPLE.md, The sensor). */
+#define ROOM_FAILS 3u
+
 static void read_room(void)
 {
-    room_ok = port_sht45(&room_centi, &room_rh);
-    if (room_ok)
-        room_centi = (int16_t)(room_centi + (int8_t)settings[S_OFFSET] * 10);
+    int16_t centi;
+    uint16_t rh;
+    room_ok = port_sht45(&centi, &rh);
+    if (room_ok) {
+        room_centi = (int16_t)(centi + (int8_t)settings[S_OFFSET] * 10);
+        room_rh = rh;
+        room_any = true;
+        room_fails = 0;
+    } else if (room_fails < ROOM_FAILS)
+        room_fails++;
+    cells_room(room_centi);
 }
+
+static bool room_read(void) { return room_any && room_fails < ROOM_FAILS; }
 
 static void start(void)
 {
@@ -57,12 +73,14 @@ static void start(void)
     net_start();
     set_centi = (int16_t)(settings[S_MOON] * 50);  /* none since the start: the moon */
     period = 0xFFFFFFFFu;
+    room_any = false;
+    room_fails = 0;
+    read_room();  /* before the cells' test, whose values keep the room's temperature */
     const bool back = cells_start(port_clock());
     regulate_start(port_clock());
     regulate_off_back(events_output_off());
     alarms_start();
     dcf77_start();
-    read_room();
     ui_start();
     spent(!back);
 }
@@ -83,6 +101,7 @@ static void lid(void)
         ui_sleep();
         port_sleep_lid();
     } else {
+        read_room();
         cells_lid(false, port_clock());
         regulate_start(port_clock());
         alarms_start();  /* the port's alarm was taken back for the sleep */
@@ -126,7 +145,7 @@ static void tick(void)
     if (cells_spent())
         return;
     read_room();
-    cells_tick(room_centi);
+    cells_tick();
     if (key != period) {
         period = key;
         if (target != SET_HOLD)
@@ -139,7 +158,7 @@ static void tick(void)
     const int16_t frost = settings[S_OUTPUT] == OUTPUT_HEATING && settings[S_WHEN_OFF]
                         ? (int16_t)(settings[S_SNOW] * 50) : NO_FROST;
     regulate_tick((int16_t)(sign * room_centi), (int16_t)(sign * agni_set()), frost,
-                  settings[S_HYST], settings[S_OUTPUT] != OUTPUT_THERMOMETER,
+                  settings[S_HYST], settings[S_OUTPUT] != OUTPUT_THERMOMETER && room_read(),
                   settings[S_WINDOW] != 0, port_clock());
     regulate_test(port_clock());
     spent(true);
@@ -162,12 +181,9 @@ static int16_t ceiling(void)
     return (int16_t)(settings[S_RIGHTS] == RIGHTS_LIMITS ? settings[S_HIGHEST] * 50 : 3000);
 }
 
-/* The raise's 2 hours; a clock set back does not stretch them. */
-bool agni_raised(void)
-{
-    const uint32_t left = raised_until - port_clock();
-    return raised_until && (int32_t)left > 0 && left <= 7200u;
-}
+/* The raise's 2 hours, of the unit's running: a clock set meanwhile neither cuts nor stretches
+ * them. */
+bool agni_raised(void) { return raised_until && clock_run_s() < raised_until; }
 
 int16_t agni_set(void)
 {
@@ -206,7 +222,7 @@ void agni_raise(void)
 {
     events_add(EVENT_FUNCTION_BUTTON);
     if (!agni_raised())
-        raised_until = port_clock() + 7200u;
+        raised_until = clock_run_s() + 7200u;
 }
 
 const gw_program_t *agni_gateway(void) { return net_z(); }
@@ -214,14 +230,24 @@ const uint8_t *agni_settings(void) { return settings; }
 const uint8_t *agni_key(void) { return key; }
 const uint8_t *agni_salt(void) { return salt; }
 
-bool agni_settings_write(const uint8_t *s)
+bool agni_settings_write(const uint8_t *given)
 {
+    uint8_t s[SETTINGS_SIZE];
+    const bool network = given[S_NETWORK] != settings[S_NETWORK];
+    memcpy(s, given, SETTINGS_SIZE);
     if (settings_check(s) >= 0)
         return false;
     if (s[S_NETWORK] == NETWORK_THREAD && !(port_fitted() & FITTED_THREAD))
         return false;  /* Thread on the versions that carry it */
-    if (s[S_NETWORK] != settings[S_NETWORK])
-        net_clear();   /* Z and T share one store: a change of network empties it */
+    /* the gateway's program is Z, and T on Thread: with the network it goes over to the other,
+     * and the other network's is refused */
+    const uint8_t gw = s[S_NETWORK] == NETWORK_THREAD ? PROGRAM_T : PROGRAM_Z;
+    if (network && s[S_PROGRAM] >= PROGRAM_Z)
+        s[S_PROGRAM] = gw;
+    if (s[S_PROGRAM] >= PROGRAM_Z && s[S_PROGRAM] != gw)
+        return false;
+    if (!memcmp(s, settings, SETTINGS_SIZE))
+        return true;   /* nothing changes: no copy written */
     if (s[S_RIGHTS] != settings[S_RIGHTS])
         events_add_value(EVENT_RIGHTS, s[S_RIGHTS]);
     /* a new mode, program or temperature sets the set temperature; the rest leaves it */
@@ -231,6 +257,8 @@ bool agni_settings_write(const uint8_t *s)
         period = 0xFFFFFFFFu;
     memcpy(settings, s, SETTINGS_SIZE);
     settings_to_flash(settings, key, salt, found);
+    if (network)
+        net_leave();   /* off the old network; Z and T share one store, which it empties */
     return true;
 }
 
@@ -258,10 +286,19 @@ void agni_factory_reset(void)
     memset(key, 0, sizeof key);
     memset(salt, 0, sizeof salt);
     settings_to_flash(settings, key, salt, found);
-    net_clear();
+    net_leave();
     regulate_off_back(false);
     period = 0xFFFFFFFFu;
     raised_until = 0;
+}
+
+void agni_reset_asleep(void)
+{
+    events_start();
+    if (!settings_from_flash(settings, key, salt, &found))
+        found = 0;
+    net_start();
+    agni_factory_reset();
 }
 
 static void p16(uint8_t *p, uint16_t v)
@@ -276,10 +313,10 @@ void agni_state(uint8_t out[AGNI_STATE_SIZE])
     const uint32_t utc = clock_known() ? port_clock() + 946684800u : 0;  /* since 1970 */
     const uint8_t net = settings[S_NETWORK];
 
-    p16(out, (uint16_t)room_centi);
+    p16(out, room_ok ? (uint16_t)room_centi : 0x8000u);  /* no reading: ZCL's invalid value */
     p16(out + 2, room_rh);
     p16(out + 4, (uint16_t)agni_set());
-    out[6] = regulate_heating();
+    out[6] = (uint8_t)(regulate_heating() | regulate_is_off() << 1);
     out[7] = (uint8_t)cells_state();
     p16(out + 8, cells_rest_mv());
     p16(out + 10, (uint16_t)cells_headroom_mv());

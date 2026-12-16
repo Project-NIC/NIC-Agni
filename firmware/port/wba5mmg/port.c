@@ -501,7 +501,7 @@ static void adc(bool on)
         LL_ADC_SetSamplingTimeCommonChannels(ADC4, LL_ADC_SAMPLINGTIME_COMMON_1,
                                              LL_ADC_SAMPLINGTIME_814CYCLES_5);
         LL_ADC_SetSamplingTimeCommonChannels(ADC4, LL_ADC_SAMPLINGTIME_COMMON_2,
-                                             LL_ADC_SAMPLINGTIME_12CYCLES_5);
+                                             LL_ADC_SAMPLINGTIME_79CYCLES_5);
         LL_ADC_SetChannelSamplingTime(ADC4, LL_ADC_CHANNEL_VREFINT, LL_ADC_SAMPLINGTIME_COMMON_1);
         LL_ADC_SetChannelSamplingTime(ADC4, LL_ADC_CHANNEL_3, LL_ADC_SAMPLINGTIME_COMMON_2);
     } else {
@@ -550,8 +550,9 @@ static uint32_t adc_sum(uint32_t channel, uint32_t ratio, uint32_t shift)  /* to
 
 /* VREF+ from VREFINT, ST's figure for each part taken at 3.0 V (DS14127 Rev 10, the VREFINT's
  * table), its sampling at least 11.25 us there, 814.5 cycles at 16 MHz, 16 samples in 0.8 ms; then
- * the divider, half the cells, sampled 12.5 cycles, 0.8 us, 256 samples in 0.4 ms. What ADC4 wants
- * for the divider's 5 kOhm is to read. */
+ * the divider, half the cells, whose two 10 kOhm give the input 5 kOhm: sampled 79.5 cycles,
+ * 5.0 us, 256 samples in 1.5 ms, as 12 bits from 6.8 kOhm want 4.75 us (DS14127 Rev 10,
+ * table 84). */
 uint16_t port_cells_mv(void)
 {
     adc(true);
@@ -1242,34 +1243,63 @@ static void pins(void)
 
 /* Standby, the clock alone running, until the lid switch changes: WKUP5 on PB7, its second
  * source (stm32wbaxx_hal_pwr.h, PWR_WAKEUP_PIN5_HIGH_2), looking for the level the pin has not;
- * the outputs held. The wake is a start. The watchdog was refreshed just before and is frozen
- * there, so that no reset falls at the entry (ES0592 Rev 7, 2.2.22). Back only where the lid
- * moved meanwhile, or an interrupt kept it out. */
+ * the outputs held. With the front off the reset button wakes it too, which lies behind the
+ * cells' cover: WKUP3 on PA1, its first source, low (PWR_WAKEUP_PIN3_LOW_1; DS14127 Rev 10,
+ * table 24), the pin held with the outputs for its pull-up; whether the hold keeps a pull-up
+ * through Standby is **to read** (RM0493), and a button line that floats there wakes the unit
+ * for nothing. The wake is a start. The watchdog was refreshed just before and is frozen there,
+ * so that no reset falls at the entry (ES0592 Rev 7, 2.2.22). Back only where the lid moved
+ * meanwhile, or an interrupt kept it out. */
+#define RESET_HELD LL_GPIO_PIN_1
+
 static void standby(void)
 {
     lcd_power(false);
     wake_after(0);
     port_alarm(0);
     const bool off = port_lid();
-    LL_PWR_DisableWakeUpPin(LL_PWR_WAKEUP_PIN5);
+    LL_PWR_DisableWakeUpPin(LL_PWR_WAKEUP_PIN5 | LL_PWR_WAKEUP_PIN3);
     LL_PWR_SetWakeUpPinSignal2Selection(LL_PWR_WAKEUP_PIN5);
+    LL_PWR_SetWakeUpPinSignal1Selection(LL_PWR_WAKEUP_PIN3);
+    LL_PWR_SetWakeUpPinPolarityLow(LL_PWR_WAKEUP_PIN3);
     if (off)
         LL_PWR_SetWakeUpPinPolarityHigh(LL_PWR_WAKEUP_PIN5);
     else
         LL_PWR_SetWakeUpPinPolarityLow(LL_PWR_WAKEUP_PIN5);
-    LL_PWR_EnableWakeUpPin(LL_PWR_WAKEUP_PIN5);
+    LL_PWR_EnableWakeUpPin(off ? LL_PWR_WAKEUP_PIN5 | LL_PWR_WAKEUP_PIN3 : LL_PWR_WAKEUP_PIN5);
     LL_PWR_ClearFlag_WU();
-    LL_PWR_EnableGPIOStandbyRetention(LL_PWR_GPIO_STATE_RETENTION_ENABLE_PORTA, HELD_A);
+    LL_PWR_EnableGPIOStandbyRetention(LL_PWR_GPIO_STATE_RETENTION_ENABLE_PORTA,
+                                      HELD_A | RESET_HELD);
     LL_PWR_EnableGPIOStandbyRetention(LL_PWR_GPIO_STATE_RETENTION_ENABLE_PORTB, HELD_B);
     LL_PWR_SetPowerMode(LL_PWR_MODE_STANDBY);
     LL_LPM_EnableDeepSleep();
     __disable_irq();
     LL_IWDG_ReloadCounter(IWDG);
-    if (!woke_lid && port_lid() == off && !LL_PWR_IsActiveFlag_WU5())
+    if (!woke_lid && port_lid() == off && !LL_PWR_IsActiveFlag_WU5()
+        && !(off && (LL_PWR_IsActiveFlag_WU3() || (port_buttons() & BUTTON_RESET))))
         __WFI();
     LL_LPM_EnableSleep();
-    LL_PWR_DisableWakeUpPin(LL_PWR_WAKEUP_PIN5);
+    LL_PWR_DisableWakeUpPin(LL_PWR_WAKEUP_PIN5 | LL_PWR_WAKEUP_PIN3);
     __enable_irq();
+}
+
+/* The front off at a start, the core not started: the reset button held for 5 s makes a factory
+ * reset (agni_reset_asleep()), the radio not started and so the network not told; then, or where
+ * the button is let go before, back once it is free. The time by the processor's own loop. */
+#define RESET_HOLD_MS 5000u
+
+static void reset_asleep(void)
+{
+    uint32_t held_ms = 0;
+    bool done = false;
+    while (port_lid() && (port_buttons() & BUTTON_RESET)) {
+        LL_IWDG_ReloadCounter(IWDG);
+        spin_us(1000);
+        if (!done && ++held_ms >= RESET_HOLD_MS) {
+            agni_reset_asleep();
+            done = true;
+        }
+    }
 }
 
 /* Stop 1 unless a timer runs that stops in it, the light's or the piezo's, or the radio's link
@@ -1311,8 +1341,11 @@ int main(void)
     clocks();
     rtc_start();
     pins();
-    if (port_lid())
-        standby();  /* the front off at the start: asleep until it is on, the core not woken */
+    while (port_lid()) {  /* the front off at the start: asleep until it is on, no core woken */
+        take(&woke_lid);
+        reset_asleep();
+        standby();
+    }
     watchdog_frozen();
     watchdog();
     find_fitted();
@@ -1329,10 +1362,11 @@ int main(void)
                 line_on(buttons[k].line, true);
             agni_wake(AGNI_LID);
         }
-        if (lid_sleep) {
+        if (lid_sleep) {  /* asleep, or back at once where the reset button is pressed */
             take(&woke_button);
             take(&woke_alarm);
             edges_out = edges_in;
+            reset_asleep();
             standby();
             continue;
         }

@@ -89,14 +89,14 @@ void cells_lid(bool off, uint32_t now)
         empty_written = testing = false;
         return;
     }
-    if (own.rest_mv != 0)  /* the same cells: their values again after the lid, for a restart */
-        events_cells_own(&own);
+    own = (cells_own_t){0, 0, 0, 0};  /* the cells may be others: their own values anew */
     test(now);
 }
 
-void cells_tick(int16_t centi)
+void cells_room(int16_t centi) { room = centi; }
+
+void cells_tick(void)
 {
-    room = centi;
     rest_mv = port_cells_mv();
     if (!following)
         return;

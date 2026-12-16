@@ -31,6 +31,9 @@ void events_cells_dip(enum event e, const cells_dip_t *dip);
 /* The output off by hand holds through a restart until it is cancelled; a factory reset cancels
  * it. */
 bool events_output_off(void);
+/* The network the newest such event has the unit on (settings.h, enum network): none where it
+ * left, after a factory reset, or with no such event. */
+uint8_t events_network(void);
 /* The cells' last state that holds, weak, empty or bad, and their own values, unless the lid was
  * opened since: else strong, and no values (rest_mv 0). */
 enum cells_state events_cells_back(cells_own_t *own);

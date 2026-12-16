@@ -9,6 +9,9 @@
 void clock_start(void);     /* the clock is known where it ran through the start */
 bool clock_known(void);     /* false while it is lost: the moon holds */
 void clock_set(uint32_t utc);  /* set and confirmed: the menu, the phone, the gateway or DCF77 */
+/* The seconds the unit has run: for what lasts a time, the phone's window, the raise, the open
+ * window, the day to the test pulse, so that no setting of the clock cuts or stretches it. */
+uint32_t clock_run_s(void);
 
 /* Summer time: from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of
  * October (Directive 2000/84/EC, articles 2 and 3). */

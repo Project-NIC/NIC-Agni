@@ -50,6 +50,8 @@ void radio_advertise(bool on, const struct bt_data *ad, size_t n)
 #define ENDPOINT 1u
 #define POLL_MS 7500u          /* the unit asks its parent every 7.5 s */
 #define REJOIN_MS 3600000u     /* a network lost is looked for again each hour: the port's own */
+#define KNOWN_MS 5000u         /* ZBOSS's start and a leave's signal waited for no longer: the */
+#define LEAVE_MS 5000u         /* port's own bounds */
 #define SYS_MODE_OFF ZB_ZCL_THERMOSTAT_SYSTEM_MODE_OFF
 #define SYS_MODE_COOL ZB_ZCL_THERMOSTAT_SYSTEM_MODE_COOL
 #define SYS_MODE_HEAT ZB_ZCL_THERMOSTAT_SYSTEM_MODE_HEAT
@@ -61,6 +63,10 @@ void radio_advertise(bool on, const struct bt_data *ad, size_t n)
 #define THERM_UI ZB_ZCL_CLUSTER_ID_THERMOSTAT_UI_CONFIG
 
 static volatile bool joined, joining, kept;  /* written in ZBOSS's thread */
+static volatile bool known;                  /* ZBOSS told whether it keeps a network */
+static volatile bool leaving;                /* the unit's own leave asked, its signal awaited */
+static volatile bool left_told;              /* the gateway's leave: the core told by the loop */
+static uint32_t leave_until;
 static atomic_t zb_up;                       /* ZBOSS's thread running */
 static atomic_t pending;                     /* the items reported and not yet in the clusters */
 static atomic_t apply_queued, switch_to;     /* switch_to: 2 on, 1 off, to a bound switch */
@@ -526,6 +532,7 @@ void zboss_signal_handler(zb_cb_param_t param)
         break;
     case ZB_BDB_SIGNAL_DEVICE_FIRST_START:
         joining = false;
+        known = true;
         break;
     case ZB_BDB_SIGNAL_DEVICE_REBOOT:
     case ZB_BDB_SIGNAL_STEERING:
@@ -534,6 +541,7 @@ void zboss_signal_handler(zb_cb_param_t param)
         joined = status == RET_OK && ZB_JOINED();
         if (sig == ZB_BDB_SIGNAL_DEVICE_REBOOT || joined)
             kept = true;
+        known = true;
         if (joined) {
             zb_zdo_pim_set_long_poll_interval(POLL_MS);
             for (unsigned k = 0; k < NET_ITEMS; k++)
@@ -547,8 +555,14 @@ void zboss_signal_handler(zb_cb_param_t param)
         joined = false;
         if (status == RET_OK && sh && lp->leave_type == ZB_NWK_LEAVE_TYPE_REJOIN)
             (void)zigbee_default_signal_handler(buf);
-        else
+        else {
             kept = false;  /* taken off the network: joined again from the menu */
+            if (!leaving) {  /* by the gateway: the core told from the main loop */
+                left_told = true;
+                port_kick();
+            }
+            leaving = false;
+        }
         break;
     }
     default: (void)zigbee_default_signal_handler(buf); break;
@@ -587,6 +601,37 @@ void port_network_join(void)
 /* ZBOSS writes its own data to its partition as it changes; nothing is kept by the port. */
 void port_network_keep(void) {}
 
+/* The unit leaves: ZBOSS's reset by a local action, which sends the leave, clears its kept data
+ * and ends with the leave's signal (zboss_api_bdb.h); a joining under way is cancelled by it.
+ * Before ZBOSS is up nothing is done here: a network it then tells of is left by the main loop
+ * (port.c, programs_check), as after a factory reset with the front off. */
+static void leave_now(zb_cb_param_t unused)
+{
+    (void)unused;
+    zb_bdb_reset_via_local_action(0);
+}
+
+void port_network_leave(void)
+{
+    if (!atomic_get(&zb_up) || leaving || !(kept || joined || joining))
+        return;
+    leaving = true;
+    leave_until = port_ms() + LEAVE_MS;
+    joined = false;
+    if (zigbee_schedule_callback(leave_now, 0) != RET_OK)
+        leaving = false;
+}
+
+enum radio_net radio_net(void)
+{
+    const uint32_t now = port_ms();
+    if (leaving && (int32_t)(now - leave_until) >= 0)
+        leaving = kept = false;  /* no signal came: taken as left */
+    if (leaving || (!known && now < KNOWN_MS))
+        return RADIO_NET_WAIT;
+    return kept ? RADIO_NET_KEPT : RADIO_NET_NONE;
+}
+
 /* --- the port's calls ---------------------------------------------------------------------- */
 
 /* Bluetooth's host, then ZBOSS: the end device's timeout of 256 minutes and its sleep, the
@@ -613,6 +658,10 @@ void radio_start(void)
 void radio_poll(void)
 {
     window_events();
+    if (left_told) {
+        left_told = false;
+        net_left();
+    }
     const uint32_t now = port_ms();
     if ((int32_t)(now - rejoin_at) >= 0) {
         rejoin_at = now + REJOIN_MS;

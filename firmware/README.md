@@ -15,6 +15,8 @@ and no radio stack, and a port for each module beneath it. The design it follows
 | `tests/` | the core's test on the computer; the settings' bytes held to `FRAMES.md`; with `SCREENS=<folder>` the screens it draws, as PBM pictures |
 | `tools/st_headers.sh` | fetches ST's and Arm's headers that the WB5MMG's port is held to, single files at fixed releases |
 | `tools/st_wpan.sh` | fetches ST's radio middleware for the WB5MMG's image: STM32_WPAN as released with the radio's binaries V1.25.0, ST's IPCC driver and startup from its example BLE_Zigbee_Dyn_SED, some 8 MB |
+| `tools/st_wba.sh` | fetches ST's radio middleware for the WBA5MMG's image: STM32_WPAN, ST's modules and HAL of STM32CubeWBA v1.11.0, with the libraries of its example BLE_HeartRate_Zigbee, some 26 MB |
+| `tools/ncs.sh` | fetches the BM20E's SDK and compiler: Nordic's Zigbee R23 add-on v2.0.0 with the nRF Connect SDK v3.4.2 as a west workspace, MCUboot, the Matter SDK with OpenThread, the Zephyr SDK 1.0.1's GCC 14.3 and GN, some 3 GB |
 | `tools/font.py` | makes `core/font.c` and `font.h`: the letters from DejaVu Sans (Debian's `fonts-dejavu-core`), the symbols drawn |
 
 - **The network is items:** the core speaks of the set temperature, the gateway's schedule and the
@@ -70,22 +72,25 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
   to P4 as Watts 760's, U1 to U4 by their half hours, Z and T by their changes, the set temperature
   following the program until it next changes; the clock, its time zone, summer time by the EU's
   rule, the moon while it is lost; the heating: the hysteresis even about the set temperature, the
-  relay reset at a start, the output off by hand, the open window, the daily test pulse; cooling,
-  the heating turned over; the cells: the test at a start, their states, the relay reset while empty
-  cells still can, their own values when put in, every pulse's dip, the headroom as a share of their
-  own, the values that are open held as figures that only let the logic run; the events' log, its
-  records in the flash's ring and its text for the phone; the settings' copies in the flash with the
+  relay reset at a start, the output off by hand, the open window, the daily test pulse, what runs
+  for a time counted in the unit's own seconds, not by the clock; the sensor's fault, the last
+  reading kept once and the output off after three; cooling, the heating turned over; the cells: the
+  test at a start, their states, the relay reset while empty cells still can, their own values taken
+  anew after every opening of the cover, every pulse's dip, the headroom as a share of their own,
+  the values that are open held as figures that only let the logic run; the events' log, its records
+  in the flash's ring and its text for the phone; the settings' copies in the flash with the
   password's key; the phone's frames, their reads, the signed writes and the window; the display,
   its screens and the menu, the buttons' holds and repeats, the frost's heat when off, the front
   light and the blink, the function button's raise, the fonts made by `tools/font.py` from DejaVu
   Sans; the alarms, the clock's alarm A at the nearer, the ring stopped by a press or after 10
   minutes; the network's items, the gateway's writes and the reports, Z and its copy; DCF77, its
-  hours and its decoding; the reset button's hold; the WB5MMG's port, the processor's side and its
-  radio; the WBA5MMG's port, the processor's side and its radio; the BM20E's port, the processor's
-  side, Zigbee's radio, the two programs swapped by MCUboot at a change of network, Thread only on
-  the versions that carry it, and Thread's radio with Matter and its data model (`agni.zap`), the
-  time and the zone from Matter's Time Synchronization; Identify, which blinks the display, on
-  every radio; the setup code on the display at Thread's joining, its QR code by `core/qr.c`; On
-  or Off to the bound devices on every radio.
+  hours and its decoding; the reset button's hold, with the front off too; joining a network and
+  leaving it; the WB5MMG's port, the processor's side and its radio; the WBA5MMG's port, the
+  processor's side and its radio; the BM20E's port, the processor's side, Zigbee's radio, the two
+  programs swapped by MCUboot at a change of network, Thread only on the versions that carry it, and
+  Thread's radio with Matter and its data model (`agni.zap`), the time and the zone from Matter's
+  Time Synchronization; Identify, which blinks the display, on every radio; the setup code on the
+  display at Thread's joining, its QR code by `core/qr.c`; On or Off to the bound devices on every
+  radio.
 - **Empty:** on Thread, the schedule T, which Matter's SDK does not keep (`../BM20E.md`, Open).
-- **Owed:** NIC-SDK's boot log (`bootlog/`), taken in when a port writes the flash.
+- **Owed:** NIC-SDK's boot log (`bootlog/`): the ports write the flash and none takes it in yet.

@@ -22,6 +22,17 @@ void clock_set(uint32_t utc)
     known = true;
 }
 
+/* From the port's milliseconds, which wrap after 49 days: the whole seconds since the last call
+ * added up, the rest left for the next. */
+uint32_t clock_run_s(void)
+{
+    static uint32_t run_s, run_ms;
+    const uint32_t d = (port_ms() - run_ms) / 1000u;
+    run_s += d;
+    run_ms += d * 1000u;
+    return run_s;
+}
+
 /* Days from 2000-01-01 to a date of the Gregorian calendar (H. Hinnant, days_from_civil). */
 static int32_t days_from_date(int32_t y, uint32_t m, uint32_t d)
 {

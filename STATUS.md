@@ -2,8 +2,9 @@
 
 # Status
 
-**Concept 0.3:** the requirements, the principle and the parts chosen, the firmware written for the
-three versions and compiled; no board drawn, no page, nothing built.
+**Concept 0.3:** the requirements, the principle and the parts are chosen, and the firmware is
+written for the three versions of the module and compiles; no board is drawn, the phone's page is
+not written, no unit is made and the firmware has run on none.
 
 ↑ [NIC-Agni](README.md)
 
@@ -31,7 +32,8 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   one board, the cells at its edge, one lid switch as a changeover, the rail held through a change
   of cells, the terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a
   box of ABS; the pins, VCOM from the low-power timer, the clock kept on VBAT, three cases at a
-  start, a factory reset, two alarms on a piezo, the clock by DCF77 optional; the flash: the
+  start, a factory reset, with the front off too, the sensor's fault, joining a network and
+  leaving it, two alarms on a piezo, the clock by DCF77 optional; the flash: the
   program's room, the settings kept always, the logs in rings, updates over Bluetooth, the radio's
   core's through FUS; the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md),
   [`FRAMES.md`](FRAMES.md)),
@@ -59,12 +61,14 @@ tested on a computer ([`firmware/`](firmware/README.md)).
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
   itself, measured on a piece, its resistance and its MOSFET's leakage,
-- **the alarm's piezo:** its sound at 6.6 V from peak to peak, and its volumes by ear,
+- **the alarm's piezo:** its sound at 6.6 V from peak to peak, its volumes by ear, and a resistor
+  in series for the current its edges draw from the pins,
 - **the rail through a change of cells:** whether the converter draws from its output with its
   input gone (a question to TI), and what the rail's capacitors leak at 3.3 V (a question to
   Samsung),
 - **the display's switch:** whether RST may go low before the panel's VDD is at ground, against
-  6-2 of its sheet (a question to Kyocera),
+  6-2 of its sheet (a question to Kyocera); a resistor that holds its gate off while the pin
+  floats, in a reset, in programming and in ST's loader,
 - **the lid switch:** whether the pulse of its capacitor wets the gold contacts as the steady 1 mA
   of Omron's sheet does (a question to Omron),
 - **the DCF77 receiver:** the module, its pitch, its antenna's place in the box, and the noise
@@ -89,7 +93,9 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   calibration, the wake lines, PB3 after a reset, the clock's 1 Hz output (RM0434); ST's errata in
   their current revision, ES0394 Rev 17; the loader's size, place and the pages it erases, and
   where the radio's core's new stack is written (AN5247), the network's data's size (AN5492,
-  6.4), writing the flash while the radio's core runs (AN5289),
+  6.4), writing the flash while the radio's core runs (AN5289); how long the ADC must sample the
+  cells' divider of 5 kΩ, what the processor draws running at 32 MHz, and what a pin may give
+  (DS11929),
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
 - **the network:** the attributes not mapped yet and the values to read in the ZCL
@@ -97,7 +103,8 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   frame counter lets the unit back on after an unexpected reset; how long one wake to the parent
   takes, from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used;
   how the gateway's settings are secured; how the gateway takes back a unit silent for days after
-  its cells are changed; the Bluetooth listener's format, BTHome v2 a candidate,
+  its cells are changed; which address ST's stack names when a gateway removes the unit; the
+  Bluetooth listener's format, BTHome v2 a candidate,
 - **direct binding** to a radiator valve, an electric heater or a relay: which devices take the
   unit's On and Off, and on Thread which gateways write the binding,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
@@ -111,7 +118,8 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   set; the connection's intervals, idle and while frames come, and whether Chrome on Android and
   Windows grants them,
 - **the firmware on a unit:** it has run on none; what each port leaves open is in
-  [`WBA5MMG.md`](WBA5MMG.md#open) and [`BM20E.md`](BM20E.md#open),
+  [`WBA5MMG.md`](WBA5MMG.md#open) and [`BM20E.md`](BM20E.md#open); on the WBA5MMG, whether the
+  reset button's pull-up holds while the unit sleeps with the front off,
 - **the BM20E:** which antennas its certifications cover, the antenna's gain and the cable's loss,
   and where it is sold in small quantities, asked of Fanstel; the schedule T over Matter, which
   Matter's SDK does not keep; which gateways set the time and write a binding; Matter's

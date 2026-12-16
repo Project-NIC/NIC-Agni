@@ -69,7 +69,7 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
 | C9 | P3.07 | the sensors' I²C, SDA | TWIM21's SDA |
 | A3 | P0.06 | the lid switch | input by its sense, GPIOTE30; wakes System OFF |
 | A5 | P0.00 | the function button | input, its pull-up, GPIOTE30 |
-| A6 | P0.02 | the reset button | input, its pull-up, GPIOTE30 |
+| A6 | P0.02 | the reset button | input, its pull-up, GPIOTE30; wakes System OFF with the front off |
 | A7 | P3.03 | the sensors' I²C, SCL | TWIM21's SCL, a clock pin |
 | A8 | P1.02 | the sensors' supply and their I²C pull-ups | output, NFC's second pad as a pin |
 
@@ -104,7 +104,8 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
   DPPI with no processor (below); what GRTC's waking twice a second for it costs is not given.
 - **With the front off** the display is off and no VCOM is needed: the processor is in System OFF,
   the SYSCOUNTER alone running on the 32 kHz crystal, 1.0 µA typical, 0.7 µA without it (11.2.1.1),
-  woken by the lid switch's pin sensing the level it has not (5.2). Zephyr's call for a wake by
+  woken by the lid switch's pin sensing the level it has not and, with the cells in, by the
+  reset button's pin sensing a press on its pull-up (5.2). Zephyr's call for a wake by
   GRTC, which keeps one channel of the SYSCOUNTER's armed and stops the rest, needs a time: 30
   days, after which the unit starts, finds the front still off and sleeps again. Zephyr's System
   OFF lets go of all the RAM's retention and clears RESETREAS before it enters
@@ -114,6 +115,10 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
   running.
 - **The pins keep their levels** through System OFF and through its wake (5.8.10, table 22): no
   hold is set and none let go. The watchdog stops in System OFF (8.29.2).
+- **The reset button with the front off:** its wake is a start that counts the 5 s of the hold
+  itself, the core and the stacks not started; held that long, the factory reset is done in the
+  RRAM and the unit goes back to System OFF. The network is not told then: what the stack keeps
+  is left at the next start with the front on (below).
 
 ## The port
 
@@ -186,6 +191,14 @@ in the RRAM and swapped by MCUboot at a change of network.
   settings, the clock and the unit's area are shared and stay, and Z and T's store is emptied, as
   at any change of network. Thread is offered only where the other program is found in the
   second slot (`FITTED_THREAD`).
+- **Leaving a network** is the stack's own reset: on Zigbee ZBOSS's local reset
+  (`zb_bdb_reset_via_local_action`, `zboss_api_bdb.h`), which sends the leave and clears ZBOSS's
+  data; on Thread Matter's factory reset (`Server::ScheduleFactoryReset`), which deletes the
+  fabrics, tells them by its Leave event, erases Matter's settings and restarts. A network the
+  settings no longer name is left the same way at a start, and the programs are swapped only once
+  the one running tells that it keeps none. A gateway that removes the unit, on Zigbee by its
+  leave and on Matter by removing the last fabric, is written to the events' log as the network
+  left.
 - **The partitions** (`rram.dtsi`), the same in MCUboot and both programs: MCUboot's 40 kB at 0, as
   Nordic's Matter samples keep it on this DK in the RRAM alone
   (`dts/samples/matter/nrf54lm20_cpuapp_internal_partitions.dtsi`); two slots of 924 kB at 0xA000
@@ -300,6 +313,9 @@ in the RRAM and swapped by MCUboot at a change of network.
   read.
 - On Thread: which gateways write a binding, not read; whether Matter's certification wants the
   setup code printed on the unit or its box as well as shown: not read.
+- The network's sign in the bar on Thread: the display's signs are Zigbee's and Bluetooth's.
+- The leaving, built, not run: whether ZBOSS's leave goes out before System OFF, and Matter's
+  factory reset with Bluetooth's window open.
 - T over Matter, not filled. Matter's thermostat has two schedules: the weekly one of Zigbee's
   form (ScheduleConfiguration), which the specification deprecates, and the newer one with
   presets (MatterScheduleConfiguration). Matter's SDK keeps neither: the weekly one's commands are

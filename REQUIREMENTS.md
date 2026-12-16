@@ -65,16 +65,18 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 
 - **A display that always shows** the room's temperature and humidity, the date and the time, and
   a bar of symbols; the set temperature at a press of an arrow; and the menus where the buttons are
-  allowed. Readable in daylight
-  without light of its own; a front light may be fitted, lit at each press or only in a dark room,
-  its brightness set.
+  allowed. Readable in daylight without light of its own; a front light may be fitted, lit at each
+  press or only in a dark room, its brightness set.
 - **The programs, as common thermostats have them:** four fixed and four of one's own, each day 48
-  half hours of the sun or the moon; one from the Zigbee gateway, with its own times and
-  temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program, the
-  sun, the moon, or the snowflake against frost. The hysteresis is set to the heating, ±0.1 to
-  ±5 °C.
+  half hours of the sun or the moon; one from the gateway, Zigbee's or Matter's, with its own
+  times and temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the
+  program, the sun, the moon, or the snowflake against frost. The hysteresis is set to the
+  heating, ±0.1 to ±5 °C.
 - **A factory reset:** from the menu where the buttons are free, from the phone, or by a button
-  behind the cells' cover; it clears the program, the settings, the password and the network.
+  behind the cells' cover, which works with the front off; it clears the program, the settings and
+  the password, and takes the unit off its network.
+- **A sensor that fails stops the output:** the last reading holds for a moment and the fault
+  shows; with no reading the output is off, as on common thermostats.
 - **Two alarms,** each with its days of the week and its time, a sound of four and a volume of
   four, rung by a piezo.
 - **The clock by radio, optional:** a DCF77 receiver may be fitted, switched on in the menu.
@@ -111,15 +113,18 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 ## The network
 
 - **Optional:** a Zigbee 3.0 network with its gateway on a local computer, with no cloud; or a
-  Bluetooth listener that reads the unit's reports; one or the other, never both. One firmware
-  carries both, and the phone reaches the unit over Bluetooth while it stays on its Zigbee network;
-  a unit joined to no network does not use them and draws as before.
+  Bluetooth listener that reads the unit's reports; or, on the version whose module carries it,
+  Thread with Matter; one at a time, never two. The phone reaches the unit over Bluetooth while
+  it stays on its network; a unit joined to no network does not use them and draws as before.
 - **The reports:** Zigbee's own, as the gateway sets them for each value: the shortest and the
   longest time between two and the change that sends one; the temperature, the humidity and the
   cells; the gateway notices a unit gone silent.
-- **The settings from the gateway** are those of the phone but the sun's and the moon's temperatures
-  and the programs U1 to U4, set only at the unit and from the phone; the gateway's own program is
-  Z; they reach the unit when it next asks its parent in the network.
+- **The settings from the gateway** are those the table marks so
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)): the clock, the mode, the program running, the
+  hysteresis, the limits and the buttons' rights among them; the sun's and the moon's
+  temperatures, the programs U1 to U4, the alarms, the display and the network are set only at the
+  unit and from the phone. The gateway's own program is Z, on Thread T; its writes reach the unit
+  when it next asks its parent in the network.
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: it
   depends on the device, **open**; it would come in the firmware.
 
@@ -130,9 +135,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - **The window is opened only by the button** at the unit, and closes by itself, also when the page
   is left open: a unit played with must not empty its cells.
 - **Joining a network** is started only at the unit; how the gateway's settings are secured is
-  **open**.
-- **Every event is kept with its time:** the box opened, the output switched off by hand, the second
-  button pressed, the buttons' rights changed, the network joined or left, the cells low.
+  **open**. The network changed or set to none, or a factory reset, takes the unit off it.
+- **Every event is kept with its time:** the box opened, the output switched off by hand, the
+  function button pressed, the buttons' rights changed, the network joined or left, the cells low.
 - **The unit cannot be left on by a trick:** taking the cells out, opening the box or starting
   again leaves the output off.
 

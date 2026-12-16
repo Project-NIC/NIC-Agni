@@ -523,14 +523,17 @@ static uint32_t adc_sum(uint32_t channel, uint32_t sampling)  /* 256 samples to 
 
 /* VREF+ from VREFINT, ST's figure for each part taken at 3.6 V (stm32wbxx_ll_adc.h), its sampling
  * at least 4 us (DS11929, to read), 247.5 cycles at 32 MHz; then the divider, half the cells,
- * sampled 12.5 cycles, 0.4 us as before at 16 MHz: 256 samples in some 0.3 ms (calc/budget.py). */
+ * whose two 10 kOhm give the input 5 kOhm: sampled 92.5 cycles, 2.9 us, 256 samples in some
+ * 0.8 ms. The sampling time that source needs is the datasheet's (DS11929, its table of the
+ * source's resistance against the sampling time, **to read**); a long one is taken until then. */
+#define DIVIDER_SAMPLING LL_ADC_SAMPLINGTIME_92CYCLES_5
 uint16_t port_cells_mv(void)
 {
     adc(true);
     const uint32_t ref = adc_sum(LL_ADC_CHANNEL_VREFINT, LL_ADC_SAMPLINGTIME_247CYCLES_5);
     LL_GPIO_SetOutputPin(DIVIDER);
     spin_us(20);
-    const uint32_t raw = adc_sum(LL_ADC_CHANNEL_3, LL_ADC_SAMPLINGTIME_12CYCLES_5);
+    const uint32_t raw = adc_sum(LL_ADC_CHANNEL_3, DIVIDER_SAMPLING);
     LL_GPIO_ResetOutputPin(DIVIDER);
     adc(false);
     if (ref)
@@ -578,7 +581,7 @@ bool port_relay(bool on)
     adc(true);
     LL_GPIO_SetOutputPin(DIVIDER);
     spin_us(20);
-    adc_channel(LL_ADC_CHANNEL_3, LL_ADC_SAMPLINGTIME_12CYCLES_5, false, true);
+    adc_channel(LL_ADC_CHANNEL_3, DIVIDER_SAMPLING, false, true);
     LL_ADC_SetAnalogWDMonitChannels(ADC1, LL_ADC_AWD1, LL_ADC_AWD_CHANNEL_3_REG);
     LL_ADC_ConfigAnalogWDThresholds(ADC1, LL_ADC_AWD1, 4095u, cut_raw);
     LL_ADC_ClearFlag_AWD1(ADC1);
@@ -758,14 +761,15 @@ void port_dcf77(bool on)
     dcf_power();
 }
 
-/* From the next sleep on: the lid's line alone, the readings stopped, the display off; the clock
- * still wakes the processor every 20 s, only to refresh the watchdog, which runs in Stop 2. */
+/* From the next sleep on: the lid's line and the reset button's, which lies behind the cells'
+ * cover, alone; the readings stopped, the display off; the clock still wakes the processor every
+ * 20 s, only to refresh the watchdog, which runs in Stop 2. */
 void port_sleep_lid(void)
 {
     lid_sleep = true;
     lcd_power(false);
     for (unsigned k = 0; k < BUTTONS; k++)
-        line_on(buttons[k].line, false);
+        line_on(buttons[k].line, buttons[k].bit == BUTTON_RESET);
     port_alarm(0);
     probing = false;
     port_dcf77(false);
@@ -1107,7 +1111,7 @@ void port_loader(void)
     volatile uint8_t *ask = (volatile uint8_t *)SRAM1_BASE;
     ask[0] = 0x01;
     ask[1] = 7;
-    ask[2] = 122;
+    ask[2] = 120;
     NVIC_SystemReset();
 }
 
@@ -1310,11 +1314,22 @@ int main(void)
                 line_on(buttons[k].line, true);
             agni_wake(AGNI_LID);
         }
-        if (lid_sleep) {
-            take(&woke_button);
+        if (lid_sleep) {  /* the reset button alone, for its 5 s (the core's ui_buttons) */
             take(&woke_alarm);
             edges_out = edges_in;
-            nap(LID_MS);
+            if (take(&woke_button)) {
+                wait_ms(SETTLE_MS);
+                take(&woke_button);
+                agni_wake(AGNI_BUTTON);
+            }
+            if (ui_at && (int32_t)(port_ms() - ui_at) >= 0) {
+                ui_at = 0;
+                agni_wake(AGNI_BUTTON);
+            }
+            radio_events();  /* what a reset's leaving brings back; the parent is not asked */
+            const uint32_t left = ui_at - port_ms();
+            if (!ui_at || (int32_t)left > 0)
+                nap(ui_at && left < LID_MS ? left : LID_MS);
             continue;
         }
         if (take(&woke_button)) {

@@ -18,7 +18,7 @@ typedef enum {
     AGNI_NETWORK  /* the gateway wrote, over Zigbee or Thread */
 } agni_wake_t;
 
-#define AGNI_FIRMWARE {0, 2, 0}  /* the firmware's version, as the project's */
+#define AGNI_FIRMWARE {0, 3, 0}  /* the firmware's version, as the project's */
 #define AGNI_TICK_S 10u  /* a reading every 10 s, fixed (PRINCIPLE.md, The settings) */
 
 void agni_wake(agni_wake_t why);
@@ -26,7 +26,7 @@ int16_t agni_set(void);  /* the set temperature, 0.01 C, with the function butto
 bool agni_room(int16_t *centi);  /* the room's, 0.01 C; false where the sensor failed: E1 */
 bool agni_humidity(uint8_t *percent);  /* the room's, whole %; false where the sensor failed */
 uint16_t agni_rh_centi(void);         /* the room's humidity, 0.01 %, as last read */
-void agni_set_by_gateway(int16_t centi);  /* in Z, until Z next changes */
+void agni_set_by_gateway(int16_t centi);  /* in Z or T, until it next changes */
 
 /* What the buttons do outside the menu: the set temperature by the arrows until the program next
  * changes; the function button's 2 C for 2 hours, every press kept in the events. */
@@ -43,8 +43,13 @@ bool agni_settings_write(const uint8_t *s);  /* false where a byte is out of its
 const uint8_t *agni_key(void);
 const uint8_t *agni_salt(void);
 void agni_password(const uint8_t key[32], const uint8_t salt[16]);
-/* The program, the settings, the password cleared; the network's data with its module. */
-void agni_factory_reset(void);  /* the settings as they come; what the port found stays */
+/* The program, the settings and the password cleared, the unit off its network and the network's
+ * data cleared; the settings as they come; what the port found stays, and the clock. */
+void agni_factory_reset(void);
+/* The same on a port that sleeps with the front off without the core, called at its start where
+ * the reset button was held its 5 s: from the flash alone, no reading and no pulse; the port
+ * sleeps again after it. */
+void agni_reset_asleep(void);
 /* What the port found, kept in the flash with the settings and written only when it changes:
  * FITTED_FUNCTION and FITTED_DCF77 with FOUND_DROP_HIGH (port.h). */
 uint8_t agni_found(void);

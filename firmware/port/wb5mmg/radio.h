@@ -7,6 +7,7 @@
 
 void radio_start(void);
 void radio_poll(void);       /* the radio's work, from the main loop */
+void radio_events(void);     /* the same without the unit's asking its parent: the front off */
 uint32_t radio_due(uint32_t now);  /* ms until the radio's next work of its own */
 bool radio_busy(void);       /* the radio's core wants the processor awake */
 void radio_tone(bool on);    /* a carrier sent, for the cells' test under the radio's load */

@@ -11,6 +11,7 @@
 #include "draw.h"
 #include "events.h"
 #include "frames.h"
+#include "net.h"
 #include "programs.h"
 #include "qr.h"
 #include "regulate.h"
@@ -92,7 +93,7 @@ static const char *const targets[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", 
                                       "Mon-Fri", "Sat-Sun", "all"};
 static const char letters[] = "MTWTFSS";
 static const char *const happened[EVENT_COUNT] = {  /* the events' words on the screen */
-    "lid open", "output off", "output on", "2nd button", "rights", "network", "cells",
+    "lid open", "output off", "output on", "function", "rights", "network", "cells",
     "cells weak", "cells empty", "cells bad", "pulse cut", "clock lost", "reset"
 };
 
@@ -213,6 +214,9 @@ static uint16_t list_sel, list_top;
 static uint8_t copy[SETTINGS_SIZE];    /* the settings changed, to be written */
 
 static bool asleep, lit, blinking, bt_run, bt_on, function_done, hush, identify_on;
+static bool time_first;      /* the time set while the clock is lost: kept until the date */
+static int16_t time_kept[2];
+static uint32_t time_at;
 static uint32_t identify_until, identify_at;  /* 0 none */
 static uint8_t held, menu_hold;  /* 0 none, 1 held, 2 past 5 s, 3 past 10 s */
 static uint32_t reset_from;
@@ -321,8 +325,13 @@ static void hm(text_t *t, uint32_t utc)
     tu(t, l % 3600u / 60u, 2);
 }
 
-/* The menu's rows: those whose parts are fitted. */
-static bool shown_row(const row_t *r) { return (port_fitted() & r->need) == r->need; }
+/* The menu's rows: those whose parts are fitted; of Z and T the chosen network's alone. */
+static bool shown_row(const row_t *r)
+{
+    if (r->kind == K_PROGRAM && r->at >= PROGRAM_Z && r->at != net_program())
+        return false;
+    return (port_fitted() & r->need) == r->need;
+}
 
 static uint8_t count(const menu_t *m)
 {
@@ -354,7 +363,7 @@ static uint8_t load(const row_t *r, int16_t *v)
     case K_CLOCK: v[0] = (int16_t)(l % 86400u / 3600u); v[1] = (int16_t)(l % 3600u / 60u); return 2;
     case K_DATE:
         clock_date(l, &y, &m, &d);
-        v[0] = d; v[1] = m; v[2] = (int16_t)y;
+        v[0] = d; v[1] = m; v[2] = (int16_t)(y < 2020 ? 2020 : y);  /* a lost clock is at 2000 */
         return 3;
     case K_DAYS:
         for (unsigned k = 0; k < 7; k++)
@@ -363,6 +372,8 @@ static uint8_t load(const row_t *r, int16_t *v)
     case K_COPY: v[0] = 0; v[1] = 7; return 2;  /* Monday to Monday-Friday */
     case K_RESET: v[0] = 0; return 1;
     case K_CHOICE: case K_TEMP: case K_HYST: case K_NUMBER: case K_PERCENT: v[0] = s[r->at];
+        if (r->kind == K_CHOICE && r->at == S_PROGRAM && v[0] > PROGRAM_Z)
+            v[0] = PROGRAM_Z;  /* the last choice is the gateway's program, Z or T */
         return 1;
     default: return 0;
     }
@@ -384,6 +395,8 @@ static void range(const row_t *r, int16_t *lo, int16_t *hi)
             *hi = MODE_MOON;  /* no snowflake while it cools */
         if (r->at == S_NETWORK && !(port_fitted() & FITTED_THREAD))
             *hi = NETWORK_LISTENER;  /* Thread on the versions that carry it */
+        if (r->at == S_PROGRAM)
+            *hi = PROGRAM_Z;  /* the last is the gateway's: Z, or T on Thread */
         break;
     default: break;
     }
@@ -439,7 +452,11 @@ static void value(const row_t *r, const int16_t *v, text_t *t)
     t->s[0] = '\0';
     t->from[0] = 0;
     switch (r->kind) {
-    case K_CHOICE: ts(t, v[0] >= 0 && v[0] <= r->hi ? ((const char *const *)r->more)[v[0]] : "?");
+    case K_CHOICE:
+        if (r->at == S_PROGRAM && v[0] == PROGRAM_Z)
+            ts(t, names[net_program()]);
+        else
+            ts(t, v[0] >= 0 && v[0] <= r->hi ? ((const char *const *)r->more)[v[0]] : "?");
         break;
     case K_TEMP: temp(t, v[0] * 50); break;
     case K_HYST: ts(t, PM); fixed(t, in_unit(v[0] * 5, true), 2, false); ts(t, DEG); break;
@@ -539,12 +556,24 @@ static void store(const row_t *r)
             memcpy(hm, val, sizeof hm);
         else
             memcpy(now, val, sizeof now);
+        if (r->kind == K_CLOCK && !clock_known()) {  /* the date follows, and confirms the clock */
+            memcpy(time_kept, val, sizeof time_kept);
+            time_at = port_ms();
+            time_first = true;
+            return;
+        }
+        uint32_t since = 0;
+        if (r->kind == K_DATE && time_first) {
+            memcpy(hm, time_kept, sizeof hm);
+            since = (port_ms() - time_at) / 1000u;
+        }
+        time_first = false;
         static const uint8_t length[] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
         const bool leap = now[2] % 4 == 0;  /* 2020 to 2099 */
         const int16_t most = now[1] == 2 && !leap ? 28 : length[now[1] - 1];
         clock_set(clock_utc((uint16_t)now[2], (uint8_t)now[1],
                             (uint8_t)(now[0] > most ? most : now[0]), (uint8_t)hm[0],
-                            (uint8_t)hm[1], (int8_t)s[S_ZONE], s[S_SUMMER]));
+                            (uint8_t)hm[1], (int8_t)s[S_ZONE], s[S_SUMMER]) + since);
         return;
     }
     case K_TIME: copy[r->at] = (uint8_t)val[0]; copy[r->at + 1] = (uint8_t)val[1]; break;
@@ -562,7 +591,14 @@ static void store(const row_t *r)
         break;
     }
     case K_RESET: agni_factory_reset(); go_main(); return;
-    default: copy[r->at] = (uint8_t)val[0]; break;
+    default:
+        copy[r->at] = (uint8_t)val[0];
+        if (r->at == S_PROGRAM && val[0] == PROGRAM_Z)
+            copy[r->at] = net_program();
+        /* the snowflake's mode is not offered while cooling: the moon takes its place */
+        if (r->at == S_OUTPUT && val[0] == OUTPUT_COOLING && copy[S_MODE] == MODE_SNOWFLAKE)
+            copy[S_MODE] = MODE_MOON;
+        break;
     }
     agni_settings_write(copy);
 }
@@ -605,8 +641,16 @@ static void menu_key(uint8_t b)
         } else if (b == BUTTON_OK && ++field >= fields) {
             editing = false;
             store(r);
-        } else if (b == BUTTON_ESC)
+            if (r->kind == K_CLOCK && time_first) {  /* the clock lost: the date, the next row */
+                l->sel++;
+                fields = load(row_at(l->m, l->sel), val);
+                field = 0;
+                editing = true;
+            }
+        } else if (b == BUTTON_ESC) {
             editing = false;
+            time_first = false;
+        }
         return;
     }
     switch (b) {
@@ -628,6 +672,9 @@ static void menu_key(uint8_t b)
         case K_LIST: open_list(r->at); break;
         case K_JOIN: {
             const char *qr, *manual;
+            const uint8_t net = st()[S_NETWORK];
+            if (net != NETWORK_ZIGBEE && net != NETWORK_THREAD)
+                break;  /* no network chosen: nothing to join */
             port_network_join();
             if (!port_network_joined() && port_network_code(&qr, &manual))
                 screen = CODE;  /* the setup code while the phone pairs */
@@ -765,8 +812,8 @@ static void light(uint32_t ms)
     unsigned percent = s[S_BRIGHT] * 10u;
     uint16_t lux;
 
-    if (!(fit & FITTED_LIGHT) || !s[S_LIGHT])
-        return;
+    if (!(fit & FITTED_LIGHT) || !s[S_LIGHT] || cells_state() >= CELLS_WEAK)
+        return;  /* weak cells save the light */
     if (!lit && s[S_LIGHT] == 2 && (fit & FITTED_LIGHT_SENSOR) && port_opt3001(&lux)) {
         if (lux >= s[S_THRESHOLD])
             return;
@@ -1164,8 +1211,9 @@ static void expire(uint32_t ms)
         lit = false;
         port_light(0);
     }
-    if (screen != MAIN && (due(last_press + IDLE, ms) || st()[S_RIGHTS] != RIGHTS_FREE))
-        go_main();
+    if (screen != MAIN && ((screen != CODE && due(last_press + IDLE, ms))
+                           || st()[S_RIGHTS] != RIGHTS_FREE))
+        go_main();  /* the setup code stays until the unit joins or Esc */
     if (blinking && due(blink_until, ms))
         blinking = false;
     if (identify_until && due(identify_until, ms))
@@ -1219,7 +1267,7 @@ static void schedule(uint32_t ms)
         soonest(identify_at, ms, &best);
         soonest(identify_until, ms, &best);
     }
-    if (screen != MAIN)
+    if (screen != MAIN && screen != CODE)
         soonest(last_press + IDLE, ms, &best);
     if (bt_run)
         soonest(bt_at, ms, &best);
@@ -1250,8 +1298,19 @@ void ui_buttons(uint8_t now)
     const uint8_t *s = st();
     const uint8_t down = (uint8_t)(now & ~held), up = (uint8_t)(held & ~now);
 
-    if (asleep)
+    if (asleep) {  /* the front off: the reset button alone, which lies behind the cells' cover */
+        held = (uint8_t)(now & BUTTON_RESET);
+        if (down & BUTTON_RESET) {
+            reset_from = ms;
+            reset_done = false;
+        }
+        if (held && !reset_done && due(reset_from + HOLD_RESET, ms)) {
+            reset_done = true;
+            agni_factory_reset();
+        }
+        port_wake_in(held && !reset_done ? reset_from + HOLD_RESET - ms : 0);
         return;
+    }
     if (down && alarms_ringing()) {  /* a press stops the alarm and does nothing else */
         alarms_stop();
         hush = true;
@@ -1337,7 +1396,8 @@ void ui_tick(void)
     expire(ms);
     if (minute != minute_shown) {  /* the blink's second rewrite is the minute's own */
         minute_shown = minute;
-        if (st()[S_BLINK] && screen == MAIN) {
+        /* weak cells save the blink */
+        if (st()[S_BLINK] && screen == MAIN && cells_state() < CELLS_WEAK) {
             blinking = true;
             blink_until = ms + BLINK;
         }

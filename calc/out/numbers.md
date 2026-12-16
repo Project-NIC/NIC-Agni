@@ -18,20 +18,20 @@ give for the module's sleep and for the display.
 | the front light's MOSFET off, at most | 1.000 |
 | the light sensor, its pin on through the light, at most | 0.059 |
 | the phone window, 12 a year | 0.205 |
-| the cells read every 10 s and watched through each pulse: the ADC, the N-channel MOSFET's gate | 0.009 |
-| **the rail** | **16.92** |
+| the cells read every 10 s and watched through each pulse: the ADC, the N-channel MOSFET's gate | 0.026 |
+| **the rail** | **16.94** |
 
 ## From the cells
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| the rail through the converter, efficiency 85 % | 27.38 | 31.29 |
+| the rail through the converter, efficiency 85 % | 27.40 | 31.32 |
 | the converter's own quiescent current, at most | 1.000 | 1.000 |
 | the relay's coil, 6 pulses a day | 0.139 | 0.139 |
 | the bridge asleep, at most | 0.055 | 0.055 |
 | the polarity guard's gate, at most | 0.100 | 0.100 |
 | the bridge driving the pulses, at most | 0.005 | 0.005 |
-| the same: the divider and the P-channel MOSFET's gate, at 3.6 V | 0.007 | 0.007 |
+| the same: the divider and the P-channel MOSFET's gate, at 3.6 V | 0.023 | 0.023 |
 | the cells' divider off: its two MOSFETs, at most | 2.000 | 2.000 |
 | **total** | **30.7** | **34.6** |
 | over a year, mAh | 269 | 303 |
@@ -42,7 +42,7 @@ give for the module's sleep and for the display.
 |---|---|---|
 | a wake to the parent every 7.5 s, awake 10 ms, 6.00 µA on the rail | 9.71 | 11.09 |
 | **total, with the above** | **40.4** | **45.7** |
-| over a year, mAh | 354 | 400 |
+| over a year, mAh | 354 | 401 |
 | a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
 ## Switching most
@@ -50,9 +50,9 @@ give for the module's sleep and for the display.
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
 | 200 pulses a day instead of 6, a unit beside a heater: the total | 35.4 | 39.3 |
-| over a year, mAh | 310 | 344 |
+| over a year, mAh | 310 | 345 |
 | the same on a Zigbee network | 45.1 | 50.4 |
-| over a year, mAh | 395 | 441 |
+| over a year, mAh | 395 | 442 |
 
 ## The phone window at its most
 
@@ -85,11 +85,18 @@ give for the module's sleep and for the display.
 
 | what | value |
 |---|---|
-| the divider on for a reading, 256 samples at 1 Msps | 0.3 ms |
-| a reading's charge at 3.6 V: the divider, the gates and their resistors, the ADC | 155 nC |
+| the divider on for a reading, 256 samples at 0.305 Msps | 1.0 ms |
+| a reading's charge at 3.6 V: the divider, the gates and their resistors, the ADC | 481 nC |
 | the rail held by the converter's output capacitor alone, 13.6 µF, from 3.3 to 1.71 V, the processor awake | 7 ms |
 | a coil pulse, the shortest | 20 ms |
 | a pulse cut at 1.8 V, above the converter's highest stop, 1.68 V | 120 mV over it |
+
+## The clock on VBAT
+
+| what | value |
+|---|---|
+| the clock held by the 2 capacitors at VBAT, 13.6 µF each at their least, from 3.3 to 1.55 V at 0.505 µA | 94 s |
+| the clock held by the 2 capacitors at VBAT, 17.7 µF each typical, from 3.3 to 1.55 V at 0.505 µA | 123 s |
 
 ## The relay's coil
 

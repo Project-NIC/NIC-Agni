@@ -30,6 +30,7 @@
 #include "zcl/general/zcl.wcm.h"
 
 #include "../port.h"
+#include "../../core/agni.h"
 #include "../../core/crc32.h"
 #include "../../core/frames.h"
 #include "../../core/net.h"
@@ -318,6 +319,9 @@ bool port_frame(const uint8_t *frame, unsigned n)
 static struct ZigBeeT *zb;
 static struct ZbZclClusterT *therm, *therm_ui, *temp, *rh, *timec, *onoff;
 static bool joined, joining, dirty;
+static bool stopped;    /* the unit left the network: a joining that ends after it is undone */
+static bool forget_due; /* the kept copies to erase and the leaving to tell, from the main loop */
+static bool left_told;  /* the network told the unit to leave: the core told from the main loop */
 static uint32_t poll_at;
 static int32_t held[NET_ITEMS];  /* the core's last report of each item */
 static bool held_any[NET_ITEMS];
@@ -623,11 +627,43 @@ static void persist_changed(struct ZigBeeT *z, void *arg)
     dirty = true;
 }
 
+/* Off the network: the kept copies erased, so that no start finds it again. */
+static void forget(void)
+{
+    joined = joining = dirty = false;
+    struct keep_head h;
+    for (unsigned page = 0; page < 2u; page++)
+        if (port_flash_read(REGION_NETWORK, page * 4096u, &h, sizeof h) && h.number != 0xFFFFFFFFu)
+            (void)port_flash_erase(REGION_NETWORK, page);
+}
+
+static void leave_done(struct ZbNlmeLeaveConfT *conf, void *arg) { (void)conf; (void)arg; }
+
+/* The network's leave, as the gateway sends it when the unit is removed there: Zigbee's
+ * NLME-LEAVE.indication names no address where the device itself is the one removed; the unit's
+ * own address is taken the same, which of the two ST's stack gives **not read**. A leave that
+ * asks for a rejoin keeps the network. Only noted here, inside the stack's call. */
+static enum zb_msg_filter_rc leave_seen(struct ZigBeeT *z, uint32_t id, void *msg, void *arg)
+{
+    const struct ZbNlmeLeaveIndT *i = msg;
+    (void)arg;
+    if (id == ZB_MSG_FILTER_LEAVE_IND && !i->rejoin
+        && (i->deviceAddr == 0u || i->deviceAddr == ZbExtendedAddress(z)))
+        left_told = true;
+    return ZB_MSG_CONTINUE;
+}
+
 static void started(enum ZbStatusCodeT status, void *arg)
 {
     (void)arg;
     joining = false;
     joined = status == ZB_STATUS_SUCCESS;
+    if (joined && stopped) {  /* left meanwhile: off it again */
+        const enum ZbStatusCodeT asked = ZbLeaveReq(zb, leave_done, NULL);
+        (void)asked;
+        joined = false;
+        return;
+    }
     if (joined) {
         poll_at = port_ms() + POLL_MS;
         dirty = true;
@@ -712,12 +748,17 @@ static bool zigbee_start(void)
             apply((net_item_t)k, held[k]);
 
     (void)ZbPersistNotifyRegister(zb, persist_changed, NULL);
+    (void)ZbMsgFilterRegister(zb, ZB_MSG_FILTER_LEAVE_IND, ZB_MSG_DEFAULT_PRIO, leave_seen, NULL);
     struct keep_head h;
-    if (newest(&h) >= 0) {
-        joining = true;
-        if (ZbStartupPersist(zb, keep_buf, h.len, NULL, started, NULL) != ZB_STATUS_SUCCESS)
-            joining = false;
+    if (newest(&h) < 0)
+        return true;
+    if (agni_settings()[S_NETWORK] != NETWORK_ZIGBEE || stopped) {
+        forget_due = true;  /* a network kept that the settings no longer name */
+        return true;
     }
+    joining = true;
+    if (ZbStartupPersist(zb, keep_buf, h.len, NULL, started, NULL) != ZB_STATUS_SUCCESS)
+        joining = false;
     return true;
 }
 
@@ -748,7 +789,20 @@ void port_network_join(void)
                                  | MCP_ASSOC_CAP_ALT_COORD | MCP_ASSOC_CAP_PWR_SRC);
     cfg.endDeviceTimeout = ED_TIMEOUT;
     joined = false;
+    stopped = false;
     joining = ZbStartup(zb, &cfg, started, NULL) == ZB_STATUS_SUCCESS;
+}
+
+/* The unit leaves: the network told where the unit is on it, the leave's answer not waited for,
+ * and the kept copies erased. Before the radio's core is ready the erase alone, at its start. */
+void port_network_leave(void)
+{
+    stopped = true;
+    if (ready && zb && joined) {
+        const enum ZbStatusCodeT asked = ZbLeaveReq(zb, leave_done, NULL);
+        (void)asked;
+    }
+    forget();
 }
 
 static void polled(struct ZbNlmeSyncConfT *conf, void *arg) { (void)conf; (void)arg; }
@@ -789,7 +843,7 @@ void radio_start(void)
     TL_Enable();
 }
 
-void radio_poll(void)
+void radio_events(void)
 {
     if (sys_evt) {
         sys_evt = false;
@@ -800,6 +854,20 @@ void radio_poll(void)
         hci_user_evt_proc();
     }
     zigbee_work();
+    if (forget_due) {
+        forget_due = false;
+        forget();
+    }
+    if (left_told) {
+        left_told = false;
+        forget();
+        net_left();
+    }
+}
+
+void radio_poll(void)
+{
+    radio_events();
     if (joined && (int32_t)(port_ms() - poll_at) >= 0) {
         poll_at += POLL_MS;
         if ((int32_t)(port_ms() - poll_at) >= 0)

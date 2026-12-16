@@ -975,8 +975,13 @@ static void programs_find(void)
 
 static void programs_check(void)
 {
-    if ((agni_settings()[S_NETWORK] == NETWORK_THREAD) == CARRIES_THREAD)
-        return;
+    const uint8_t net = agni_settings()[S_NETWORK];
+    const bool named = CARRIES_THREAD ? net == NETWORK_THREAD : net == NETWORK_ZIGBEE;
+    const enum radio_net kept = named ? RADIO_NET_NONE : radio_net();
+    if (kept == RADIO_NET_KEPT)
+        port_network_leave();  /* a network the settings no longer name: left and erased */
+    if ((net == NETWORK_THREAD) == CARRIES_THREAD || kept != RADIO_NET_NONE)
+        return;  /* the other program only once this one's network is left */
     if (other && boot_request_upgrade(BOOT_UPGRADE_PERMANENT) == 0)
         sys_reboot(SYS_REBOOT_WARM);
     uint8_t s[SETTINGS_SIZE];
@@ -1044,8 +1049,28 @@ static void pins(void)
     line_on(LID, true);
 }
 
+/* The front off at a start, the core not started: the reset button, which lies behind the cells'
+ * cover, held for 5 s makes a factory reset (agni_reset_asleep()), the stacks not started and so
+ * the network not told: what a stack keeps is left at the next start with the front on
+ * (programs_check). Then, or where the button is let go before, back once it is free. */
+#define RESET_HOLD_MS 5000u
+
+static void reset_asleep(void)
+{
+    const uint32_t from = port_ms();
+    bool done = false;
+    while (port_lid() && (port_buttons() & BUTTON_RESET)) {
+        if (!done && port_ms() - from >= RESET_HOLD_MS) {
+            agni_reset_asleep();
+            done = true;
+        }
+        k_msleep(10);
+    }
+}
+
 /* System OFF, the SYSCOUNTER alone running, until the lid switch changes: its pin senses the
- * level it has not, every other sense off and the latches cleared, so that nothing else wakes it.
+ * level it has not; with the front off the reset button's pin senses a press too, on its
+ * pull-up; every other sense off and the latches cleared, so that nothing else wakes it.
  * RESETREAS cleared, or it wakes at once (5.2); GRTC's wake, which Zephyr's call needs, in
  * 30 days. The outputs keep their levels; the wake is a start. A lid moved meanwhile wakes it at
  * once. Zephyr's call stops the kernel's timer: there is no way back but the start. */
@@ -1056,7 +1081,9 @@ static void standby(void)
     const bool off = port_lid();
     for (unsigned k = 0; k < BUTTONS; k++) {
         line_on(buttons[k].pin, false);
-        nrf_gpio_cfg_sense_set(buttons[k].pin, NRF_GPIO_PIN_NOSENSE);
+        nrf_gpio_cfg_sense_set(buttons[k].pin, off && buttons[k].bit == BUTTON_RESET
+                                                   ? NRF_GPIO_PIN_SENSE_LOW
+                                                   : NRF_GPIO_PIN_NOSENSE);
     }
     line_on(LID, false);
     nrf_gpio_cfg_sense_set(LID, off ? NRF_GPIO_PIN_SENSE_HIGH : NRF_GPIO_PIN_SENSE_LOW);
@@ -1094,8 +1121,10 @@ int main(void)
 {
     pins();
     clock_start();
-    if (port_lid())
-        standby();  /* the front off at the start: asleep until it is on, the core not woken */
+    if (port_lid()) {  /* the front off at the start: asleep until it is on, the core not woken */
+        reset_asleep();
+        standby();
+    }
     watchdog();
     vcom_init();
     find_fitted();
@@ -1116,8 +1145,10 @@ int main(void)
                 line_on(buttons[k].pin, true);
             agni_wake(AGNI_LID);
         }
-        if (lid_sleep)
+        if (lid_sleep) {
+            reset_asleep();
             standby();
+        }
         if (take(&woke_button)) {
             k_msleep(SETTLE_MS);
             take(&woke_button);

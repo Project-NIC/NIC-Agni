@@ -29,7 +29,8 @@ static int failed;
 static void to_unit(uint8_t op, uint8_t item, uint8_t part, const void *data, unsigned n)
 {
     uint8_t f[FRAME_SIZE] = {op, item, part};
-    memcpy(f + 3, data, n);
+    if (n)
+        memcpy(f + 3, data, n);
     frames_received(f, 3 + n);
 }
 
@@ -88,6 +89,21 @@ static void new_cells(void)
 {
     events_add(EVENT_LID);
     cells_start(0);
+}
+
+/* The time goes on by s seconds: the clock and the unit's own running time together. */
+static void go(uint32_t s)
+{
+    host.utc += s;
+    host.ms += s * 1000u;
+}
+
+/* The unit's running time set to t s, for what calls the regulation alone: the durations run by
+ * it, the dips' times by the clock given. A start takes it first, the count going back. */
+static uint32_t at(uint32_t t)
+{
+    host.ms = t * 1000u;
+    return t;
 }
 
 /* The time goes on by ms, the ui's wakes taken as they fall due. */
@@ -240,48 +256,48 @@ int main(void)
     CHECK(programs_now(s, &gw, false, 0, 7 * 60).centi == SET_HOLD);  /* stopped: holds */
 
     /* the hysteresis, even about the set temperature: 21 C at +-0.25 C */
-    regulate_start(0);
+    regulate_start(at(0));
     CHECK(!host.relay && !regulate_heating());
-    regulate_tick(2076, 2100, NO_FROST, 5, true, false, 0);
+    regulate_tick(2076, 2100, NO_FROST, 5, true, false, at(0));
     CHECK(!regulate_heating());
-    regulate_tick(2075, 2100, NO_FROST, 5, true, false, 0);
+    regulate_tick(2075, 2100, NO_FROST, 5, true, false, at(0));
     CHECK(regulate_heating() && host.relay);
-    regulate_tick(2124, 2100, NO_FROST, 5, true, false, 0);
+    regulate_tick(2124, 2100, NO_FROST, 5, true, false, at(0));
     CHECK(regulate_heating());
-    regulate_tick(2125, 2100, NO_FROST, 5, true, false, 0);
+    regulate_tick(2125, 2100, NO_FROST, 5, true, false, at(0));
     CHECK(!regulate_heating() && !host.relay);
-    regulate_tick(2000, 2100, NO_FROST, 20, true, false, 0);  /* at +-1 C it starts at 20 C */
+    regulate_tick(2000, 2100, NO_FROST, 20, true, false, at(0));  /* at +-1 C it starts at 20 C */
     CHECK(regulate_heating());
-    regulate_tick(2000, 2100, NO_FROST, 20, false, false, 0); /* a thermometer: off */
+    regulate_tick(2000, 2100, NO_FROST, 20, false, false, at(0)); /* a thermometer: off */
     CHECK(!regulate_heating());
-    regulate_tick(2000, 2100, NO_FROST, 20, true, false, 0);
+    regulate_tick(2000, 2100, NO_FROST, 20, true, false, at(0));
     regulate_off(true);                   /* the output off by hand */
-    regulate_tick(2000, 2100, NO_FROST, 20, true, false, 0);
+    regulate_tick(2000, 2100, NO_FROST, 20, true, false, at(0));
     CHECK(!regulate_heating() && !host.relay);
     regulate_off(false);
-    regulate_tick(2000, 2100, NO_FROST, 20, true, false, 0);
+    regulate_tick(2000, 2100, NO_FROST, 20, true, false, at(0));
     CHECK(regulate_heating());
 
     /* the open window: 2 C in a minute stops it for 20 min, or until the room is back */
-    regulate_start(1000);
+    regulate_start(at(1000));
     for (uint32_t t = 1000; t <= 1060; t += 10)
-        regulate_tick(t < 1060 ? 2000 : 1800, 2100, NO_FROST, 5, true, true, t);
+        regulate_tick(t < 1060 ? 2000 : 1800, 2100, NO_FROST, 5, true, true, at(t));
     CHECK(regulate_window() && !regulate_heating());
-    regulate_tick(1800, 2100, NO_FROST, 5, true, true, 1000 + 60 + 20 * 60 - 10);
+    regulate_tick(1800, 2100, NO_FROST, 5, true, true, at(1000 + 60 + 20 * 60 - 10));
     CHECK(regulate_window());
-    regulate_tick(1800, 2100, NO_FROST, 5, true, true, 1000 + 60 + 20 * 60);
+    regulate_tick(1800, 2100, NO_FROST, 5, true, true, at(1000 + 60 + 20 * 60));
     CHECK(!regulate_window() && regulate_heating());
 
     /* the test pulse: only where the relay has not switched for 24 hours */
-    regulate_start(5000);
+    regulate_start(at(5000));
     unsigned pulses = host.pulses;
-    regulate_test(5000 + 86399);
+    regulate_test(at(5000 + 86399));
     CHECK(host.pulses == pulses);
-    regulate_test(5000 + 86400);
+    regulate_test(at(5000 + 86400));
     CHECK(host.pulses == pulses + 1 && !host.relay);
-    regulate_test(5000 + 86400 + 10);
+    regulate_test(at(5000 + 86400 + 10));
     CHECK(host.pulses == pulses + 1);
-    regulate_test(5000 + 2 * 86400);
+    regulate_test(at(5000 + 2 * 86400));
     CHECK(host.pulses == pulses + 2);
 
     /* cooling, the heating turned over: 21 C at +-0.25 C cools from 21.25 C to 20.75 C */
@@ -290,12 +306,12 @@ int main(void)
     CHECK(settings_check(s) == -1);
     s[S_MODE] = MODE_SNOWFLAKE;
     CHECK(settings_check(s) == S_MODE);
-    regulate_start(0);
-    regulate_tick(-2124, -2100, NO_FROST, 5, true, false, 0);
+    regulate_start(at(0));
+    regulate_tick(-2124, -2100, NO_FROST, 5, true, false, at(0));
     CHECK(!regulate_heating());
-    regulate_tick(-2125, -2100, NO_FROST, 5, true, false, 0);
+    regulate_tick(-2125, -2100, NO_FROST, 5, true, false, at(0));
     CHECK(regulate_heating() && host.relay);
-    regulate_tick(-2075, -2100, NO_FROST, 5, true, false, 0);
+    regulate_tick(-2075, -2100, NO_FROST, 5, true, false, at(0));
     CHECK(!regulate_heating() && !host.relay);
     settings_defaults(s);
 
@@ -309,25 +325,25 @@ int main(void)
 
     /* the cells: fresh ones pass the start's test, strong; their own values taken */
     CHECK(!cells_start(0));
-    regulate_start(0);
+    regulate_start(at(0));
     CHECK(cells_state() == CELLS_STRONG && !host.relay);
     CHECK(cells_own().rest_mv == 3200 && cells_own().coil_mv == 3100);
     CHECK(cells_own().mohm > 300 && cells_own().mohm < 2000);
     host.radio_mv = 2100;                 /* bad under the radio's load: no pulse follows */
     pulses = host.pulses;
     new_cells();
-    regulate_start(0);
+    regulate_start(at(0));
     CHECK(cells_state() == CELLS_BAD && cells_spent() && host.pulses == pulses);
     host.radio_mv = 3190;                 /* 3.2 V falling to 2.5 V under the coil: bad */
     host.pulse_mv = 2500;
     new_cells();
-    regulate_start(0);
+    regulate_start(at(0));
     CHECK(cells_state() == CELLS_BAD);
 
     /* the headroom as a share of their own, 1 V when put in */
     host.pulse_mv = 3100;
     new_cells();
-    regulate_start(0);
+    regulate_start(at(0));
     cells_pulse(true, 2550, 100);         /* 45 %: medium */
     CHECK(cells_state() == CELLS_MEDIUM);
     cells_pulse(true, 2700, 200);         /* 60 %: strong again */
@@ -337,15 +353,15 @@ int main(void)
     cells_pulse(true, 3000, 400);
     CHECK(cells_state() == CELLS_WEAK);
     cells_lid(true, 450);                 /* until the cover is opened */
-    cells_lid(false, 500);                /* back with the same cells: their values kept */
     host.pulse_mv = 3000;
-    regulate_start(500);
-    CHECK(cells_state() == CELLS_STRONG && cells_own().coil_mv == 3100);
+    cells_lid(false, 500);                /* back: the cells' own values taken anew */
+    regulate_start(at(500));
+    CHECK(cells_state() == CELLS_STRONG && cells_own().coil_mv == 3000);
     host.cells_mv = 2650;                 /* NiMH, 0.45 V of headroom when put in: strong */
     host.radio_mv = 2640;
     host.pulse_mv = 2550;
     new_cells();
-    regulate_start(0);
+    regulate_start(at(0));
     CHECK(cells_state() == CELLS_STRONG);
     cells_pulse(true, 2290, 100);         /* 190 mV: below the least headroom */
     CHECK(cells_state() == CELLS_WEAK);
@@ -353,7 +369,7 @@ int main(void)
     host.radio_mv = 2390;
     host.pulse_mv = 2280;
     new_cells();
-    regulate_start(0);
+    regulate_start(at(0));
     CHECK(cells_state() == CELLS_WEAK);
 
     /* empty under the coil as it switches on: the relay reset at once */
@@ -361,39 +377,40 @@ int main(void)
     host.radio_mv = 3190;
     host.pulse_mv = 3100;
     new_cells();
-    regulate_start(0);
+    regulate_start(at(0));
     host.pulse_mv = 2050;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, 10);
+    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(10));
     CHECK(cells_state() == CELLS_EMPTY && cells_spent() && !host.relay && !regulate_heating());
     host.pulse_mv = 3100;                 /* a cut switching: a reset once a minute */
     new_cells();
-    regulate_start(0);
+    regulate_start(at(0));
     host.cut = true;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, 10);
+    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(10));
     CHECK(cells_state() == CELLS_EMPTY && !cells_spent());
     pulses = host.pulses;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, 60);
+    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(60));
     CHECK(host.pulses == pulses);
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, 70);
+    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(70));
     CHECK(host.pulses == pulses + 1 && !cells_spent());
     host.cut = false;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, 130);
+    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(130));
     CHECK(host.pulses == pulses + 2 && !host.relay && cells_spent());
     new_cells();                          /* a cut test pulse finds it reset already */
-    regulate_start(0);
+    regulate_start(at(0));
     host.cut = true;
     pulses = host.pulses;
-    regulate_test(86400);
+    regulate_test(at(86400));
     CHECK(host.pulses == pulses + 1 && cells_spent());
     host.cut = false;
 
     /* every pulse leaves a dip: its bottom and what the cells recovered to */
     new_cells();
-    regulate_start(0);
+    regulate_start(at(0));
     host.pulse_mv = 2900;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, 10);
-    cells_tick(2000);
-    cells_tick(2000);
+    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(10));
+    cells_room(2000);
+    cells_tick();
+    cells_tick();
     CHECK(cells_dips(d) == 2 && d[0].bottom_mv == 3100 && d[1].bottom_mv == 2900);
     CHECK(d[1].peak_mv == 3200 && d[1].time == 10);
     host.pulse_mv = 3100;
@@ -408,7 +425,7 @@ int main(void)
     agni_wake(AGNI_TICK);
     CHECK(agni_set() == 2100 && host.relay);  /* 20 C under the sun's 21 C less 0.25 C */
     for (unsigned i = 0; i < 86400 / AGNI_TICK_S; i++) {  /* a day of wakes runs through */
-        host.utc += AGNI_TICK_S;
+        go(AGNI_TICK_S);
         agni_wake(AGNI_TICK);
     }
 
@@ -540,13 +557,15 @@ int main(void)
     CHECK(gathered(from, 8, item, sizeof item) == 37 && item[0] == 1 && item[4] == SETTINGS_LAYOUT);
     memcpy(challenge, item + 21, 16);
     from = host.frames;
-    to_unit(1, 1, 0, NULL, 0);            /* the settings, 205 B in 13 parts */
+    to_unit(1, 1, 0, NULL, 0);            /* the settings, in 13 parts */
     CHECK(gathered(from, 1, item, sizeof item) == SETTINGS_SIZE);
     CHECK(memcmp(item, agni_settings(), SETTINGS_SIZE) == 0 && host.frames == from + 14);
     from = host.frames;
     const uint8_t when[4] = {0x80, 0xf3, 0x20, 0x6b};  /* 2026-12-15 08:00 UTC since 1970 */
     signed_write(6, when, 4, zero, challenge, 0);
     CHECK(taken(from, 6, when, 4) && host.utc == 0x6b20f380u - 946684800u);
+    frames_tick();
+    CHECK(host.window);                   /* the window runs by the unit's time, not the clock */
     memcpy(s, agni_settings(), SETTINGS_SIZE);
     s[S_SUN] = 44;                        /* 22 C */
     from = host.frames;
@@ -578,11 +597,21 @@ int main(void)
     from = host.frames;
     to_unit(1, 0, 0, NULL, 0);
     CHECK(host.sent[from][0] == 4 && host.sent[from][3] == 3 && host.sent[from][4] == 0x58);
-    host.utc += 600;                      /* the lock over; frames keep the window */
+    go(600);                      /* the lock over; frames keep the window */
     from = host.frames;
     s[S_SUN] = 40;
     signed_write(1, s, SETTINGS_SIZE, password, challenge, 3);
     CHECK(taken(from, 1, s, SETTINGS_SIZE) && agni_settings()[S_SUN] == 40);
+
+    /* the output off by hand shows in the state, and command 3 puts it back on */
+    regulate_off(true);
+    from = host.frames;
+    to_unit(1, 0, 0, NULL, 0);
+    CHECK(gathered(from, 0, item, sizeof item) == AGNI_STATE_SIZE && (item[6] & 2));
+    from = host.frames;
+    const uint8_t back_on = 3;
+    signed_write(7, &back_on, 1, password, challenge, 4);
+    CHECK(taken(from, 7, &back_on, 1) && !regulate_is_off());
 
     /* the events' log read while the port's queue fills and empties */
     char line[128];
@@ -609,19 +638,19 @@ int main(void)
     CHECK(!host.window);
     frames_open();
     for (unsigned i = 0; i < 5; i++) {
-        host.utc += 100;
+        go(100);
         to_unit(1, 0, 0, NULL, 0);
         frames_tick();
     }
     CHECK(host.window);
-    host.utc += 100;
+    go(100);
     frames_tick();
     CHECK(!host.window);
     frames_open();
-    host.utc += 119;
+    go(119);
     frames_tick();
     CHECK(host.window);
-    host.utc += 1;
+    go(1);
     frames_tick();
     CHECK(!host.window);
 
@@ -634,11 +663,11 @@ int main(void)
     host.room_rh = 4520;
     agni_wake(AGNI_START);
     CHECK(host.lcd_lines == 240);
-    host.utc += 10;
+    go(10);
     agni_wake(AGNI_TICK);                 /* U1's sun, 21 C */
     CHECK(agni_set() == 2100);
     unsigned written = host.lcd_lines;
-    host.utc += 10;
+    go(10);
     agni_wake(AGNI_TICK);
     CHECK(host.lcd_lines == written);       /* nothing changed, nothing written */
     dump("main");
@@ -771,23 +800,53 @@ int main(void)
     CHECK(qr_wrong == 0);
     CHECK(!qr_make("MT:o4", q) && !qr_make("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%", q));
 
-    /* on Thread, Join shows the setup code, its QR code's corner at 20, 58, and Esc the menu */
-    memcpy(s, agni_settings(), SETTINGS_SIZE);
-    s[S_NETWORK] = NETWORK_THREAD;
-    agni_settings_write(s);
-    host.qr = "MT:O4CT342C00KA0648G00";
-    host.manual = "34970112332";
+    /* Join where a network is chosen alone; on Thread it shows the setup code, its QR code's
+     * corner at 20, 58, which stays past the menu's half minute until Esc: the menu again */
     tap(BUTTON_MENU, 1);
     tap(BUTTON_UP, 3);
     tap(BUTTON_OK, 1);                    /* Network */
     tap(BUTTON_DOWN, 1);
-    tap(BUTTON_OK, 1);                    /* Join */
+    tap(BUTTON_OK, 1);                    /* Join, no network chosen */
+    CHECK(!host.joining);
+    tap(BUTTON_MENU, 1);
+    host.fitted |= FITTED_THREAD;
+    memcpy(s, agni_settings(), SETTINGS_SIZE);
+    s[S_NETWORK] = NETWORK_THREAD;
+    CHECK(agni_settings_write(s));
+    host.qr = "MT:O4CT342C00KA0648G00";
+    host.manual = "34970112332";
+    tap(BUTTON_MENU, 1);
+    tap(BUTTON_UP, 3);
+    tap(BUTTON_OK, 1);
+    tap(BUTTON_DOWN, 1);
+    tap(BUTTON_OK, 1);
     CHECK(host.joining);
     dump("code");
     CHECK(black(20, 58) && !black(19, 58) && !black(20, 57) && !black(299, 80));
+    run_ms(40000);
+    agni_wake(AGNI_TICK);
+    CHECK(black(20, 58) && !black(299, 80));
     tap(BUTTON_ESC, 1);
     CHECK(black(299, 80));               /* the menu, Join chosen */
     tap(BUTTON_MENU, 1);
+
+    /* joined: the network into the events, once; the setting to none: the network left, and that
+     * written too */
+    const unsigned left = host.left;
+    CHECK(events_network() == NETWORK_NONE);
+    host.joined = true;
+    agni_wake(AGNI_TICK);
+    agni_wake(AGNI_TICK);
+    CHECK(events_network() == NETWORK_THREAD);
+    uint32_t ev_utc;
+    uint8_t ev = 0, ev_before = 0;
+    CHECK(events_get(events_count() - 1, &ev_utc, &ev) && ev == EVENT_NETWORK);
+    CHECK(events_get(events_count() - 2, &ev_utc, &ev_before) && ev_before != EVENT_NETWORK);
+    s[S_NETWORK] = NETWORK_NONE;
+    CHECK(agni_settings_write(s));
+    CHECK(host.left == left + 1 && !host.joined && !host.joining);
+    CHECK(events_network() == NETWORK_NONE);
+    host.fitted &= (uint8_t)~FITTED_THREAD;
 
     /* the gateway's Identify: the picture turned over every half second, for 2 s */
     const uint8_t shown = host.lcd[120][10];
@@ -826,8 +885,9 @@ int main(void)
     press(BUTTON_FUNCTION, 2100);
     CHECK(agni_set() == base + 200);
     press(BUTTON_FUNCTION, 2100);
-    CHECK(agni_set() == base + 200 && events_count() == n_events + 2);
-    host.utc += 7200;
+    /* (the count falls by a page's 64 where the ring turns) */
+    CHECK(agni_set() == base + 200 && (events_count() - n_events + 64u) % 64u == 2u);
+    go(7200);
     CHECK(agni_set() == base);
 
     /* the front light at a press, off after its time */
@@ -844,7 +904,7 @@ int main(void)
     memcpy(s, agni_settings(), SETTINGS_SIZE);
     s[S_BLINK] = 1;
     agni_settings_write(s);
-    host.utc += 60;
+    go(60);
     written = host.lcd_lines;
     agni_wake(AGNI_TICK);
     CHECK(host.lcd_lines == written + 240 && host.wake_in == 500);
@@ -964,11 +1024,11 @@ int main(void)
     agni_wake(AGNI_ALARM);
     CHECK(host.volume == 3);
     for (unsigned k = 0; k < 59; k++) {
-        host.utc += 10;
+        go(10);
         agni_wake(AGNI_TICK);
     }
     CHECK(host.volume == 3);
-    host.utc += 20;
+    go(20);
     agni_wake(AGNI_TICK);
     CHECK(host.volume == 0);
     host.utc = mon6 + 4 * 86400 + 3600;              /* Friday 07:00: Saturday's 8:00 next */
@@ -1056,6 +1116,172 @@ int main(void)
     CHECK(agni_settings()[S_ZONE] == 3);
     press(BUTTON_RESET, 5100);
     CHECK(agni_settings()[S_ZONE] == 1);
+    s[S_ZONE] = 3;                        /* the front off, the unit asleep: that button alone */
+    agni_settings_write(s);
+    host.lid = true;
+    agni_wake(AGNI_LID);
+    press(BUTTON_MENU, 6000);
+    CHECK(!host.window && agni_settings()[S_ZONE] == 3);
+    press(BUTTON_RESET, 4800);
+    CHECK(agni_settings()[S_ZONE] == 3);
+    press(BUTTON_RESET, 5100);
+    CHECK(agni_settings()[S_ZONE] == 1 && host.wake_in == 0);
+    s[S_ZONE] = 3;                        /* a port that sleeps without the core calls this */
+    agni_settings_write(s);
+    agni_reset_asleep();
+    CHECK(agni_settings()[S_ZONE] == 1);
+    host.lid = false;
+    host.asleep = false;
+    agni_wake(AGNI_LID);
+
+    /* the room's sensor: a reading that fails keeps the last one and shows the fault; three in a
+     * row, or none since the start, and the output is off until one comes */
+    int16_t room;
+    host.cells_mv = 3200;
+    host.radio_mv = 3190;
+    host.pulse_mv = 3100;
+    host.room_centi = 500;
+    host.sensor_fails = true;
+    host.lid = true;
+    agni_wake(AGNI_LID);
+    host.lid = false;
+    agni_wake(AGNI_START);
+    agni_wake(AGNI_TICK);
+    CHECK(!host.relay && !agni_room(&room));          /* none since the start */
+    host.sensor_fails = false;
+    go(10);
+    agni_wake(AGNI_TICK);
+    CHECK(host.relay && agni_room(&room) && room == 500);
+    host.sensor_fails = true;
+    for (unsigned i = 0; i < 2; i++) {
+        go(10);
+        agni_wake(AGNI_TICK);
+        CHECK(host.relay && !agni_room(&room) && room == 500);  /* the last one holds */
+    }
+    go(10);
+    agni_wake(AGNI_TICK);
+    CHECK(!host.relay);                               /* the third: off */
+    host.sensor_fails = false;
+    go(10);
+    agni_wake(AGNI_TICK);
+    CHECK(host.relay);
+    host.room_centi = 2147;
+
+    /* the cells' own values keep the room's temperature, from the first ones on, and are taken
+     * anew after every opening of the cover */
+    host.lid = true;
+    agni_wake(AGNI_LID);
+    host.pulse_mv = 3050;
+    host.lid = false;
+    agni_wake(AGNI_LID);
+    CHECK(cells_own().coil_mv == 3050 && cells_own().centi == 2147);
+    host.pulse_mv = 3100;
+
+    /* the raise and the open window run by the unit's time: the clock set back or on changes
+     * neither */
+    go(10);
+    agni_wake(AGNI_TICK);
+    agni_raise();
+    CHECK(agni_raised());
+    clock_set(port_clock() + 3 * 3600u);
+    agni_wake(AGNI_TICK);
+    CHECK(agni_raised());
+    go(7200);
+    agni_wake(AGNI_TICK);
+    CHECK(!agni_raised());
+
+    /* the zone: -12 to +14 hours */
+    memcpy(s, agni_settings(), SETTINGS_SIZE);
+    s[S_ZONE] = 14;
+    CHECK(settings_check(s) == -1);
+    s[S_ZONE] = 15;
+    CHECK(settings_check(s) == S_ZONE);
+    s[S_ZONE] = (uint8_t)-12;
+    CHECK(settings_check(s) == -1);
+    s[S_ZONE] = (uint8_t)-13;
+    CHECK(settings_check(s) == S_ZONE);
+
+    /* the gateway's program: Z, and T on Thread, the one going over to the other with the
+     * network; the other network's refused; T's set temperature written while T runs */
+    memcpy(s, agni_settings(), SETTINGS_SIZE);
+    s[S_PROGRAM] = PROGRAM_T;
+    CHECK(!agni_settings_write(s));
+    s[S_PROGRAM] = PROGRAM_Z;
+    CHECK(agni_settings_write(s) && net_program() == PROGRAM_Z);
+    host.fitted |= FITTED_THREAD;
+    s[S_NETWORK] = NETWORK_THREAD;
+    CHECK(agni_settings_write(s));
+    CHECK(agni_settings()[S_PROGRAM] == PROGRAM_T && net_program() == PROGRAM_T);
+    CHECK(!net_write(NET_PROGRAM, PROGRAM_Z) && net_write(NET_PROGRAM, PROGRAM_U1));
+    CHECK(!net_write(NET_SET, 2250));
+    CHECK(net_write(NET_SCHEDULE, 1) && agni_settings()[S_PROGRAM] == PROGRAM_T);
+    CHECK(net_write(NET_SET, 2250));
+    agni_wake(AGNI_TICK);
+    CHECK(agni_set() == 2250);
+    memcpy(s, agni_settings(), SETTINGS_SIZE);
+    s[S_NETWORK] = NETWORK_NONE;
+    CHECK(agni_settings_write(s) && agni_settings()[S_PROGRAM] == PROGRAM_Z);
+    host.fitted &= (uint8_t)~FITTED_THREAD;
+    agni_factory_reset();
+
+    /* cooling chosen in the snowflake's mode, which cooling has not: the moon takes its place */
+    memcpy(s, agni_settings(), SETTINGS_SIZE);
+    s[S_MODE] = MODE_SNOWFLAKE;
+    CHECK(agni_settings_write(s));
+    tap(BUTTON_MENU, 1);
+    tap(BUTTON_UP, 5);
+    tap(BUTTON_OK, 1);                    /* Use */
+    tap(BUTTON_UP, 2);
+    tap(BUTTON_OK, 1);
+    CHECK(agni_settings()[S_OUTPUT] == OUTPUT_COOLING && agni_settings()[S_MODE] == MODE_MOON);
+    tap(BUTTON_MENU, 1);
+    agni_factory_reset();
+
+    /* weak cells save the front light */
+    memcpy(s, agni_settings(), SETTINGS_SIZE);
+    s[S_LIGHT] = 1;
+    s[S_BRIGHT] = 8;
+    agni_settings_write(s);
+    run_ms(20000);
+    tap(BUTTON_ESC, 1);
+    CHECK(host.light == 80);
+    run_ms(20000);
+    cells_pulse(true, 2290, port_clock());
+    CHECK(cells_state() == CELLS_WEAK && host.light == 0);
+    tap(BUTTON_ESC, 1);
+    CHECK(host.light == 0);
+    host.lid = true;
+    agni_wake(AGNI_LID);
+    host.lid = false;
+    host.asleep = false;
+    agni_wake(AGNI_LID);
+    CHECK(cells_state() == CELLS_STRONG);
+    agni_factory_reset();
+
+    /* the clock lost: the time set from the menu leads on to the date, which confirms it; the
+     * time runs on meanwhile, and the year starts at 2020 */
+    host.clock_kept = false;
+    host.utc = 0;
+    agni_wake(AGNI_START);
+    CHECK(!clock_known());
+    tap(BUTTON_MENU, 1);
+    tap(BUTTON_DOWN, 3);
+    tap(BUTTON_OK, 2);                    /* Clock, Time: 01:00 where the zone is +1 */
+    tap(BUTTON_UP, 6);
+    tap(BUTTON_OK, 1);
+    tap(BUTTON_UP, 5);
+    tap(BUTTON_OK, 1);                    /* 07:05: the date follows */
+    CHECK(!clock_known() && host.utc == 0);
+    tap(BUTTON_UP, 15);
+    tap(BUTTON_OK, 1);
+    tap(BUTTON_DOWN, 1);
+    tap(BUTTON_OK, 1);
+    tap(BUTTON_UP, 6);
+    tap(BUTTON_OK, 1);                    /* 16.12.2026 */
+    const uint32_t set_to = clock_utc(2026, 12, 16, 7, 5, 1, true);
+    CHECK(clock_known() && host.utc >= set_to + 4 && host.utc <= set_to + 6);
+    tap(BUTTON_MENU, 1);
+    host.clock_kept = true;
 
     /* DCF77, where fitted and switched on: at 3:00 each day; with the clock lost at the start and
      * each hour after; 5 minutes at most; the clock set when two minutes in a row agree */
@@ -1071,7 +1297,7 @@ int main(void)
     host.utc -= 60;
     agni_wake(AGNI_TICK);
     CHECK(!host.dcf77);
-    host.utc += 60;
+    go(60);
     agni_wake(AGNI_TICK);
     CHECK(host.dcf77);                                         /* 3:00 */
     const uint32_t t = clock_utc(2026, 12, 16, 3, 3, 1, true);
@@ -1086,11 +1312,11 @@ int main(void)
     host.utc = clock_utc(2026, 12, 16, 3, 4, 1, true);
     agni_wake(AGNI_TICK);
     CHECK(!host.dcf77);                                        /* once a day */
-    host.utc += 86400;
+    go(86400);
     agni_wake(AGNI_TICK);
     CHECK(host.dcf77);
     for (unsigned k = 0; k < 30; k++) {                        /* nothing heard: 5 minutes */
-        host.utc += 10;
+        go(10);
         agni_wake(AGNI_TICK);
     }
     CHECK(!host.dcf77);
@@ -1099,13 +1325,13 @@ int main(void)
     agni_wake(AGNI_START);
     agni_wake(AGNI_TICK);
     CHECK(!clock_known() && host.dcf77);
-    host.utc += 300;
+    go(300);
     agni_wake(AGNI_TICK);
     CHECK(!host.dcf77);
-    host.utc += 3290;
+    go(3290);
     agni_wake(AGNI_TICK);
     CHECK(!host.dcf77);
-    host.utc += 10;
+    go(10);
     agni_wake(AGNI_TICK);
     CHECK(host.dcf77);                                         /* an hour after */
     const uint32_t summer = clock_utc(2026, 7, 1, 0, 1, 1, true);

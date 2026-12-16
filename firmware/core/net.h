@@ -18,8 +18,8 @@ typedef enum {
     NET_HEATING,      /* reported: 1 while it heats, or cools */
     NET_CELLS,        /* reported: their state, cells.h */
     NET_CELLS_MV,     /* reported: their voltage at rest */
-    NET_SET,          /* the set temperature: written only while Z is the program */
-    NET_SCHEDULE,     /* 1 Z runs with its schedule, 0 it holds; reported 1 only while Z runs */
+    NET_SET,          /* the set temperature: written only while the gateway's program runs */
+    NET_SCHEDULE,     /* 1 it runs with its schedule, 0 it holds; reported 1 only while it runs */
     NET_MODE, NET_PROGRAM, NET_SNOWFLAKE, NET_HYSTERESIS, NET_LOWEST, NET_HIGHEST,
     NET_RIGHTS, NET_UNITS, NET_ZONE, NET_SUMMER, NET_OPEN_WINDOW, NET_OUTPUT,
     NET_TIME,         /* written: seconds from 2000-01-01 00:00 UTC */
@@ -30,7 +30,15 @@ typedef enum {
 
 void net_start(void);     /* Z read back from its copy, or empty where the copy is broken */
 void net_tick(void);      /* every reading: the values reported as they change; Z's copy */
-void net_clear(void);     /* a factory reset, a change of network: Z empty, its copy erased */
+void net_clear(void);     /* Z empty, its copy erased */
+/* Off the network, at a factory reset or a change of network: the stack leaves it and clears what
+ * it kept of it, the leaving goes into the events, Z is emptied. */
+void net_leave(void);
+/* The port's word that the gateway took the unit off its network. */
+void net_left(void);
+/* The gateway's program: Z, and T where the network is Thread; the two share one store, and only
+ * the chosen network's is offered (PRINCIPLE.md, The settings). */
+uint8_t net_program(void);
 void net_keep(void);      /* Z's copy now, where Z changed since the last */
 const gw_program_t *net_z(void);
 bool net_z_runs(void);

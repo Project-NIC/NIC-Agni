@@ -48,7 +48,7 @@ připojit do místní sítě Zigbee nebo Thread. Ovládá jeden výstup.
 
 | část | co to je |
 |---|---|
-| **zařízení** | krabička na zdi: procesor a rádio v jednom modulu, ve třech verzích ST STM32WB5MMG, ST STM32WBA5MMG nebo Fanstel BM20E; displej, čidlo, bistabilní relé s přepínacím kontaktem do 230 VAC, pět tlačítek do kříže, uprostřed Menu, a šesté, je-li osazené |
+| **zařízení** | krabička na zdi: procesor a rádio v jednom modulu, ve třech verzích ST STM32WB5MMG, ST STM32WBA5MMG nebo Fanstel BM20E; displej, čidlo, bistabilní relé s přepínacím kontaktem do 230 VAC, pět tlačítek do kříže, uprostřed Menu, a šesté, funkční, je-li osazené |
 | **stránka** | webová stránka v Chrome nebo Edge v telefonu, nainstalovaná jako aplikace, která zařízení nastavuje přes Bluetooth LE |
 | **brána** | volitelná: brána Zigbee na místním počítači, u BM20E i ovladač Matter s hraničním směrovačem Thread, nebo posluchač Bluetooth; zařízení hlásí každému z nich, nastavení bere od brány Zigbee nebo Matter a program Z jen od brány Zigbee |
 

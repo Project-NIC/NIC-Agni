@@ -84,6 +84,10 @@ bool port_frame(const uint8_t *frame, unsigned n);
 void port_report(net_item_t item, int32_t value);
 bool port_network_joined(void);
 void port_network_join(void);  /* the menu's joining: the stack looks for a network to join */
+/* Off the network for good: the stack leaves it, telling its parent where it can, and clears what
+ * it kept of it; nothing where none is kept. The port does the same by itself at a start that
+ * finds a network kept while the settings name none or another. */
+void port_network_leave(void);
 /* The network's setup code, where it has one: Matter's QR code's text and its manual pairing code
  * of 11 digits; false on Zigbee and with no network. */
 bool port_network_code(const char **qr, const char **manual);

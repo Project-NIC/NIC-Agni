@@ -64,12 +64,12 @@ says what the data are. Something new takes a new number; the frame stays.
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
 | 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z and T, which are the gateways', 206 B ([below](#the-settings)) | yes | signed |
-| 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
+| 2 | the password: its key, 32 B, and the salt, 16 B of random bytes the page added to the password; the unit keeps both | no | signed |
 | 3 | the events' log, as text ([below](#the-events-log)) | yes | no |
 | 4 | the boot log: its records of 64 B whose CRC holds, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
 | 5 | the dips kept, the oldest first, 10 B each: the time, UTC, u32, seconds since 1970; the bottom and the peak, u16, mV; the temperature, i16, 0.01 °C | yes | no |
 | 6 | the clock: UTC, u32, seconds since 1970; the time zone is in the settings | no | signed |
-| 7 | a command, u8: 1 to ST's loader, 2 a factory reset | no | signed |
+| 7 | a command, u8: 1 to ST's loader, 2 a factory reset, 3 the output switched off by hand back on | no | signed |
 | 8 | the greeting: the protocol's version, u8; the firmware's version, 3 × u8; the version of the settings' bytes, u8; the salt, 16 B; the challenge, 16 B, new at each read | yes | no |
 
 The page reads the greeting first. It leaves by disconnecting.
@@ -100,10 +100,10 @@ Item 0, 17 B:
 
 | bytes | field |
 |---|---|
-| 0–1 | the room's temperature, i16, 0.01 °C |
+| 0–1 | the room's temperature, i16, 0.01 °C; 0x8000 while the sensor gives no reading |
 | 2–3 | the humidity, u16, 0.01 % |
 | 4–5 | the set temperature, i16, 0.01 °C |
-| 6 | the output: 0 off, 1 heating or cooling |
+| 6 | the output: bit 0 heating or cooling; bit 1 switched off by hand |
 | 7 | the cells' state: 0 strong, 1 medium, 2 weak, 3 empty, 4 bad |
 | 8–9 | the cells' voltage at rest, u16, mV |
 | 10–11 | the headroom under the coil, i16, mV |
@@ -129,7 +129,7 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
 | 10 | the temperature shown: 0 by 0.1 °C, 1 by 0.25, 2 by 0.5, 3 by 1 |
 | 11 | the units: 0 °C, 1 °F |
 | 12 | the clock's hours: 0 24, 1 12 |
-| 13 | the time zone, i8, whole hours from UTC |
+| 13 | the time zone, i8, whole hours from UTC: −12 to 14 |
 | 14 | summer time: 0 off, 1 auto |
 | 15 | the front light: 0 off, 1 at each press, 2 below the threshold |
 | 16 | its brightness, u8, by 10 %: 1 to 10 |
@@ -167,9 +167,10 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
 - **The unit advertises only while the window is open,** connectable, as "Agni" with the
   service's UUID, every 80 to 100 ms as ST's fast advertising; the address is the module's own.
 - **The connection idles between frames:** the unit asks the phone, by Bluetooth LE's connection
-  parameter update, for a long interval between frames and a short one while they come. The data
-  are small, the whole settings 206 B in 11 frames, so what costs is the idle connection, not the
-  transfer. The intervals, and whether Chrome on Android and Windows grants them, are **open**.
+  parameter update, for a long interval between frames and a short one while they come. The data are
+  small, the whole settings 206 B in 13 frames and their end, so what costs is the idle connection,
+  not the transfer. The intervals, and whether Chrome on Android and Windows grants them, are
+  **open**.
 
 ## The updates
 

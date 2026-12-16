@@ -103,6 +103,11 @@ bool port_frame(const uint8_t *frame, unsigned n)
 }
 bool port_network_joined(void) { return host.joined; }
 void port_network_join(void) { host.joining = true; }
+void port_network_leave(void)
+{
+    host.joined = host.joining = false;
+    host.left++;
+}
 bool port_network_code(const char **qr, const char **manual)
 {
     *qr = host.qr;

@@ -11,6 +11,7 @@
 #include "cells.h"
 #include "clock.h"
 #include "crc32.h"
+#include "events.h"
 #include "regulate.h"
 #include "settings.h"
 #include "ui.h"
@@ -25,6 +26,7 @@ static bool runs, changed;
 static uint32_t day;  /* the local day of the last reading, to see it close */
 static int32_t last[NET_ITEMS];
 static bool sent[NET_ITEMS];
+static uint8_t on;    /* the network the events' log has the unit on (enum network), none off */
 
 static void p32(uint8_t *p, uint32_t v)
 {
@@ -62,6 +64,7 @@ void net_start(void)
     programs_clear(&z);
     runs = changed = false;
     day = 0;
+    on = events_network();
     memset(sent, 0, sizeof sent);
     if (port_flash_read(REGION_GATEWAY, 0, b, COPY_SIZE)
         && crc32(0, b, COPY_SIZE - 4) == g32(b + COPY_SIZE - 4)) {
@@ -77,13 +80,45 @@ void net_clear(void)
     port_flash_erase(REGION_GATEWAY, 0);
 }
 
+/* The network joined or left, into the events: a joining after the unit was off one, and each
+ * leaving; a kept network found again after a start or a lost parent writes nothing. */
+static void joined(void)
+{
+    const uint8_t net = agni_settings()[S_NETWORK];
+    if (on == NETWORK_NONE && (net == NETWORK_ZIGBEE || net == NETWORK_THREAD)
+        && port_network_joined()) {
+        on = net;
+        events_add_value(EVENT_NETWORK, net);
+    }
+}
+
+void net_left(void)
+{
+    if (on != NETWORK_NONE) {
+        on = NETWORK_NONE;
+        events_add_value(EVENT_NETWORK, NETWORK_NONE);
+    }
+}
+
+void net_leave(void)
+{
+    port_network_leave();
+    net_left();
+    net_clear();
+}
+
+uint8_t net_program(void)
+{
+    return agni_settings()[S_NETWORK] == NETWORK_THREAD ? PROGRAM_T : PROGRAM_Z;
+}
+
 const gw_program_t *net_z(void) { return &z; }
 bool net_z_runs(void) { return runs; }
 
-static bool in_z(void)
+static bool in_z(void)  /* the gateway's program running: Z, or T on Thread */
 {
     const uint8_t *s = agni_settings();
-    return s[S_MODE] == MODE_PROGRAM && s[S_PROGRAM] == PROGRAM_Z;
+    return s[S_MODE] == MODE_PROGRAM && s[S_PROGRAM] == net_program();
 }
 
 /* What an item holds now. */
@@ -117,6 +152,7 @@ static int32_t value(net_item_t item)
 
 void net_tick(void)
 {
+    joined();
     for (unsigned i = 0; i < NET_TIME; i++) {
         const int32_t v = value((net_item_t)i);
         if (!sent[i] || v != last[i]) {
@@ -141,8 +177,8 @@ static bool set(unsigned at, int32_t v)
     if (v < 0 || v > 255)
         return false;
     memcpy(s, agni_settings(), SETTINGS_SIZE);
-    if (at == S_PROGRAM && v == PROGRAM_Z)
-        s[S_MODE] = MODE_PROGRAM;  /* the gateway chooses Z to run it */
+    if (at == S_PROGRAM && v == net_program())
+        s[S_MODE] = MODE_PROGRAM;  /* the gateway chooses its program to run it */
     s[at] = (uint8_t)v;
     return agni_settings_write(s);
 }
@@ -158,17 +194,17 @@ bool net_write(net_item_t item, int32_t v)
         if (ok)
             agni_set_by_gateway((int16_t)v);
         break;
-    case NET_SCHEDULE:  /* the gateway chooses Z: 1 with its schedule, 0 held */
+    case NET_SCHEDULE:  /* the gateway chooses its program: 1 with its schedule, 0 held */
         if (v != 0 && v != 1)
             return false;
-        ok = set(S_PROGRAM, PROGRAM_Z);
+        ok = set(S_PROGRAM, net_program());
         if (ok && runs != (v == 1)) {
             runs = v == 1;
             changed = true;
         }
         break;
     case NET_MODE: ok = set(S_MODE, v); break;
-    case NET_PROGRAM: ok = v != PROGRAM_T && set(S_PROGRAM, v); break;  /* T is Thread's */
+    case NET_PROGRAM: ok = set(S_PROGRAM, v); break;
     case NET_SNOWFLAKE: ok = set(S_SNOW, step(v, 50)); break;
     case NET_HYSTERESIS: ok = set(S_HYST, step(v, 5)); break;
     case NET_LOWEST: ok = set(S_LOWEST, step(v, 50)); break;

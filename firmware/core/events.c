@@ -148,6 +148,13 @@ bool events_output_off(void)
            && r.event == EVENT_OUTPUT_OFF;
 }
 
+uint8_t events_network(void)
+{
+    record_t r;
+    return newest(BIT(EVENT_NETWORK) | BIT(EVENT_RESET), &r) && r.event == EVENT_NETWORK
+           && (uint32_t)r.v[0] < 4u ? (uint8_t)r.v[0] : 0;
+}
+
 enum cells_state events_cells_back(cells_own_t *own)
 {
     record_t lid, r;

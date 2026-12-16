@@ -1,6 +1,7 @@
 #include "regulate.h"
 
 #include "cells.h"
+#include "clock.h"
 #include "events.h"
 #include "../port/port.h"
 
@@ -16,7 +17,9 @@
 static bool heating, off, window, lid;
 static bool known = true;  /* the relay's state known: not after a cut pulse that would move it */
 static bool cut;           /* the last pulse was cut */
-static uint32_t pulsed;    /* the last pulse's time */
+/* What lasts is counted in the seconds the unit runs (clock.h), not by the clock, which may be
+ * set meanwhile; a function's now is the clock's, for the dips' times. */
+static uint32_t pulsed;    /* the last pulse */
 static uint32_t switched;  /* the last whole switching or test pulse, or the start */
 static int16_t ring[RING];
 static unsigned filled, at;
@@ -31,7 +34,7 @@ static bool pulse(bool on, uint32_t now)
 
     cells_pulse(whole, port_pulse_mv(), now);
     cut = !whole;
-    pulsed = now;
+    pulsed = clock_run_s();
     if (whole) {
         heating = on;
         known = true;
@@ -44,7 +47,7 @@ static bool pulse(bool on, uint32_t now)
  * whole; then the cells' event is written. */
 static void reset_empty(uint32_t now)
 {
-    if (!(known && !heating) && (!cut || now - pulsed >= 60u))
+    if (!(known && !heating) && (!cut || clock_run_s() - pulsed >= 60u))
         pulse(false, now);
     if (known && !heating)
         cells_relay_reset();
@@ -61,7 +64,7 @@ void regulate_start(uint32_t now)
     window = cut = false;
     lid = port_lid();
     filled = at = 0;
-    switched = now;
+    switched = clock_run_s();
     if (spent()) {  /* the relay was reset as the cover moved, or before the cells were empty */
         heating = false;
         known = true;
@@ -93,8 +96,9 @@ bool regulate_is_off(void) { return off; }
 bool regulate_window(void) { return window; }
 bool regulate_heating(void) { return heating; }
 
-static void watch_window(int16_t room, bool on, uint32_t now)
+static void watch_window(int16_t room, bool on)
 {
+    const uint32_t run = clock_run_s();
     const bool full = filled == RING;
     const int16_t minute_ago = ring[at];
 
@@ -105,10 +109,10 @@ static void watch_window(int16_t room, bool on, uint32_t now)
     if (!on)
         window = false;
     else if (window)
-        window = now < window_until && room < window_back;
+        window = run < window_until && room < window_back;
     else if (full && room <= minute_ago - WINDOW_FALL_CENTI) {
         window = true;
-        window_until = now + WINDOW_S;
+        window_until = run + WINDOW_S;
         window_back = minute_ago;
     }
 }
@@ -124,7 +128,7 @@ void regulate_tick(int16_t room_centi, int16_t set_centi, int16_t frost_centi, u
             reset_empty(now);
         return;
     }
-    watch_window(room_centi, window_on, now);
+    watch_window(room_centi, window_on);
     if (off)  /* by hand: against frost alone, where it is set */
         set_centi = frost_centi;
     if (!may_switch || set_centi == NO_FROST || window || lid)
@@ -135,7 +139,7 @@ void regulate_tick(int16_t room_centi, int16_t set_centi, int16_t frost_centi, u
         want = true;
     if (want != heating) {
         if (pulse(want, now))
-            switched = now;
+            switched = clock_run_s();
         if (cells_state() == CELLS_EMPTY)
             reset_empty(now);
     }
@@ -143,9 +147,9 @@ void regulate_tick(int16_t room_centi, int16_t set_centi, int16_t frost_centi, u
 
 void regulate_test(uint32_t now)
 {
-    if (spent() || now - switched < DAY_S)
+    if (spent() || clock_run_s() - switched < DAY_S)
         return;
-    switched = now;
+    switched = clock_run_s();
     pulse(heating, now);
     if (cells_state() == CELLS_EMPTY)
         reset_empty(now);

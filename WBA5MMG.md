@@ -44,7 +44,7 @@ Rev 10, tables 24 to 26); the outer ring alone, 32 lines:
 | 14 | PA7 | the cells' divider, on | output |
 | 15 | PA6 | the cells' divider, its middle | ADC4_IN3 |
 | 16, 17 | PA4, PA3 | the alarm's piezo | TIM16_CH1 and TIM16_CH1N, AF14 |
-| 24 | PA1 | the reset button | input, its pull-up, wake line 1 |
+| 24 | PA1 | the reset button | input, its pull-up, wake line 1; WKUP3 out of Standby |
 | 25–30 | PA2, PB9, PA5, PC13, PB8, PB6 | buttons | inputs, wake lines 2, 9, 5, 13, 8, 6 |
 | 31 | PB7 | the lid switch | input, wake line 7; WKUP5 out of Standby |
 | 32 | PB3 | the display's RST | output |
@@ -77,7 +77,8 @@ Rev 10, tables 24 to 26); the outer ring alone, 32 lines:
   figure is **to read**.
 - **With the front off** the display is off and no VCOM is needed: the processor holds in
   Standby, the clock alone running on the 32 kHz crystal at its least drive, 450 nA, and ULPMEN
-  at 1, woken by the lid switch on WKUP5 (PB7). Standby with the clock draws 2.76 µA at 3.3 V with
+  at 1, woken by the lid switch on WKUP5 (PB7) and, with the cells in, by the reset button on
+  WKUP3 (PA1). Standby with the clock draws 2.76 µA at 3.3 V with
   ULPMEN at 0 (table 54), of which the brown-out reset running whole takes 1.7 µA typical, 2.5 µA
   at most, where ULPMEN at 1 samples it every 12–30 ms (table 43): some 1.1 µA, worked out, not
   given. With the two MOSFETs off at 1 µA at most each, some 3.6 µA with a margin, the rail's
@@ -102,6 +103,9 @@ stacks, linked by `make image-wba` from STM32CubeWBA v1.11.0 as `tools/st_wba.sh
   kept by ST's clock manager (`scm.c`); out of Stop the processor runs on the HSI16 until the
   crystal is back and has settled, some 200 µs timed on TIM17. ADC4 runs on the clock halved,
   16 MHz, and the I2C's and the SPI's timings are those of 16 MHz with their dividers doubled.
+- **The cells' divider is sampled for 79.5 cycles,** 4.97 µs at 16 MHz: its 5 kΩ lie between the
+  4.7 kΩ that wants 3.34 µs and the 6.8 kΩ that wants 4.75 µs at 12 bits (DS14127 Rev 10,
+  table 84).
 - **The port's interrupts below the radio's:** the clock's, the pins' and the tick at priority 6,
   the radio's at 0 and 5, ST's clock manager's at 1.
 - **Standby,** with the front off or the cells spent, once the core has put the unit to sleep:
@@ -110,6 +114,13 @@ stacks, linked by `make image-wba` from STM32CubeWBA v1.11.0 as `tools/st_wba.sh
   start once the pins are set again; no RAM kept. A start with the front off goes back to Standby
   at once, the core not woken, so that a change of cells takes from the rail's capacitors no more
   than a start; with the cells spent, the front coming off is therefore not in the log.
+- **The reset button with the front off** wakes Standby on WKUP3, PA1's own wake line and its
+  first source, at the low level (stm32wbaxx_hal_pwr.h, PWR_WAKEUP_PIN3_LOW_1; DS14127 Rev 10,
+  table 24). The start counts the 5 s of the hold itself, the core not started; held that long,
+  the factory reset is done in the flash and the unit goes back to Standby, the radio not
+  started, so that the network's keys are erased and the gateway is not told. Standby's hold
+  takes PA1 with its pull-up; whether the pull-up holds through Standby is **to read** (RM0493),
+  and a resistor to the rail at the button is **open** until then.
 - **The watchdog frozen in Standby** by its option's bit, IWDG_STDBY, cleared at the first start
   and loaded by a reset, as ST's HAL writes the options.
 - **The flash** is written by 16 B, the least it writes, and erased by pages of 8 kB: each of the
@@ -157,12 +168,9 @@ does the same work through its second core.
   certified on Thread is the STM32WBA65I-DK1 kit, and of X-CUBE-MATTER's device types the
   dimmable light alone is ready for certification (ST's community post and wiki, as a search
   gives them).
-- **Its stock on 2026-12-16,** through Findchips, the shops' own pages refusing a robot: Avnet
-  Americas alone lists it, STM32WBA6MOIH6TR in reels of 1,400, none in stock, some 4.51 USD each,
-  the row seen in one load of three; Mouser, DigiKey, Farnell, RS, Arrow, TME, LCSC and ST's
-  eStore list none. The B-WBA6M-WPAN: Mouser 23.75 USD, not stocked; Avnet, none in stock.
-- **No version with the STM32WBA6M for now:** it has no datasheet or certification out and no
-  shop holds it in stock; Thread with Matter is the BM20E's.
+- **No version with the STM32WBA6M for now:** it has no datasheet or certification out, and of
+  the shops searched through Findchips one alone lists it, some $4.5 each in reels of
+  1 400; Thread with Matter is the BM20E's.
 
 ## Open
 
@@ -173,5 +181,6 @@ does the same work through its second core.
   wait bounded at 0.5 s.
 - The sleep clock's accuracy, given to the stack as the worst, 500 ppm.
 - The die revision the modules carry, and which of ES0592's errata it brings.
-- How long ADC4 must sample the cells' divider, of some 5 kΩ.
+- Whether Standby's hold keeps the reset button's pull-up (RM0493), and with it a resistor to
+  the rail at the button.
 - The clock's accuracy, for its calibration.

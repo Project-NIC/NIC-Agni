@@ -33,7 +33,9 @@ I_LPTIM_UA = 0.1        # uA, the low-power timer 1 giving the display's VCOM in
 # --- each wake: the temperature read -----------------------------------------------------------
 T_WAKE_S = 10.0         # s, a reading every 10 s
 T_AWAKE_S = 0.002       # s, ASSUMPTION: awake 2 ms a reading
-I_RUN_MA = 2.40         # mA, Run, range 2, 16 MHz, from flash, at most (DS11929 table 37)
+I_RUN_MA = 2.40         # mA, Run, range 2, 16 MHz, from flash, at most (DS11929 table 37); the
+#                         firmware runs at 32 MHz in range 1 on the step-down converter, whose
+#                         figure is to read
 I_SHT_UP_UA = 50.0      # uA, Sensirion SHT45 powering up (SHT4x datasheet V7.3, table 4)
 T_SHT_UP_S = 0.001      # s, its power-up time at most (same, table 5)
 I_SHT_MEAS_UA = 500.0   # uA, measuring, at most (table 4)
@@ -93,15 +95,25 @@ Q_GATE_N_NC = 7.0       # nC, AOS AO3400A, the N-channel at its gate, at 4.5 V, 
 I_DIV_FET_OFF_UA = 1.0  # uA, each of the two off, at most, VDS 30 V, 25 C (AOS AO3401A and
 #                         AO3400A, Rev 3.1); at the cells' voltage the sheets give nothing
 N_SAMPLES = 256         # samples a reading, added up in the ADC to 16 bits (DS11929 3.14)
-F_SAMPLES_HZ = 1.0e6    # samples a second
+F_SAMPLES_HZ = 0.305e6  # samples a second: 92.5 cycles of sampling for the divider's 5 kOhm and
+#                         12.5 of conversion, at 32 MHz (the port's; the sampling time that
+#                         source needs: DS11929, to read)
 I_ADC_UA = 260.0        # uA, the ADC at 1 Msps, at most: 220 from VDDA, 40 from VREF+
 #                         (DS11929 table 77)
-T_DIV_ON_S = 0.0003     # s, ASSUMPTION: the divider on for a reading: its settling, the samples
+T_DIV_ON_S = 0.001      # s, ASSUMPTION: the divider on for a reading: its settling, the samples
 #                         and the P-channel's turn-off through its 100 k
 V_CUT = 1.8             # V, where a coil pulse is cut
 C_OUT_WORST_UF = 13.6   # uF, the converter's output capacitor at 3.3 V at worst: 17.7 typical,
 #                         less its tolerance and 15 % for the cold (PARTS.md)
 V_DD_MIN = 1.71         # V, the processor's lowest supply (DS11929 table 24)
+
+# --- the clock on VBAT through a change of cells -----------------------------------------------
+N_VBAT_CAPS = 2         # the capacitors at VBAT, each the same part as the converter's output
+#                         capacitor (PARTS.md): 13.6 uF at worst, 17.7 typical, at 3.3 V
+C_VBAT_TYP_UF = 17.7    # uF, each, typical at 3.3 V
+I_VBAT_UA = 0.505       # uA, the clock, its crystal and the backup registers on VBAT, typical at
+#                         3.0 V and 25 C; no maximum is given (DS11929 Rev 18, table 48)
+V_VBAT_MIN = 1.55       # V, down to which they run (DS11929 table 24)
 
 # --- the network: a Zigbee end device, only when the unit is joined to one ---------------------
 T_POLL_S = 7.5          # s, ASSUMPTION: a wake to the parent every 7.5 s, under the 7.68 s a parent
@@ -354,6 +366,15 @@ def main():
     out.append(f"| a coil pulse, the shortest | {T_PULSE_S * 1000:.0f} ms |")
     out.append(f"| a pulse cut at {V_CUT} V, above the converter's highest stop, "
                f"{V_CONV_STOP_MAX} V | {(V_CUT - V_CONV_STOP_MAX) * 1000:.0f} mV over it |")
+    out.append("")
+    out.append("## The clock on VBAT")
+    out.append("")
+    out.append("| what | value |")
+    out.append("|---|---|")
+    for c_uf, how in ((C_OUT_WORST_UF, "at their least"), (C_VBAT_TYP_UF, "typical")):
+        vbat_s = N_VBAT_CAPS * c_uf * (V_RAIL - V_VBAT_MIN) / I_VBAT_UA
+        out.append(f"| the clock held by the {N_VBAT_CAPS} capacitors at VBAT, {c_uf} µF each "
+                   f"{how}, from {V_RAIL} to {V_VBAT_MIN} V at {I_VBAT_UA} µA | {vbat_s:.0f} s |")
     out.append("")
     out.append("## The relay's coil")
     out.append("")

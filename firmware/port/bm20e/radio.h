@@ -25,6 +25,12 @@ void radio_tone(bool on);          /* a carrier sent, for the cells' test under 
 void radio_core(bool held);        /* window.c: the core held by the main loop, or let go */
 void port_kick(void);              /* in port.c: the main loop woken for the radio's work */
 
+/* This program's stack and its network: not yet known or being left; none kept; one kept. The
+ * main loop leaves a kept network the settings no longer name, and waits with the other program
+ * until none is kept (port.c, programs_check). */
+enum radio_net { RADIO_NET_WAIT, RADIO_NET_NONE, RADIO_NET_KEPT };
+enum radio_net radio_net(void);
+
 /* window.c, from the radio: Bluetooth's host up, and the host's events from the main loop */
 void window_start(void);
 void window_events(void);

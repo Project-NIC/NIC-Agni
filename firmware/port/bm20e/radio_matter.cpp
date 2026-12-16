@@ -71,6 +71,13 @@ atomic_t apply_queued;
 atomic_t up;                /* Matter's server started */
 bool own;                   /* Matter's thread writing the core's values: not a gateway's write */
 volatile bool commissioned; /* a fabric kept: the unit on its network */
+volatile bool provisioned;  /* Thread's network kept, with a fabric or without */
+volatile bool known;        /* both read once, after Matter's start */
+volatile bool leaving;      /* Matter's factory reset asked: it ends with a restart */
+volatile bool left_told;    /* the last fabric removed by the app: the core told by the loop */
+uint32_t leave_until;
+constexpr uint32_t kKnownMs = 5000;   /* Matter's start and its reset waited for no longer: the */
+constexpr uint32_t kLeaveMs = 10000;  /* port's own bounds */
 
 bool cooling() { return held_any[NET_OUTPUT] && held[NET_OUTPUT] == OUTPUT_COOLING; }
 
@@ -357,7 +364,27 @@ namespace
 void on_event(const ChipDeviceEvent *event, intptr_t)
 {
     (void)event;
+    const bool was = commissioned;
     commissioned = Server::GetInstance().GetFabricTable().FabricCount() != 0;
+    provisioned = ConnectivityMgr().IsThreadProvisioned();
+    if (was && !commissioned && !leaving) {
+        left_told = true;
+        port_kick();
+    }
+}
+
+/* Matter's own factory reset: the fabrics deleted, which tells those that listen of the leave,
+ * its kept data and Thread's erased, then a restart (Server.h, ScheduleFactoryReset). Where
+ * nothing is kept, nothing is done. */
+void leave_work(intptr_t)
+{
+    auto &server = Server::GetInstance();
+    if (server.GetFabricTable().FabricCount() == 0 && !ConnectivityMgr().IsThreadProvisioned()) {
+        commissioned = provisioned = false;
+        leaving = false;
+        return;
+    }
+    server.ScheduleFactoryReset();
 }
 
 /* --- Bluetooth: the advertising of the phone's window through Matter's arbiter ---------------- */
@@ -439,6 +466,29 @@ void port_network_join(void)
 /* Matter writes its own data to its partition as it changes; nothing is kept by the port. */
 void port_network_keep(void) {}
 
+/* The unit leaves: Matter's factory reset, in its thread. Before Matter is up nothing is done
+ * here: a network it then tells of is left by the main loop (port.c, programs_check), as after a
+ * factory reset with the front off. */
+void port_network_leave(void)
+{
+    if (!atomic_get(&up) || leaving)
+        return;
+    leaving = true;
+    leave_until = port_ms() + kLeaveMs;
+    if (PlatformMgr().ScheduleWork(leave_work) != CHIP_NO_ERROR)
+        leaving = false;
+}
+
+enum radio_net radio_net(void)
+{
+    const uint32_t now = port_ms();
+    if (leaving && static_cast<int32_t>(now - leave_until) >= 0)
+        leaving = false;  /* no restart came: what is kept is told again */
+    if (leaving || (!known && now < kKnownMs))
+        return RADIO_NET_WAIT;
+    return commissioned || provisioned ? RADIO_NET_KEPT : RADIO_NET_NONE;
+}
+
 /* Matter's server prepared and started as Nordic's samples start it, its thread running; the
  * window's Bluetooth enabled by Matter's own start. */
 void radio_start(void)
@@ -456,6 +506,8 @@ void radio_start(void)
     (void)PlatformMgr().ScheduleWork([](intptr_t) {  /* before any report is applied */
         auto &server = Server::GetInstance();
         commissioned = server.GetFabricTable().FabricCount() != 0;
+        provisioned = ConnectivityMgr().IsThreadProvisioned();
+        known = true;
         make_codes();
         (void)Binding::Manager::GetInstance().Init({&server.GetFabricTable(),
                                                     server.GetCASESessionManager(),
@@ -468,7 +520,14 @@ void radio_start(void)
 }
 
 /* The phone's events; Matter's own work runs in its threads. */
-void radio_poll(void) { window_events(); }
+void radio_poll(void)
+{
+    window_events();
+    if (left_told) {
+        left_told = false;
+        net_left();
+    }
+}
 
 uint32_t radio_due(uint32_t now)
 {

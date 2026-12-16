@@ -14,6 +14,7 @@ struct host {
     uint16_t room_rh, lux, cells_mv, radio_mv, pulse_mv;
     uint8_t buttons, fitted, light, volume, sound;
     unsigned pulses, lcd_writes, lcd_lines, frames, reports;
+    unsigned left;                   /* the network's leavings */
     int32_t report[24];              /* the last value reported of each network item */
     bool joined, joining, loader, sensor_fails, dcf77;  /* dcf77: the receiver woken */
     const char *qr, *manual;         /* the network's setup code, NULL where it has none */
