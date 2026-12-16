@@ -2,8 +2,8 @@
 
 # Status
 
-**Concept 0.2:** the requirements, the principle and the parts chosen; no board drawn, no firmware,
-no page, nothing built.
+**Concept 0.3:** the requirements, the principle and the parts chosen, the firmware written for the
+three versions and compiled; no board drawn, no page, nothing built.
 
 ↑ [NIC-Agni](README.md)
 
@@ -12,7 +12,8 @@ no page, nothing built.
 ---
 
 Nothing is built and nothing has run on hardware, and the board is not drawn. How the unit works
-is in [`PRINCIPLE.md`](PRINCIPLE.md).
+is in [`PRINCIPLE.md`](PRINCIPLE.md); the firmware compiles for each version, and its core is
+tested on a computer ([`firmware/`](firmware/README.md)).
 
 ## What is closed
 
@@ -20,28 +21,37 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
   the processor's day and the open window, the display always showing with its screen, its blink and
   its menu, the sensor, the relay, its bridge and its daily test pulse, heating or cooling on its
-  one contact, the five buttons in a cross and their rights, the settings, one byte each, nine
+  one contact, the five buttons in a cross and their rights, the settings, one byte each, ten
   programs: four fixed, four of one's own in half hours of the sun and the moon, one from the Zigbee
-  gateway with its own temperatures, in RAM with a copy of the day, the snowflake against frost a
-  mode, the safeguards against tricks, the phone and its password, the network, one at a time, what
-  goes over the air, Zigbee's own reports; the cells: their reading, a test of load at each start,
-  their states, the sleep when they are empty, the dips, their headroom at every pulse against their
-  own values when put in, and a pulse cut before the converter stops; one board, the cells at its
-  edge, one lid switch as a changeover, the rail held through a change of cells, the terminals
-  covered, a label in the cells' bay; the insulation, a slot of 2 mm and a box of ABS; the pins,
-  VCOM from the low-power timer, the clock kept on VBAT, three cases at a start, a factory reset,
-  two alarms on a piezo, the clock by DCF77 optional; the flash: the program's room, the settings
-  kept always, the logs in rings, updates over Bluetooth, the radio's core's through FUS; the
-  frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
-- its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
-  relay, the relay's bridge, the sensor with its membrane, the light sensor, the display and its
-  switch, the cells' divider and its switch, the converter's inductor and capacitors, the rail's
-  capacitors, the module's capacitors, the terminals, the buttons, the lid switch, the alarm's
-  piezo ([`PARTS.md`](PARTS.md)),
+  gateway and one from Thread's, with their own temperatures, in RAM with a copy of the day, the
+  snowflake against frost a mode, the safeguards against tricks, the phone and its password, the
+  network, one at a time, what goes over the air, Zigbee's own reports; the cells: their reading, a
+  test of load at each start, their states, the sleep when they are empty, the dips, their headroom
+  at every pulse against their own values when put in, and a pulse cut before the converter stops;
+  one board, the cells at its edge, one lid switch as a changeover, the rail held through a change
+  of cells, the terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a
+  box of ABS; the pins, VCOM from the low-power timer, the clock kept on VBAT, three cases at a
+  start, a factory reset, two alarms on a piezo, the clock by DCF77 optional; the flash: the
+  program's room, the settings kept always, the logs in rings, updates over Bluetooth, the radio's
+  core's through FUS; the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md),
+  [`FRAMES.md`](FRAMES.md)),
+- its parts: the processor in ST's module, its radio stack, the modules of the other versions, the
+  converter, the polarity guard, the relay, the relay's bridge, the sensor with its membrane, the
+  light sensor, the display and its switch, the cells' divider and its switch, the converter's
+  inductor and capacitors, the rail's capacitors, the module's capacitors, the terminals, the
+  buttons, the lid switch, the alarm's piezo ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - the module: its step-down converter running with the radio and its 4.7 µF, its pads, ST's errata
   on the crystal ([`PRINCIPLE.md`](PRINCIPLE.md)),
+- three versions, the board the same but for the module: ST's STM32WB5MMG and STM32WBA5MMG with
+  Bluetooth and Zigbee, Fanstel's BM20E with Nordic's nRF54LM20A and Bluetooth, and Zigbee or Thread
+  with Matter, its antenna on a u.FL cable; their pins, their sleep, their ports and their radios
+  ([`WBA5MMG.md`](WBA5MMG.md), [`BM20E.md`](BM20E.md)),
+- the firmware: the core in plain C, with the menu, Identify, the setup code as a QR code and On or
+  Off to bound devices, and a port for each version on its chip maker's stacks; on the BM20E two
+  programs, Zigbee's and Thread's with Matter, swapped by MCUboot
+  ([`firmware/`](firmware/README.md)),
 - the sums: the current drawn, switching most, the peak and the relay's coil
   ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
@@ -86,11 +96,10 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)); whether ST's stack polls by itself; whether the
   frame counter lets the unit back on after an unexpected reset; how long one wake to the parent
   takes, from ST's figures (10 ms assumed in the sums); the parent's timeout of the gateway used;
-  how joining is started at the unit and how the gateway's settings are secured; how the gateway
-  takes back a unit silent for days after its cells are changed; the Bluetooth listener's format,
-  BTHome v2 a candidate,
+  how the gateway's settings are secured; how the gateway takes back a unit silent for days after
+  its cells are changed; the Bluetooth listener's format, BTHome v2 a candidate,
 - **direct binding** to a radiator valve, an electric heater or a relay: which devices take the
-  unit's On and Off,
+  unit's On and Off, and on Thread which gateways write the binding,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,
 - **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
@@ -101,7 +110,14 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 - **the frames** ([`FRAMES.md`](FRAMES.md)): the count of PBKDF2's rounds, how the first password is
   set; the connection's intervals, idle and while frames come, and whether Chrome on Android and
   Windows grants them,
-- **the firmware and the page,**
+- **the firmware on a unit:** it has run on none; what each port leaves open is in
+  [`WBA5MMG.md`](WBA5MMG.md#open) and [`BM20E.md`](BM20E.md#open),
+- **the BM20E:** which antennas its certifications cover, the antenna's gain and the cable's loss,
+  and where it is sold in small quantities, asked of Fanstel; the schedule T over Matter, which
+  Matter's SDK does not keep; which gateways set the time and write a binding; Matter's
+  certification, the unit carrying the test certificates and the test setup code of Nordic's
+  thermostat until then; MCUboot's signing key, its own key for debugging in the builds,
+- **the phone's page,** not written,
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
   box closed tight wants the sensor at the board's edge behind a membrane.
 

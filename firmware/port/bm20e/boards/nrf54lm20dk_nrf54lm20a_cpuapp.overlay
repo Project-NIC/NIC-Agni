@@ -1,0 +1,35 @@
+/* Zigbee's program (BM20E.md, The radio): the Zigbee add-on's partitions at the places its own
+ * devicetree gives them on this SoC (dts/nrf54lm20_cpuapp_partitions.dtsi), and its timer as the
+ * add-on's light switch has it on this DK. */
+
+#include "../agni.dtsi"
+
+/ {
+	chosen {
+		ncs,zigbee-timer = &timer24;
+	};
+};
+
+&timer24 {
+	status = "okay";
+};
+
+&cpuapp_rram {
+	partitions {
+		storage_partition: partition@1f2000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x1f2000 DT_SIZE_K(8)>;
+		};
+		zboss_nvram: partition@1f4000 {
+			compatible = "zephyr,mapped-partition";
+			label = "zboss-nvram";
+			reg = <0x1f4000 DT_SIZE_K(32)>;
+		};
+		zboss_product_config: partition@1fc000 {
+			compatible = "zephyr,mapped-partition";
+			label = "zboss-product-config";
+			reg = <0x1fc000 DT_SIZE_K(4)>;
+		};
+	};
+};

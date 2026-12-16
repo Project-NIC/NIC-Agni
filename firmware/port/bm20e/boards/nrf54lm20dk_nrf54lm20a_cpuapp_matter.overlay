@@ -1,0 +1,20 @@
+/* Thread's program with Matter (BM20E.md, The radio), built with FILE_SUFFIX=matter: Matter's
+ * factory data and settings of the sizes Nordic's Matter samples give them on this DK in the RRAM
+ * alone (dts/samples/matter/nrf54lm20_cpuapp_internal_partitions.dtsi), below the unit's area. */
+
+#include "../agni.dtsi"
+
+&cpuapp_rram {
+	partitions {
+		factory_data_partition: partition@1d9000 {
+			compatible = "zephyr,mapped-partition";
+			label = "factory-data";
+			reg = <0x1d9000 DT_SIZE_K(4)>;
+		};
+		storage_partition: partition@1da000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x1da000 DT_SIZE_K(48)>;
+		};
+	};
+};

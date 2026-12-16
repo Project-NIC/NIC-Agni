@@ -11,7 +11,10 @@
 ---
 
 The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.md), the sums in
-[`calc/out/numbers.md`](calc/out/numbers.md), made by [`calc/budget.py`](calc/budget.py).
+[`calc/out/numbers.md`](calc/out/numbers.md), made by [`calc/budget.py`](calc/budget.py). The unit
+is described on its first version, ST's STM32WB5MMG; what differs on the second, ST's STM32WBA5MMG,
+and on the third, Fanstel's BM20E with Nordic's nRF54LM20A, is in [`WBA5MMG.md`](WBA5MMG.md) and
+[`BM20E.md`](BM20E.md), and the firmware of all three in [`firmware/`](firmware/README.md).
 
 ## The blocks
 
@@ -386,7 +389,7 @@ room's humidity; a line, and the bar of symbols at the foot.
 | the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; the sound, 1 to 4; the volume, 1 to 4 |
 | the display | the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
 | the output | *Use*: heating, thermometer or cooling; *When off*: the snowflake or nothing |
-| the network | none, Zigbee or Bluetooth; *Join* |
+| the network | none, Zigbee or Bluetooth, and Thread on the versions that carry it; *Join*, which on Thread shows Matter's setup code, its QR code and its eleven digits, until the unit is joined |
 | the information | the firmware's version; the cells: their state, their own values, their rest now, the headroom, the dips; the events, the newest first, the chosen one's date in the title |
 | the factory reset | OK twice, the row asking *yes?* |
 
@@ -714,8 +717,9 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   the day closes (below), when the cells' cover comes off and when the cells turn weak, while they
   still erase a page safely, with its check and the gateway's choice whether it runs to its own
   page; a page takes 10 000 erases (table 66), some 27 years even if Z changes every day. T, on the
-  versions with Thread, is kept the same way. After a change of cells or an update Z is read back;
-  where its copy is broken, the moon holds until the gateway sends Z again.
+  versions with Thread, is kept the same way; over Matter it is not filled yet
+  ([`BM20E.md`](BM20E.md#open)). After a change of cells or an update Z is read back; where its
+  copy is broken, the moon holds until the gateway sends Z again.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
   The day closes at midnight of the unit's time, fixed in the firmware. The events' log takes a
   record of 64 B at each event, 256 in its 16 kB, read from the phone at any time. The boot log
@@ -881,15 +885,15 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 
 ## The network
 
-- **One firmware** carries Bluetooth LE and a Zigbee end device: ST's stack BLE_Zigbee_RFD in its
-  dynamic concurrent mode, so that the phone reaches the unit over Bluetooth while it stays on its
-  Zigbee network; on the module's 1 MB it starts at 0x0808C000, which leaves 560 kB for the program
-  (ST, STM32WB5x Copro Wireless Binaries, release notes, V1.25.0). Whether it draws more asleep than
-  Zigbee alone is **open**, measured on the first unit.
-- **One network at a time:** Zigbee or a Bluetooth listener, never both; Bluetooth beside Zigbee
-  serves only the phone's window.
+- **On the WB5MMG one firmware** carries Bluetooth LE and a Zigbee end device: ST's stack
+  BLE_Zigbee_RFD in its dynamic concurrent mode, so that the phone reaches the unit over Bluetooth
+  while it stays on its Zigbee network; on the module's 1 MB it starts at 0x0808C000, which leaves
+  560 kB for the program (ST, STM32WB5x Copro Wireless Binaries, release notes, V1.25.0). Whether it
+  draws more asleep than Zigbee alone is **open**, measured on the first unit.
+- **One network at a time:** Zigbee, a Bluetooth listener or, on the BM20E, Thread, never two;
+  Bluetooth beside Zigbee or Thread serves only the phone's window and Matter's joining.
 - **The program's room:** 480 kB ([The flash](#the-flash)); a build of the WB5MMG's firmware, with
-  its menus, its fonts and ST's Zigbee library, takes some 118 kB. Of the processor's 192 kB of RAM
+  its menus, its fonts and ST's Zigbee library, takes some 121 kB. Of the processor's 192 kB of RAM
   it takes some 140 kB, 100 kB of them the heap ST's Zigbee library allocates from, as in ST's
   examples.
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
@@ -914,6 +918,7 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 | Bluetooth LE | the unit's own service, its frames in [`FRAMES.md`](FRAMES.md) | the phone's page |
 | Bluetooth LE | BTHome v2 in advertisements, a candidate (**to read**) | a Bluetooth listener |
 | Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the set temperature as its occupied setpoint, written by the gateway in Z, its weekly schedule as Z, the limits, whether it heats or cools: the system mode Heat or Cool, 0x001C, the set temperature as the heating or the cooling setpoint, 0x0012 or 0x0011), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
+| Thread with Matter, on the BM20E | Matter's clusters as Nordic's thermostat has them: Identify, Thermostat, Thermostat User Interface Configuration, Relative Humidity Measurement, Time Synchronization (the clock and the time zone), ICD Management for a sleepy device; On/Off as a client for direct binding ([`BM20E.md`](BM20E.md#the-radio)) | the gateway |
 
 **The attributes** the firmware keeps, by ST's Zigbee library's headers and the values as
 Espressif's ESP Zigbee SDK lists them:
@@ -929,13 +934,14 @@ Espressif's ESP Zigbee SDK lists them:
   settings: 0 °C and 1 °F; 0 free, 1 within limits, 2 locked.
 - **Time:** the clock and the time zone, whole hours only. **Temperature Measurement** from −40 to
   125 °C and **Relative Humidity** from 0 to 100 %, the sensor's ranges. **Basic:** the maker
-  "Project-NIC" and the model "NIC-Agni".
-- **Not mapped yet** (**to read** in the ZCL): the cells in Power Configuration, Identify on the
-  display, the control sequence of operation, the power source, the snowflake, the hysteresis,
-  summer time and the open window; that 0 is °C in the display mode is **to read** too.
+  "Project-NIC" and the model "NIC-Agni". **Identify:** for the time the gateway gives, the whole
+  picture is inverted every half second.
+- **Not mapped yet** (**to read** in the ZCL): the cells in Power Configuration, the control
+  sequence of operation, the power source, the snowflake, the hysteresis, summer time and the open
+  window; that 0 is °C in the display mode is **to read** too.
 
-The radio carries Bluetooth LE and IEEE 802.15.4
-alone: no Wi-Fi, Z-Wave, Thread or Matter in this firmware.
+The radio carries Bluetooth LE and IEEE 802.15.4 alone: no Wi-Fi ([`WHY.md`](WHY.md)) and no
+Z-Wave; Thread with Matter is the BM20E's alone ([`BM20E.md`](BM20E.md#the-radio)).
 
 **The reports** are Zigbee's own: for each value the gateway sets the shortest and the longest time
 between two reports and the change that sends one (Espressif, ESP Zigbee SDK, *ZCL General
@@ -956,11 +962,13 @@ at most once a reading.
   time fixed in the firmware (**open**), which any listener hears without a connection; the format
   BTHome v2 is a candidate (**to read**); the listener only reads, and settings over Bluetooth come
   only from the phone.
-- **Joining a network** is started only at the unit; how is **open**, and so is how the gateway's
-  settings are secured. The unit looks on all the channels of 2.4 GHz and joins with Zigbee 3.0's
-  default link key (ST's sec_key_ha); an install code is **open**.
+- **Joining a network** is started only at the unit, by the menu's *Join*; how the gateway's
+  settings are secured is **open**. The unit looks on all the channels of 2.4 GHz and joins with
+  Zigbee 3.0's default link key (ST's sec_key_ha); an install code is **open**. On Thread, Matter's
+  joining takes the setup code from the display.
 - **The thermometer:** the output locked from the phone; the relay may be left unfitted. The cells
   are then checked under the radio's load instead of the coil's (**open**).
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: the
-  unit sends On or Off to the devices bound to its On/Off client whenever its output switches; which
-  devices take it is **open**.
+  unit sends On or Off to the devices bound to its On/Off client whenever its output switches, on
+  Thread by Matter's binding; which devices take it, and which gateways write the binding, is
+  **open**.

@@ -1,0 +1,171 @@
+/* The cells (PRINCIPLE.md, The cells). The pulse's cut at 1.8 V is the port's, by the ADC's
+ * analog watchdog; the core hears of it as a pulse that is not whole. */
+#include "cells.h"
+
+#include "events.h"
+#include "../port/port.h"
+
+/* Empty at 2.1 V under the coil's load: below it the coil loses its margin. */
+#define EMPTY_MV 2100u
+
+/* The loads of the start's test: the radio sending, some 20 mA from the cells (DS11929 table 30,
+ * through the converter at some 85 %); the coil, 22 ohm (TE PE014F02, coil F02), with the
+ * bridge, 1.05 ohm (TI DRV8210, SLVSFY8B), its current from the voltage under it. */
+#define RADIO_MA 20u
+#define COIL_MOHM 23050u
+
+/* The values, one table for every kind of cell; all open, from the first units' dips: their
+ * figures here only let the logic run. */
+#define MEDIUM_PCT 50u        /* open: of the headroom the cells had when put in */
+#define WEAK_PCT 20u          /* open */
+#define LEAST_MV 200u         /* open: the least headroom, weak whatever their share */
+#define MOST_MOHM 2000u       /* open: fresh cells 0.05-0.6 ohm, poor ones several */
+
+static enum cells_state state;
+static bool empty_written;
+static uint16_t rest_mv, radio_mv;
+static bool testing;      /* the test awaits its coil pulse */
+static int16_t room;      /* the last room's temperature */
+static cells_own_t own;
+
+static bool following;    /* a dip followed after a pulse */
+static cells_dip_t dip;
+static cells_dip_t dips[CELLS_DIPS];
+static unsigned kept, next;
+
+/* Strong and medium follow the headroom up and down; weak, empty and bad hold. */
+static void become(enum cells_state s)
+{
+    if (s == state || (state >= CELLS_WEAK && s < state))
+        return;
+    state = s;
+    if (s == CELLS_WEAK)
+        events_cells_dip(EVENT_CELLS_WEAK, &dip);
+    else if (s == CELLS_BAD)
+        events_cells_dip(EVENT_CELLS_BAD, &dip);
+}
+
+static void keep(void)
+{
+    following = false;
+    dips[next] = dip;
+    next = (next + 1) % CELLS_DIPS;
+    if (kept < CELLS_DIPS)
+        kept++;
+}
+
+static void test(uint32_t now)
+{
+    rest_mv = port_cells_mv();
+    radio_mv = port_cells_radio_mv();
+    dip = (cells_dip_t){now, radio_mv, rest_mv, room};
+    testing = radio_mv > EMPTY_MV;
+    if (!testing)
+        become(CELLS_BAD);  /* no pulse follows: a heavier load would only bring them down */
+}
+
+bool cells_start(uint32_t now)
+{
+    const enum cells_state back = events_cells_back(&own);
+
+    state = CELLS_STRONG;
+    empty_written = testing = following = false;
+    kept = next = 0;
+    if (back == CELLS_EMPTY || back == CELLS_BAD) {  /* empty is written once the relay is reset */
+        state = back;
+        empty_written = true;
+        return true;
+    }
+    state = back;
+    test(now);
+    return false;
+}
+
+void cells_lid(bool off, uint32_t now)
+{
+    if (off) {
+        if (state >= CELLS_WEAK)
+            state = CELLS_STRONG;
+        empty_written = testing = false;
+        return;
+    }
+    if (own.rest_mv != 0)  /* the same cells: their values again after the lid, for a restart */
+        events_cells_own(&own);
+    test(now);
+}
+
+void cells_tick(int16_t centi)
+{
+    room = centi;
+    rest_mv = port_cells_mv();
+    if (!following)
+        return;
+    if (rest_mv > dip.peak_mv)  /* still recovering */
+        dip.peak_mv = rest_mv;
+    else                        /* it holds, or falls only slowly */
+        keep();
+}
+
+void cells_pulse(bool whole, uint16_t low_mv, uint32_t now)
+{
+    if (following)
+        keep();
+    if (state >= CELLS_EMPTY)  /* the resets that follow: the dip that found them stays */
+        return;
+    dip = (cells_dip_t){now, low_mv, low_mv, room};
+    if (!whole) {
+        testing = false;
+        events_cells_dip(EVENT_PULSE_CUT, &dip);
+        become(CELLS_EMPTY);
+        return;
+    }
+    if (low_mv < EMPTY_MV) {
+        testing = false;
+        become(CELLS_EMPTY);
+        return;
+    }
+    following = true;
+    if (testing) {  /* the resistance from the radio's dip and the coil's */
+        const uint32_t coil_ma = (uint32_t)low_mv * 1000u / COIL_MOHM;
+        const uint32_t mohm = coil_ma > RADIO_MA && radio_mv > low_mv
+            ? (uint32_t)(radio_mv - low_mv) * 1000u / (coil_ma - RADIO_MA) : 0;
+        testing = false;
+        if (mohm > MOST_MOHM) {
+            become(CELLS_BAD);
+            return;
+        }
+        if (own.rest_mv == 0) {  /* new cells: their own values */
+            own = (cells_own_t){rest_mv, low_mv, (uint16_t)mohm, room};
+            events_cells_own(&own);
+        }
+    }
+    if (own.rest_mv == 0)
+        return;
+    const uint32_t h = low_mv - EMPTY_MV;
+    const uint32_t h_own = own.coil_mv > EMPTY_MV ? own.coil_mv - EMPTY_MV : 0;
+    if (h < LEAST_MV || h * 100u < WEAK_PCT * h_own)
+        become(CELLS_WEAK);
+    else
+        become(h * 100u < MEDIUM_PCT * h_own ? CELLS_MEDIUM : CELLS_STRONG);
+}
+
+void cells_relay_reset(void)
+{
+    if (state == CELLS_EMPTY && !empty_written) {
+        empty_written = true;
+        events_cells_dip(EVENT_CELLS_EMPTY, &dip);
+    }
+}
+
+enum cells_state cells_state(void) { return state; }
+bool cells_spent(void) { return state == CELLS_BAD || (state == CELLS_EMPTY && empty_written); }
+uint16_t cells_rest_mv(void) { return rest_mv; }
+int16_t cells_headroom_mv(void) { return dip.bottom_mv ? (int16_t)(dip.bottom_mv - EMPTY_MV) : 0; }
+cells_own_t cells_own(void) { return own; }
+
+unsigned cells_dips(cells_dip_t out[CELLS_DIPS])
+{
+    for (unsigned i = 0; i < kept; i++)
+        out[i] = dips[(next + CELLS_DIPS - kept + i) % CELLS_DIPS];
+    return kept;
+}

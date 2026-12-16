@@ -1,0 +1,44 @@
+/* The settings: one byte each, 206 B, the same bytes in the flash (FRAMES.md, The settings). */
+#ifndef SETTINGS_H
+#define SETTINGS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define SETTINGS_SIZE 206u
+#define SETTINGS_LAYOUT 2u
+
+/* The byte of each setting, in the order of FRAMES.md; tests/check_layout.py holds them to it. */
+enum settings_byte {
+    S_LAYOUT = 0, S_MODE = 1, S_SUN = 2, S_MOON = 3, S_SNOW = 4, S_HYST = 5, S_OFFSET = 6,
+    S_LOWEST = 7, S_HIGHEST = 8, S_RIGHTS = 9, S_SHOWN = 10, S_UNITS = 11, S_HOURS = 12,
+    S_ZONE = 13, S_SUMMER = 14, S_LIGHT = 15, S_BRIGHT = 16, S_DYNAMIC = 17, S_THRESHOLD = 18,
+    S_LIGHT_S = 19, S_BLINK = 20, S_WINDOW = 21, S_FUNCTION = 22, S_OUTPUT = 23, S_NETWORK = 24,
+    S_DCF77 = 25, S_ALARM1 = 26, S_ALARM1_DAYS = 27, S_ALARM1_HOUR = 28, S_ALARM1_MIN = 29,
+    S_ALARM2 = 30, S_ALARM2_DAYS = 31, S_ALARM2_HOUR = 32, S_ALARM2_MIN = 33, S_SOUND = 34,
+    S_VOLUME = 35, S_PROGRAM = 36, S_U1 = 37, S_WHEN_OFF = 205
+};
+
+#define U_DAY_BYTES 6u    /* 48 half hours, bit n the half hour from n x 30 min: 1 the sun */
+#define U_BYTES 42u       /* a week from Monday */
+
+enum mode { MODE_PROGRAM = 0, MODE_SUN = 1, MODE_MOON = 2, MODE_SNOWFLAKE = 3 };
+enum rights { RIGHTS_FREE = 0, RIGHTS_LIMITS = 1, RIGHTS_LOCKED = 2 };
+enum output { OUTPUT_HEATING = 0, OUTPUT_THERMOMETER = 1, OUTPUT_COOLING = 2 };
+/* NETWORK_THREAD and the program T (programs.h) on the versions with Thread alone. */
+enum network { NETWORK_NONE = 0, NETWORK_ZIGBEE = 1, NETWORK_LISTENER = 2, NETWORK_THREAD = 3 };
+
+void settings_defaults(uint8_t s[SETTINGS_SIZE]);
+/* The first byte out of its range, or -1 where all hold. */
+int settings_check(const uint8_t s[SETTINGS_SIZE]);
+
+/* The settings with the password's key and salt, kept in the flash as whole copies: each change
+ * writes a new copy with its number and a CRC-32, the newest whole copy counts, and a full page
+ * is left for the other, erased (PRINCIPLE.md, The flash). The key, 32 B, and the salt, 16 B, are
+ * zero where no password is set. False where no copy holds. */
+bool settings_from_flash(uint8_t s[SETTINGS_SIZE], uint8_t key[32], uint8_t salt[16],
+                         uint8_t *found);
+void settings_to_flash(const uint8_t s[SETTINGS_SIZE], const uint8_t key[32],
+                       const uint8_t salt[16], uint8_t found);
+
+#endif

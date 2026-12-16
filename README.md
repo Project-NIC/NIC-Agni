@@ -9,26 +9,28 @@
 **English** · [Čeština](README.cs.md) · [Русский](README.ru.md)
 
 **A room thermostat that nobody fiddles with** — a small box on the wall, on two AA cells for years,
-set at its own buttons, from a phone with a password or from a local Zigbee network, and otherwise
-left alone. Its buttons may do everything as it comes; only the phone or the gateway locks them, and
-no code to find on the internet unlocks them.
+set at its own buttons, from a phone with a password or from a local Zigbee or Thread network, and
+otherwise left alone. Its buttons may do everything as it comes; only the phone or the gateway locks
+them, and no code to find on the internet unlocks them.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
-![Version: 0.2 — concept](https://img.shields.io/badge/version-0.2%20concept-blue.svg)
+![Version: 0.3 — concept](https://img.shields.io/badge/version-0.3%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Concept 0.2:** the requirements, the principle and the parts are chosen; no board is drawn,
-> no firmware and no page are written, nothing is built.
+> ⚠️ **Concept 0.3:** the requirements, the principle and the parts are chosen, and the firmware is
+> written for the three versions of the module and compiles; no board is drawn, the phone's page is
+> not written, no unit is made and the firmware has run on none.
 
 ## What it is
 
 **What it does.** It keeps a room at the temperature of a week's program by switching a boiler's
 input for a room thermostat. It is set at its own buttons, over Bluetooth from a phone with a
-password, or from the gateway of a local Zigbee network, with no cloud; once its buttons are locked
-from the phone or the gateway, nothing outside the box changes the program. The same unit, its
-output locked, serves as a thermometer that only reports.
+password, or from the gateway of a local Zigbee network, or of a Thread network with Matter on one
+version, with no cloud; once its buttons are locked from the phone or the gateway, nothing outside
+the box changes the program. The same unit, its output locked, serves as a thermometer that only
+reports.
 
 **For whom.** Anyone who looks after the heating of a workshop or an office where people would
 change the setting if they could; or of many rooms at once, in a hotel or a factory, from one local
@@ -41,15 +43,15 @@ computer.
 - One set of AA cells lasts for years.
 
 **What it is not.** It is no smart-home hub and needs no network or cloud, though it can join a
-local Zigbee network. It controls one output.
+local Zigbee or Thread network. It controls one output.
 
 ## The parts
 
 | part | what it is |
 |---|---|
-| **the unit** | the box on the wall: ST's module with the processor and its radio, a display, the sensor, a bistable relay with a changeover contact up to 230 VAC, five buttons in a cross, Menu in the middle, and a sixth, the function button, if fitted |
+| **the unit** | the box on the wall: the processor and its radio in one module, in three versions ST's STM32WB5MMG, ST's STM32WBA5MMG or Fanstel's BM20E; a display, the sensor, a bistable relay with a changeover contact up to 230 VAC, five buttons in a cross, Menu in the middle, and a sixth, the function button, if fitted |
 | **the page** | a web page in the phone's Chrome or Edge, installed as an app, which sets the unit over Bluetooth LE |
-| **the gateway** | optional: a Zigbee gateway on a local computer, or a Bluetooth listener; the unit reports to either, and takes settings and its program Z only from the Zigbee gateway |
+| **the gateway** | optional: a Zigbee gateway on a local computer, on the BM20E a Matter controller with a Thread border router too, or a Bluetooth listener; the unit reports to any of them, takes settings from the Zigbee or the Matter gateway, and its program Z from the Zigbee gateway alone |
 
 ## How it works
 
@@ -65,9 +67,10 @@ password never goes over the air. A long hold switches the output off for an eme
 frost still heating as set. The other buttons, if fitted, may do everything as it comes, the week's
 program too; the phone or the gateway may lock or limit them. On a Zigbee network the unit is a
 sleepy end device: it asks its parent for messages every few seconds, and reports as the gateway
-sets it, Zigbee's own way; a unit on no network uses none of it. The box cannot be used for a trick:
-opening the cells' cover, low cells or a new start leave the output off, and the clock runs on
-through a change of cells. Every such event is kept with its time.
+sets it, Zigbee's own way; on Thread, on the BM20E, it is a sleepy Matter device, joined by the
+setup code that its display shows as a QR code; a unit on no network uses none of it. The box
+cannot be used for a trick: opening the cells' cover, low cells or a new start leave the output
+off, and the clock runs on through a change of cells. Every such event is kept with its time.
 
 ## Where to find what
 
@@ -79,7 +82,9 @@ The pages are in English.
 | [`REQUIREMENTS.md`](REQUIREMENTS.md) | what it switches and measures, the power, the phone, the safety |
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | the blocks, how the unit behaves; the sums, as a script, its results in [`calc/out/numbers.md`](calc/out/numbers.md) |
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
+| [`WBA5MMG.md`](WBA5MMG.md), [`BM20E.md`](BM20E.md) | the second and the third version: what differs on their modules, the pins, the sleep, the port and the radio |
 | [`FRAMES.md`](FRAMES.md) | what goes between the phone's page and the unit, byte by byte |
+| [`firmware/`](firmware/) | the firmware of the three versions: the core in C and a port for each module; how it is built and tested in its [`README.md`](firmware/README.md) |
 | [`WHY.md`](WHY.md) | what was weighed and left, and why |
 | [`NAMES.md`](NAMES.md) | the name, and what it comes from |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how a change comes in |
@@ -88,11 +93,16 @@ The pages are in English.
 ## Open
 
 What is closed, what is open and what only a built unit can tell is in [`STATUS.md`](STATUS.md). No
-board is drawn and nothing is built. What is not known is marked **open** in the pages, and a part
-whose sheet is not yet read **to read**.
+board is drawn, nothing is built, and the firmware has run on no unit. What is not known is marked
+**open** in the pages, and a part whose sheet is not yet read **to read**.
 
 The software under the MIT licence, see [LICENSE](LICENSE); the hardware design, the pages and the
-pictures, under the CERN-OHL-P v2, see [LICENSE-HW](LICENSE-HW).
+pictures, under the CERN-OHL-P v2, see [LICENSE-HW](LICENSE-HW). Two parts of the BM20E's port are
+not the project's alone: the files that the Matter SDK's tools generate, `zap-generated/`, carry
+Project CHIP's notice and the Apache License 2.0; the data model, `agni.zap` and `agni.matter` made
+from it, is composed from the data models of Nordic's samples, under Nordic's licence, for Nordic's
+chips alone (see [`LICENSE-Nordic.txt`](firmware/port/bm20e/LICENSE-Nordic.txt)), and of the Matter
+SDK's examples, under the Apache License 2.0.
 
 ## Acknowledgements
 

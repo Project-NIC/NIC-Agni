@@ -1,0 +1,19 @@
+/* MCUboot on the partitions both programs share (rram.dtsi), from its own, with the DK's console
+ * off as in the programs (agni.dtsi). */
+
+#include "../rram.dtsi"
+
+/ {
+	chosen {
+		zephyr,code-partition = &boot_partition;
+		/delete-property/ zephyr,console;
+		/delete-property/ zephyr,shell-uart;
+		/delete-property/ zephyr,uart-mcumgr;
+		/delete-property/ zephyr,bt-mon-uart;
+		/delete-property/ zephyr,bt-c2h-uart;
+	};
+};
+
+&uart20 {
+	status = "disabled";
+};

@@ -1,0 +1,97 @@
+/* What a module gives the core. One port a module: host (the computer, for the tests), wb5mmg
+ * (ST STM32WB5MMG, STM32CubeWB), wba5mmg (ST STM32WBA5MMG, STM32CubeWBA), bm20e (Fanstel BM20E,
+ * Nordic nRF54LM20A, nRF Connect SDK). The port owns the main loop: it sleeps, wakes, and calls
+ * agni_wake() with the reason. */
+#ifndef PORT_H
+#define PORT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "../core/net.h"
+
+/* The clock: seconds from 2000-01-01 00:00 UTC. */
+uint32_t port_clock(void);
+bool port_clock_kept(void);  /* the clock ran through the start: a mark kept with it */
+void port_clock_set(uint32_t utc);
+void port_alarm(uint32_t utc);  /* the clock's alarm A at an alarm's minute; 0 none */
+
+/* The sensors, powered from a pin for each reading. */
+bool port_sht45(int16_t *centi_c, uint16_t *centi_rh);
+bool port_opt3001(uint16_t *lux);
+
+/* The cells through their divider, 256 samples, in mV at the cells: at rest; under the radio's
+ * load, sending, for the test at a start. */
+uint16_t port_cells_mv(void);
+uint16_t port_cells_radio_mv(void);
+
+/* The relay's coil through its bridge, fed from the cells; false where the pulse was cut, at
+ * 1.8 V by the ADC's analog watchdog. The cells' lowest through the last pulse, in mV. */
+bool port_relay(bool on);
+uint16_t port_pulse_mv(void);
+
+/* From the next sleep on, Stop 2 woken by the lid switch alone: no readings, no radio, the display
+ * off until it is written again. */
+void port_sleep_lid(void);
+
+/* The buttons, a bit each, 1 pressed, the reset button behind the cells' cover among them; the lid
+ * switch, true while the front is off. */
+enum { BUTTON_UP = 1, BUTTON_DOWN = 2, BUTTON_OK = 4, BUTTON_ESC = 8, BUTTON_MENU = 16,
+       BUTTON_FUNCTION = 32, BUTTON_RESET = 64 };
+uint8_t port_buttons(void);
+bool port_lid(void);
+
+/* What is fitted: the light and the light sensor found at each start; the function button by its
+ * first press and DCF77 by its pulses, kept through agni_find() with DCF77's drop as T's level.
+ * FITTED_THREAD is given by a port whose version carries Thread with Matter, never found. */
+enum { FITTED_LIGHT = 1, FITTED_LIGHT_SENSOR = 2, FITTED_FUNCTION = 4, FITTED_DCF77 = 8,
+       FITTED_THREAD = 16, FOUND_DROP_HIGH = 128 };
+uint8_t port_fitted(void);
+
+/* DCF77's receiver woken by its PON low, or put to sleep; while it is woken the port calls
+ * dcf77_edge() at each edge of its T, a wake line. */
+void port_dcf77(bool on);
+
+/* The display: whole lines of the memory LCD, 240 lines of 300 dots from the top, 38 B a line,
+ * the leftmost dot in the highest bit of its first byte, the last 4 bits unused; 1 black, which the
+ * panel takes as 0 (TQ3C-8EAF0-E1YCA08-00, 9-1). */
+void port_lcd(uint16_t first, uint16_t count, const uint8_t *lines);
+
+/* Milliseconds from the start, for the buttons' holds, the menu and the blink; the core woken with
+ * AGNI_BUTTON once, so many ms on (0: no such wake). */
+uint32_t port_ms(void);
+void port_wake_in(uint32_t ms);
+
+/* The front light, 0 to 100 %; the piezo: one of the four sounds, 0 to 3, its pattern of beeps
+ * played by the port, and the volume, 1 to 4 by the duty, 0 silent. */
+void port_light(uint8_t percent);
+void port_piezo(uint8_t sound, uint8_t volume);
+
+/* The flash, by region; where a region lies is the port's. */
+typedef enum {
+    REGION_GATEWAY, REGION_SETTINGS, REGION_EVENTS, REGION_BOOTLOG,
+    REGION_NETWORK  /* the network stack's own data, the port's alone */
+} port_region_t;
+bool port_flash_read(port_region_t r, uint32_t at, void *buf, uint32_t len);
+bool port_flash_write(port_region_t r, uint32_t at, const void *buf, uint32_t len);
+bool port_flash_erase(port_region_t r, uint32_t page);
+
+/* The radio: the phone's window over Bluetooth, and the gateway's network. A frame of at most
+ * 20 B notified; false where the port's queue is full: it calls frames_ready() when it has room
+ * again, and frames_closed() when the page disconnects. */
+void port_window(bool open);
+bool port_frame(const uint8_t *frame, unsigned n);
+void port_report(net_item_t item, int32_t value);
+bool port_network_joined(void);
+void port_network_join(void);  /* the menu's joining: the stack looks for a network to join */
+/* The network's setup code, where it has one: Matter's QR code's text and its manual pairing code
+ * of 11 digits; false on Zigbee and with no network. */
+bool port_network_code(const char **qr, const char **manual);
+/* The network stack's data kept in the flash, where it changed: called with Z's copy (net_keep). */
+void port_network_keep(void);
+
+/* Random bytes, from the processor's generator; ST's loader, which restarts the unit. */
+void port_random(uint8_t *out, unsigned n);
+void port_loader(void);
+
+#endif

@@ -63,7 +63,7 @@ says what the data are. Something new takes a new number; the frame stays.
 | number | item | read | written |
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
-| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z, which is the gateway's, 206 B ([below](#the-settings)) | yes | signed |
+| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z and T, which are the gateways', 206 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the unit's random addition to the password (the salt), 16 B | no | signed |
 | 3 | the events' log, as text ([below](#the-events-log)) | yes | no |
 | 4 | the boot log: its records of 64 B whose CRC holds, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
@@ -108,7 +108,7 @@ Item 0, 17 B:
 | 8–9 | the cells' voltage at rest, u16, mV |
 | 10–11 | the headroom under the coil, i16, mV |
 | 12–15 | the unit's clock, UTC, u32, seconds since 1970; 0 not set |
-| 16 | the network: 0 none, 1 Zigbee joined, 2 Zigbee not joined, 3 a Bluetooth listener |
+| 16 | the network: 0 none, 1 Zigbee joined, 2 Zigbee not joined, 3 a Bluetooth listener, 4 Thread joined, 5 Thread not joined |
 
 ## The settings
 
@@ -140,7 +140,7 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
 | 21 | the open window: 0 off, 1 on |
 | 22 | the function button: 0 off, 1 on |
 | 23 | the output: 0 heating, 1 a thermometer, 2 cooling |
-| 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener |
+| 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener, 3 Thread, on the versions that carry it |
 | 25 | DCF77: 0 off, 1 on |
 | 26 | the first alarm: 0 off, 1 on |
 | 27 | its days: bit 0 Monday to bit 6 Sunday |
@@ -152,7 +152,7 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
 | 33 | its minute |
 | 34 | the alarm's sound: 0 to 3 |
 | 35 | its volume: 1 to 4 |
-| 36 | the program running: 0 to 3 P1 to P4, 4 to 7 U1 to U4, 8 Z |
+| 36 | the program running: 0 to 3 P1 to P4, 4 to 7 U1 to U4, 8 Z, 9 T |
 | 37–204 | U1 to U4, 42 B each: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
 | 205 | when the output is off: 0 nothing, 1 the snowflake against frost, heating only |
 

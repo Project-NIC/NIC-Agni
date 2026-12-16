@@ -1,0 +1,25 @@
+# The BM20E's programs: Zephyr's Kconfig and, for Thread's program with Matter, the Matter SDK's
+# features and defaults and Nordic's Matter common code, with the defaults of Nordic's Matter
+# temperature sensor, a sleepy device on cells (samples/matter/temperature_sensor/Kconfig); its
+# ICD's, Matter's own symbols, in prj_matter.conf, so that Zigbee's program builds without them.
+
+if CHIP
+
+choice OPENTHREAD_NORDIC_LIBRARY_CONFIGURATION
+	default OPENTHREAD_NORDIC_LIBRARY_MTD
+endchoice
+
+choice OPENTHREAD_DEVICE_TYPE
+	default OPENTHREAD_MTD
+endchoice
+
+config OPENTHREAD_DEFAULT_TX_POWER
+	default 0
+
+osource "$(ZEPHYR_CONNECTEDHOMEIP_MODULE_DIR)/config/nrfconnect/chip-module/Kconfig.features"
+osource "$(ZEPHYR_CONNECTEDHOMEIP_MODULE_DIR)/config/nrfconnect/chip-module/Kconfig.defaults"
+osource "$(ZEPHYR_NRF_MODULE_DIR)/samples/matter/common/src/Kconfig"
+
+endif
+
+source "Kconfig.zephyr"

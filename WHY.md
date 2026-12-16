@@ -14,8 +14,18 @@ Every figure names its maker's document.
 
 ## The link to the phone
 
-- **Wi-Fi, and a web server in the unit** — Wi-Fi chips want some 3 V and tens to hundreds of mA;
-  not for two AA cells over years.
+- **Wi-Fi, and a web server in the unit** — on cells, what Wi-Fi costs is listening, not reaching
+  through walls. With Wi-Fi 6's agreed wake times (TWT), Nordic's nRF7002 averages 18.2 µA when it
+  wakes once a day and 29.5 µA once a minute; asking every 10 s, as Zigbee asks every 7.5 s, works
+  out at some 86 µA, against 6 µA on the rail for all of the unit's asking over Zigbee
+  (`calc/out/numbers.md`). Listening to the router's beacons instead takes 0.34 to 3.47 mA (Nordic,
+  nRF7002 Product Specification, the electrical specification). The saving is also the router's
+  to give: it sets the channel, the beacons, the security and whether it offers TWT at all, which a
+  unit cannot count on in a home, while a Zigbee or Thread parent holds a sleeping device's
+  messages by IEEE 802.15.4 itself, every one alike. The Wi-Fi made for cells, HaLow (IEEE
+  802.11ah, below 1 GHz), wants its own access point: one more box beside the router, as a Zigbee
+  gateway is. A Wi-Fi chip fitted and kept off would cost only its own sleep current, not read; it
+  would suit a special version alone, and none is planned.
 - **Zigbee, Thread to the phone** — no phone has them; Zigbee serves the network instead
   ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)).
 - **NFC** — an iPhone reads NFC only through an app, and Web NFC exists only in Chrome on Android.
@@ -274,6 +284,20 @@ own LCD controller.
   Bluetooth beside Zigbee serves only the phone's window.
 - **ST's static concurrent mode** — it runs Bluetooth or Zigbee, one at a time, so Zigbee would stop
   for the phone's window and start again; the dynamic mode keeps it on, for 8 kB of flash.
+- **Thread with Matter on the WBA5MMG** — ST's Matter, X-CUBE-MATTER, is for the STM32WBA6 alone
+  (WBA63, WBA64 and WBA65, 2 MB of flash and 512 kB of RAM), the WBA5 serving it only as Thread's
+  radio co-processor (ST, X-CUBE-MATTER data brief Rev 4, as ST's pages give it); Nordic's Matter
+  thermostat takes 162 kB of RAM on the nRF54LM20 (Nordic, nRF Connect SDK v3.4.2,
+  `memory_usage.yaml`), more than the WBA5's 128 kB.
+- **Zigbee and Thread in one program on the BM20E** — Nordic's Zigbee add-on and OpenThread both
+  define the 802.15.4 driver's callbacks (`zb_nrf_transceiver.c`, `radio_nrf5.c`); two programs
+  instead, swapped by MCUboot.
+- **The other network's program loaded over Bluetooth at a change of network** — the BM20E's 2 MB
+  holds both programs, and MCUboot swaps them without the phone.
+- **Nordic's layout for Matter in the RRAM alone** — MCUboot there overwrites the second slot
+  (`sysbuild_internal.conf`), where the other network's program waits.
+- **Matter's update over the air** — it writes the second slot, where the other network's program
+  waits.
 
 ## The alarms
 
