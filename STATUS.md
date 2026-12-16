@@ -66,9 +66,8 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   input gone (a question to TI), and what the rail's capacitors leak at 3.3 V (a question to
   Samsung),
 - **the display's switch:** whether RST may go low before the panel's VDD is at ground, against
-  6-2 of its sheet (a question to Kyocera); a resistor that holds its gate off while the pin
-  floats, in a reset, in programming and in ST's loader: 1 MΩ holds it and raises the unit's
-  31.3 µA to 36.7 µA,
+  6-2 of its sheet (a question to Kyocera); the pin's leakage on the BM20E, which Nordic's
+  datasheet does not give, against the 1.5 MΩ that hold its gate off,
 - **the lid switch:** whether the pulse of its capacitor wets the gold contacts as the steady 1 mA
   of Omron's sheet does (a question to Omron),
 - **the DCF77 receiver:** the module, its pitch, its antenna's place in the box, and the noise
@@ -89,7 +88,7 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   the relay stands,
 - **the module, to read:** which revision of the chip the module carries, Y or X, in the module's
   errata (ST ES0525): on Y the firmware leaves the processor's converter in bypass, and the unit
-  on a network then draws some 51 µA instead of 41 µA; what the radio's core's loader does with
+  on a network then draws some 55 µA instead of 45 µA; what the radio's core's loader does with
   the unit's own pages just below the stack when a larger stack comes (ST AN5185),
 - **the rail's ripple at the module:** ST's limits on VDD, 15 mV from peak to peak up to 50 kHz
   and less above (AN5165 Rev 11, 6.1.1, table 7), against the converter's 15–40 mV with 22 µF

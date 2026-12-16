@@ -296,6 +296,8 @@ in the RRAM and swapped by MCUboot at a change of network.
 - A gateway's undivided write of several attributes: the core checks each alone.
 - ZBOSS's writes to its 32 kB, how often, for the RRAM's 10 000 writes a word.
 - The leak between NFC's two pads, not given (8.13.3).
+- A pin's input leakage, not given (Nordic's datasheet v1.0): the 1.5 MΩ at the gate of the
+  display's switch are sized on ST's figures.
 - The SAADC's input resistance, 735 kΩ typical, with no spread given.
 - A board of the unit's own in place of the DK's board files.
 - "Close to the clock pin" (10.1.2), read as a neighbouring ball.

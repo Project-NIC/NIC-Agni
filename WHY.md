@@ -71,6 +71,17 @@ own LCD controller.
 
 ## The display
 
+- **AOS AO3401A as the display's switch** — its lowest threshold, 0.5 V, lets 1 MΩ at most hold
+  its gate against the leakage, 3.3 µA all the time the display is on (Rev 3.1); HL3401A's 0.7 V
+  lets 1.5 MΩ, 2.2 µA.
+- **LRC LBSS84LT1G as the display's switch** — its gate leaks 10 nA at most and its lowest
+  threshold is 0.8 V, but its resistance on is given at 5 V on the gate alone, 10 Ω (Rev A).
+- **The display fed from a pin, no switch** — no resistor and no steady draw, but Kyocera gives
+  the panel's current as an average alone, not its peak while it is written
+  (TQ3C-8EAF0-E1YCA08-00, 6-1).
+- **A second switch behind the first** — what draws is the resistor that holds a gate off, not
+  the MOSFET, and one switch has one; a switch for several branches saves only where several are
+  switched, and the display is the one branch that is.
 - **A light that blinks at each wake** — in a box closed tight it would want a window of its own,
   and it is lost in daylight; the display's blink is seen through the same glass.
 - **A segment glass on the processor's LCD controller** — no glass with the content was found in

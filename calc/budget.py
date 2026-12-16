@@ -48,6 +48,9 @@ I_LCD_STB_UA = 7.0      # uA, a still picture, VCOM inverted every second, 25 C,
 #                         (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1, IDD_stb)
 I_LCD_OPR_UA = 57.5     # uA, the whole screen rewritten every second, 25 C, at most (same, IDD_opr)
 T_REWRITE_S = 60.0      # s, ASSUMPTION: one whole rewrite a minute at most
+R_LCD_GATE = 1.5e6      # ohm, from the gate of the display's switch to the rail: it holds the
+#                         switch off while the pin floats, and the pin holds the gate low
+#                         against it all the time the display is on
 T_BLINK_S = 60.0        # s, the display's blink, if switched on: inverted and back, the second
 #                          rewrite being the minute's own, so one whole rewrite more
 # the front light and the light sensor: not fitted, the sums take them fitted
@@ -169,6 +172,8 @@ def main():
     # the display and the phone window
     lcd_ua = I_LCD_STB_UA + (I_LCD_OPR_UA - I_LCD_STB_UA) * 1.0 / T_REWRITE_S
     rail.append((f"the display, a whole rewrite every {T_REWRITE_S:g} s", lcd_ua))
+    rail.append(("the display's switch held on: the 1.5 MΩ from its gate to the rail",
+                 V_RAIL / R_LCD_GATE * 1e6))
     light_ua = I_LIGHT_MA * 1000 * T_LIGHT_S * N_PRESS_DAY / 86400
     rail.append((f"the front light, if fitted, {I_LIGHT_MA:.1f} mA at most, "
                  f"{N_PRESS_DAY} presses a day", light_ua))

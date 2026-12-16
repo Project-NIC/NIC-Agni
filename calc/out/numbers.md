@@ -14,18 +14,19 @@ give for the module's sleep and for the display.
 | the sensor, powered from a pin for one measurement, at most | 0.230 |
 | the sensor's decoupling capacitor, charged at each reading | 0.033 |
 | the display, a whole rewrite every 60 s | 7.842 |
+| the display's switch held on: the 1.5 MΩ from its gate to the rail | 2.200 |
 | the front light, if fitted, 20.0 mA at most, 2 presses a day | 2.315 |
 | the front light's MOSFET off, at most | 1.000 |
 | the light sensor, its pin on through the light, at most | 0.059 |
 | the phone window, 12 a year | 0.205 |
 | the cells read every 10 s and watched through each pulse: the ADC, the N-channel MOSFET's gate | 0.026 |
-| **the rail** | **17.31** |
+| **the rail** | **19.51** |
 
 ## From the cells
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| the rail through the converter, efficiency 85 % | 28.00 | 32.00 |
+| the rail through the converter, efficiency 85 % | 31.56 | 36.07 |
 | the converter's own quiescent current, at most | 1.000 | 1.000 |
 | the relay's coil, 6 pulses a day | 0.139 | 0.139 |
 | the bridge asleep, at most | 0.055 | 0.055 |
@@ -33,34 +34,34 @@ give for the module's sleep and for the display.
 | the bridge driving the pulses, at most | 0.005 | 0.005 |
 | the same: the divider and the P-channel MOSFET's gate, at 3.6 V | 0.023 | 0.023 |
 | the cells' divider off: its two MOSFETs, at most | 2.000 | 2.000 |
-| **total** | **31.3** | **35.3** |
-| over a year, mAh | 274 | 309 |
+| **total** | **34.9** | **39.4** |
+| over a year, mAh | 306 | 345 |
 
 ## On a Zigbee network
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
 | a wake to the parent every 7.5 s, awake 10 ms, 6.00 µA on the rail | 9.71 | 11.09 |
-| **total, with the above** | **41.0** | **46.4** |
-| over a year, mAh | 359 | 407 |
-| the total on the chip's revision Y, its converter in bypass, the wake at 9.2 mA | 51.2 | 58.0 |
+| **total, with the above** | **44.6** | **50.5** |
+| over a year, mAh | 391 | 442 |
+| the total on the chip's revision Y, its converter in bypass, the wake at 9.2 mA | 54.7 | 62.1 |
 | a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
 ## Switching most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| 200 pulses a day instead of 6, a unit beside a heater: the total | 36.0 | 40.0 |
-| over a year, mAh | 315 | 350 |
-| the same on a Zigbee network | 45.7 | 51.1 |
-| over a year, mAh | 400 | 448 |
+| 200 pulses a day instead of 6, a unit beside a heater: the total | 39.6 | 44.1 |
+| over a year, mAh | 347 | 386 |
+| the same on a Zigbee network | 49.3 | 55.2 |
+| over a year, mAh | 432 | 483 |
 
 ## The phone window at its most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| a unit played with: a window at its ceiling of 10 min every day instead of 12 a year, the radio receiving throughout: the total | 81.5 | 92.7 |
-| over a year, mAh | 714 | 812 |
+| a unit played with: a window at its ceiling of 10 min every day instead of 12 a year, the radio receiving throughout: the total | 85.1 | 96.8 |
+| over a year, mAh | 745 | 848 |
 
 ## Switched on in the menu
 

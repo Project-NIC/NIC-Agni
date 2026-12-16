@@ -312,15 +312,14 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
   Hz RM0434 gives no duty (Rev 16, 34.4.14). The timer draws some 0.1 µA, worked out from table 50.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
-- **Its supply is switched** by a P-channel MOSFET, AOS AO3401A, its gate on PA3 alone
+- **Its supply is switched** by a P-channel MOSFET, Hongjiacheng HL3401A, its gate on PA3
   ([`PARTS.md`](PARTS.md)): off while the front is off and once the cells are spent, so that the
   panel draws nothing then. While the processor is held in reset, is being programmed or runs
-  ST's loader, the pin floats and the gate with it, and the panel's supply is then not defined. A
-  resistor from the gate to 3.3 V would hold it off: 1 MΩ at most, as the pin leaks up to 150 nA
-  (DS11929 Rev 18, table 72) and the gate up to 100 nA (AO3401A Rev 3.1), 0.25 V across it
-  against the MOSFET's lowest threshold, 0.5 V. The pin then holds the gate low against it all
-  the time the display is on, 3.3 µA from the rail, which raises the unit's 31.3 µA to 36.7 µA;
-  the resistor is **open**. It goes off as the
+  ST's loader, the pin floats, and 1.5 MΩ from the gate to 3.3 V hold the switch off: the pin
+  leaks up to 100 nA (DS11929 Rev 18, table 72) and the gate up to 100 nA (HL3401A Rev 2.0),
+  0.3 V across the resistor against the MOSFET's lowest threshold, 0.7 V. The pin holds the
+  gate low against the resistor all the time the display is on, 2.2 µA from the rail
+  ([the sums](calc/out/numbers.md)). It goes off as the
   panel's sheet wants (TQ3C-8EAF0-E1YCA08-00, 6-2):
   VCOM and the lines low, after 1 ms RST high, which turns the picture black, after 1 ms the
   supply off. The sheet then holds RST high until VDD is at ground; but VDD falls only with the
