@@ -90,9 +90,9 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   module names both variants and no more (ES0525 Rev 3, table 1); on Y the firmware leaves the
   processor's converter in bypass, and the unit on a network then draws some 55 µA instead of
   45 µA,
-- **a larger stack of the radio's core:** what the unit does with one, the core's loader keeping
-  nothing of the unit's pages just below the stack (AN5185 Rev 15, 2.1, 3.2); which version of
-  that loader a bought module carries,
+- **the radio's core's loader:** which version of it a bought module carries, and the size of
+  the data section that a stack of ST's newer format keeps below itself (AN5185 Rev 15, 2.1,
+  2.2),
 - **the rail's ripple at the module:** ST's limits on VDD, 15 mV from peak to peak up to 50 kHz
   and less above (AN5165 Rev 11, 6.1.1, table 7), against the converter's 15–40 mV with 22 µF
   (TI SLVSET3D, figures 8-14, 8-15), which the rail's 72–90 µF lower by an amount TI does not

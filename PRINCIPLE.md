@@ -275,7 +275,9 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
 - **The module's 32 kHz crystal runs at 32.774 kHz,** 183 ppm above 32.768 kHz, and wants the
   medium-high drive (DS13252 3.3). The clock's digital calibration, in steps of 0.95 ppm (DS11929
   3.21), takes the difference out: 192 steps of the 511 it allows (ST's `stm32wbxx_ll_rtc.h`,
-  `LL_RTC_CAL_SetMinus`).
+  `LL_RTC_CAL_SetMinus`). ST's Bluetooth stack, which wakes by the same crystal, is told that it
+  runs on this module, by the flag its settings have for it (ES0525 Rev 3, 2.1.1; ST's `shci.h`,
+  `LsSource`); the Zigbee stack has no such setting (STM32_WPAN v1.25.0).
 - **ST's errata** (ES0394 Rev 18, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the
   crystal is not used, as it runs on LSI1, which may become unstable after a short drop of the
   supply; PC13, PH3 and PA2 carry nothing that toggles, as that disturbs the crystal. The 32 MHz
@@ -811,10 +813,14 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   (AN5247 Rev 9, 2.1.5, 2.4). FUS keeps nothing of the program's there: from its version 2 it puts
   the stack as high as the flash allows and leaves the rest to the program, and ST warns that what
   is written in the sectors close to the stack's start may be erased (AN5185 Rev 15, 2.1, 3.2). The
-  unit's pages nearest the stack are the two logs. What the unit does with a stack larger than the
-  one installed is **open**; so is the version of FUS in a bought module, which ST's pages do not
-  give and the program reads: below version 2 the image's place follows rules of its own (2.2). The
-  program writes nothing to the flash while FUS works (1.5, table 7).
+  unit's pages nearest the stack are the two logs. So the unit takes no stack that would begin below
+  0x0808C000: before it asks FUS the program compares the image's length with the room up to FUS,
+  and refuses a longer one; a larger stack comes only with a program that first moves the unit's
+  data lower. An image of ST's newer format keeps a section of the stack's data below itself (2.1);
+  its size, to be counted in, is **open**. So is the version of FUS in a bought module, which ST's
+  pages do not give and the stack reports (ST's `shci.h`, `WirelessFwInfo_t`): below version 2 the
+  image's place follows rules of its own (2.2). The program writes nothing to the flash while FUS
+  works (1.5, table 7).
 - **No memory outside the processor:** the data are some tens of kB.
 
 ## The board

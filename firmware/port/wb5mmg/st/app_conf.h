@@ -26,7 +26,9 @@
 #define CFG_BLE_DATA_LENGTH_EXTENSION 1
 #define CFG_BLE_PERIPHERAL_SCA 500
 #define CFG_BLE_CENTRAL_SCA 0
-#define CFG_BLE_LS_SOURCE 0
+/* The stack is told that it runs on the module, whose 32 kHz crystal is at 32774 Hz, as ST's
+ * example for the module's board has it; no calibration, the LSE (ES0525 Rev 3, 2.1.1). */
+#define CFG_BLE_LS_SOURCE SHCI_C2_BLE_INIT_CFG_BLE_LS_MOD5MM_DEV
 #define CFG_BLE_HSE_STARTUP_TIME 0x148
 #define CFG_BLE_MAX_CONN_EVENT_LENGTH 0xFFFFFFFFu
 #define CFG_BLE_VITERBI_MODE 1
