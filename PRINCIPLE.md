@@ -293,6 +293,16 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
   some 5 µA: some 350–390 mAh a year, some 430–480 on a Zigbee network. The sheets give these
   maxima at 25 °C alone; at 40 °C, for the processor asleep and for the display, they are
   **open**.
+- **A set of alkaline cells then lasts some 5 years, some 4 on a Zigbee network; a set of
+  lithium cells some 14, some 11 on a Zigbee network,** where two years and three are asked
+  ([`REQUIREMENTS.md`](REQUIREMENTS.md#the-power)). An alkaline cell is taken at 2000 mAh, what it
+  gives down to 1.2 V at 10 mA, less the 3 % a year it loses by itself (Energizer E91, EBC-1102Q;
+  Energizer's alkaline handbook, 2018); the unit ends lower, at 1.05 V a cell under the relay's
+  load. A lithium cell is taken at 3400 mAh, where its voltage falls steeply, and it keeps some
+  95 % over 20 years (Energizer L91, L91GL0618; Energizer's lithium handbook, form 12004-A); it
+  holds some 1.7 V and then some 1.5 V, so the converter draws less from it than the sums' 2.4 V
+  column says. These are the makers' typical figures at 21 °C, read off their curves; neither
+  sheet gives a least capacity ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 ## The display
 

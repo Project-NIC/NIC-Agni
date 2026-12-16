@@ -140,6 +140,19 @@ N_LISTENER_DAY = 24     # ASSUMPTION: advertisements at once a day, the output o
 T_LISTENER_AWAKE_S = 0.004  # s, ASSUMPTION: the processor awake 2 ms to start an advertisement
 #                             and 2 ms to stop it
 
+# --- how long the cells last: the makers' typical figures at 21 C, read off their sheets' curves --
+C_ALK_MAH = 2000.0      # mAh, an alkaline AA to 1.2 V at 10 mA (Energizer E91, EBC-1102Q, page 2,
+#                         Constant Current Performance); the unit ends lower, at 1.05 V a cell
+#                         under the relay's load, and to 0.8 V the cell gives some 3000 mAh
+SELF_ALK = 0.03         # a year, of its capacity, stored at 20 C (Energizer, Alkaline Manganese
+#                         Dioxide Handbook and Application Manual, 2018, Shelf Life)
+LI_STEPS = ((2000.0, 3.4), (1000.0, 3.1), (400.0, 2.9))  # mAh, and V of the pair meanwhile: a
+#                         lithium AA at 1 mA holds some 1.7 V for 2000 mAh, falls from 1.58 to
+#                         1.5 V over the next 1000 and to 1.4 V over 400 more, then steeply; to
+#                         0.8 V it gives some 3500 mAh (Energizer L91, L91GL0618, page 1)
+SELF_LI = 0.0025        # a year: some 95 % kept after 20 years stored (Energizer, Lithium Iron
+#                         Disulfide Handbook and Application Manual, form 12004-A, Shelf Life)
+
 # --- the peak: the coil, the radio sending and the front light, each apart from the others --------
 I_RUN_R1_MA = 4.63       # mA, Run, range 1, 32 MHz from the crystal, from flash, at most at
 #                          85 C, 4.25 at 25 C; Bluetooth LE needs range 1 (DS11929 Rev 18,
@@ -253,6 +266,26 @@ def main():
     most = [t + from_cells(more_rail_ua, v) + more_direct_ua for t, v in zip(total, volts)]
     most_net = [m + p for m, p in zip(most, poll)]
 
+    # how long the cells last: alkaline cells at the current of the cells half spent; lithium
+    # cells step by step at the voltage they hold, where the converter draws less
+    c_li = sum(q for q, _ in LI_STEPS)
+
+    def years(mid_ua, rail, direct_now):
+        alk = C_ALK_MAH / (mah_year(mid_ua) + SELF_ALK * C_ALK_MAH)
+        li = sum(q / (mah_year(from_cells(rail, v) + direct_now) + SELF_LI * c_li)
+                 for q, v in LI_STEPS)
+        return alk, li
+
+    lasts = [
+        ("on no network", years(total[0], rail_ua, direct_ua)),
+        ("with a Bluetooth listener", years(heard[0], rail_ua + listen_rail_ua, direct_ua)),
+        ("on a Zigbee network", years(net[0], rail_ua + poll_rail_ua, direct_ua)),
+        ("on a Zigbee network, the chip's revision Y",
+         years(bypass[0], rail_ua + bypass_rail_ua, direct_ua)),
+        (f"on a Zigbee network, {N_PULSES_MOST} pulses a day",
+         years(most_net[0], rail_ua + poll_rail_ua + more_rail_ua, direct_ua + more_direct_ua)),
+    ]
+
     # the peaks, kept apart: the radio sending, the front light on, the coil pulsed cold with the
     # processor awake; the cells see the largest
     others_ma = (I_SHT_MEAS_UA + I_LCD_OPR_UA + I_OPT_UA) / 1000
@@ -341,6 +374,19 @@ def main():
                f"{listen[0]:.2f} | {listen[1]:.2f} |")
     out.append(f"| **total, with the above** | **{heard[0]:.1f}** | **{heard[1]:.1f}** |")
     out.append(f"| over a year, mAh | {mah_year(heard[0]):.0f} | {mah_year(heard[1]):.0f} |")
+    out.append("")
+    out.append("## How long the cells last")
+    out.append("")
+    out.append(f"Two alkaline cells of {C_ALK_MAH:.0f} mAh, less {SELF_ALK * 100:g} % a year, "
+               f"at the current at {V_BAT_MID} V;")
+    out.append(f"two lithium cells of {c_li:.0f} mAh, less {SELF_LI * 100:g} % a year, at the "
+               "voltage they hold. The makers'")
+    out.append("typical figures at 21 °C, read off their curves; no least capacity is given.")
+    out.append("")
+    out.append("| the unit | alkaline, years | lithium, years |")
+    out.append("|---|---|---|")
+    for name, (alk, li) in lasts:
+        out.append(f"| {name} | {alk:.1f} | {li:.1f} |")
     out.append("")
     out.append("## Switching most")
     out.append("")

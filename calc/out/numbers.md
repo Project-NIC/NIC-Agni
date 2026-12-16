@@ -55,6 +55,20 @@ give for the module's sleep and for the display.
 | **total, with the above** | **36.5** | **41.3** |
 | over a year, mAh | 320 | 361 |
 
+## How long the cells last
+
+Two alkaline cells of 2000 mAh, less 3 % a year, at the current at 2.4 V;
+two lithium cells of 3400 mAh, less 0.25 % a year, at the voltage they hold. The makers'
+typical figures at 21 °C, read off their curves; no least capacity is given.
+
+| the unit | alkaline, years | lithium, years |
+|---|---|---|
+| on no network | 5.5 | 14.1 |
+| with a Bluetooth listener | 5.3 | 13.5 |
+| on a Zigbee network | 4.4 | 11.2 |
+| on a Zigbee network, the chip's revision Y | 3.7 | 9.2 |
+| on a Zigbee network, 200 pulses a day | 4.1 | 9.8 |
+
 ## Switching most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
