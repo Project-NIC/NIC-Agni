@@ -86,11 +86,13 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
   minutes; the network's items, the gateway's writes and the reports, Z and its copy; DCF77, its
   hours and its decoding; the reset button's hold, with the front off too; joining a network and
   leaving it; the WB5MMG's port, the processor's side and its radio; the WBA5MMG's port, the
-  processor's side and its radio; the BM20E's port, the processor's side, Zigbee's radio, the two
-  programs swapped by MCUboot at a change of network, Thread only on the versions that carry it, and
-  Thread's radio with Matter and its data model (`agni.zap`), the time and the zone from Matter's
-  Time Synchronization; Identify, which blinks the display, on every radio; the setup code on the
-  display at Thread's joining, its QR code by `core/qr.c`; On or Off to the bound devices on every
-  radio.
+  processor's side and its radio; on both, a flash word left unreadable by a cut write, read on
+  through the NMI; on the WB5MMG, ST's errata's ways round a missed reset of the backup domain and
+  round the converter on the chip's revision Y; the BM20E's port, the processor's side, Zigbee's
+  radio, the two programs swapped by MCUboot at a change of network, Thread only on the versions
+  that carry it, and Thread's radio with Matter and its data model (`agni.zap`), the time and the
+  zone from Matter's Time Synchronization; Identify, which blinks the display, on every radio; the
+  setup code on the display at Thread's joining, its QR code by `core/qr.c`; On or Off to the bound
+  devices on every radio.
 - **Empty:** on Thread, the schedule T, which Matter's SDK does not keep (`../BM20E.md`, Open).
 - **Owed:** NIC-SDK's boot log (`bootlog/`): the ports write the flash and none takes it in yet.

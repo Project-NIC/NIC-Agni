@@ -308,6 +308,15 @@ static volatile bool woke_alarm, woke_button, woke_lid;
 static volatile struct { bool high; uint32_t ms; } edges[8];  /* T's level after each edge */
 static volatile uint8_t edges_in, edges_out;
 
+/* A word the flash cannot read back, as a write cut by a power loss may leave it, raises the
+ * NMI (RM0493 Rev 7, 7.9.10); the flag is cleared and the read goes on, the record then failing
+ * its check. Nothing else raises the NMI here: the clock security is not used. */
+void NMI_Handler(void)
+{
+    if (FLASH->ECCR & FLASH_ECCR_ECCD)
+        FLASH->ECCR |= FLASH_ECCR_ECCD;
+}
+
 void RTC_IRQHandler(void)  /* the alarm and the wake-up timer on one line */
 {
     if (LL_RTC_IsActiveFlag_ALRA(RTC)) {
@@ -1246,10 +1255,11 @@ static void pins(void)
  * the outputs held. With the front off the reset button wakes it too, which lies behind the
  * cells' cover: WKUP3 on PA1, its first source, low (PWR_WAKEUP_PIN3_LOW_1; DS14127 Rev 10,
  * table 24), the pin held with the outputs for its pull-up, as a pin's state in Standby can be
- * kept with its pull-up (DS14127 Rev 10, 3.12, Low-power modes); RM0493's own words on the
- * retention are **to read**. The wake is a start. The watchdog was refreshed just before and is frozen there,
- * so that no reset falls at the entry (ES0592 Rev 7, 2.2.22). Back only where the lid moved
- * meanwhile, or an interrupt kept it out. */
+ * kept with its pull-up (DS14127 Rev 10, 3.12, Low-power modes). The retention keeps a pull, not
+ * a driven level: an output high becomes a pull-up, an output low a pull-down, an input keeps its
+ * own pull (RM0493 Rev 7, 11.7.8, table 93). The wake is a start. The watchdog was refreshed just
+ * before and is frozen there, so that no reset falls at the entry (ES0592 Rev 7, 2.2.22). Back
+ * only where the lid moved meanwhile, or an interrupt kept it out. */
 #define RESET_HELD LL_GPIO_PIN_1
 
 static void standby(void)

@@ -61,8 +61,8 @@ tested on a computer ([`firmware/`](firmware/README.md)).
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
   itself, measured on a piece, its resistance and its MOSFET's leakage,
-- **the alarm's piezo:** its sound at 6.6 V from peak to peak, its volumes by ear, and a resistor
-  in series for the current its edges draw from the pins,
+- **the alarm's piezo:** its sound at 6.6 V from peak to peak, its volumes by ear, and the
+  resistor in series that holds its edges to what a pin may give, 470 Ω by the sum, as a part,
 - **the rail through a change of cells:** whether the converter draws from its output with its
   input gone (a question to TI), and what the rail's capacitors leak at 3.3 V (a question to
   Samsung),
@@ -75,8 +75,6 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   it meets at 77.5 kHz,
 - **the light sensor:** the threshold as it comes, how the brightness rises from it to the dark,
   its window in the box, and how much of the front light's own light reaches it,
-- **the clock's capacitors:** whether the processor's charging resistor drains them once 3.3 V
-  is gone (RM0434),
 - **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
   the display's currents at −20 and +40 °C,
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
@@ -89,13 +87,14 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   (23 °C taken),
 - **the test pulse:** whether it is heard, and whether TE's sheet says anything of a pulse the way
   the relay stands,
-- **the module, to read:** AN5165 in its current revision, read in Rev 3; the range of the clock's
-  calibration, the wake lines, PB3 after a reset, the clock's 1 Hz output (RM0434); ST's errata in
-  their current revision, ES0394 Rev 17; the loader's size, place and the pages it erases, and
-  where the radio's core's new stack is written (AN5247), the network's data's size (AN5492,
-  6.4), writing the flash while the radio's core runs (AN5289); how long the ADC must sample the
-  cells' divider of 5 kΩ, what the processor draws running at 32 MHz, and what a pin may give
-  (DS11929),
+- **the module, to read:** which revision of the chip the module carries, Y or X, in the module's
+  errata (ST ES0525): on Y the firmware leaves the processor's converter in bypass, and the unit
+  on a network then draws some 51 µA instead of 41 µA; what the radio's core's loader does with
+  the unit's own pages just below the stack when a larger stack comes (ST AN5185),
+- **the rail's ripple at the module:** ST's limits on VDD, 15 mV from peak to peak up to 50 kHz
+  and less above (AN5165 Rev 11, 6.1.1, table 7), against the converter's 15–40 mV with 22 µF
+  (TI SLVSET3D, figures 8-14, 8-15), which the rail's 72–90 µF lower by an amount TI does not
+  give; ST's remedy is 2.2 Ω before 10 µF at the module,
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
 - **the network:** the attributes not mapped yet and the values to read in the ZCL

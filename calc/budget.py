@@ -33,9 +33,9 @@ I_LPTIM_UA = 0.1        # uA, the low-power timer 1 giving the display's VCOM in
 # --- each wake: the temperature read -----------------------------------------------------------
 T_WAKE_S = 10.0         # s, a reading every 10 s
 T_AWAKE_S = 0.002       # s, ASSUMPTION: awake 2 ms a reading
-I_RUN_MA = 2.40         # mA, Run, range 2, 16 MHz, from flash, at most (DS11929 table 37); the
-#                         firmware runs at 32 MHz in range 1 on the step-down converter, whose
-#                         figure is to read
+I_RUN_MA = 4.25         # mA, Run, range 1, 32 MHz from the crystal, from flash, at most at 25 C,
+#                         the step-down converter in bypass; 3.15 typical with it on, no maximum
+#                         given (DS11929 Rev 18, table 37)
 I_SHT_UP_UA = 50.0      # uA, Sensirion SHT45 powering up (SHT4x datasheet V7.3, table 4)
 T_SHT_UP_S = 0.001      # s, its power-up time at most (same, table 5)
 I_SHT_MEAS_UA = 500.0   # uA, measuring, at most (table 4)
@@ -120,11 +120,14 @@ T_POLL_S = 7.5          # s, ASSUMPTION: a wake to the parent every 7.5 s, under
 #                         holds a message (Silicon Labs, Zigbee, End Devices and Polling)
 T_POLL_AWAKE_S = 0.010  # s, ASSUMPTION: awake 10 ms a wake; ST's own figure is to read
 I_POLL_MA = 4.5         # mA, 802.15.4 receiving, the SMPS on, 3.3 V (DS11929 table 33): typical
+I_POLL_BYPASS_MA = 9.2  # mA, the same with the SMPS in bypass (same table), as on the chip's
+#                         revision Y, where the firmware leaves it there (ES0394 Rev 18, 2.2.21)
 T_ALIVE_S = 3600.0      # s, ASSUMPTION: a unit that only reports, once an hour
 
 # --- the peak: the coil, the radio sending and the front light, each apart from the others ---------
-I_RUN_R1_MA = 2.91       # mA, Run, range 1, 16 MHz, from flash, at most at 85 C, 2.65 at 25 C;
-#                          Bluetooth LE needs range 1 (DS11929 table 37; table 7, note 3)
+I_RUN_R1_MA = 4.63       # mA, Run, range 1, 32 MHz from the crystal, from flash, at most at
+#                          85 C, 4.25 at 25 C; Bluetooth LE needs range 1 (DS11929 Rev 18,
+#                          table 37; table 7, note 3)
 I_TX_MAX_MA = 12.7       # mA, the radio sending at +6 dBm, Bluetooth LE, the module's SMPS in
 #                          bypass as after a reset, 3.3 V (DS11929 table 30; 802.15.4 11.7 mA,
 #                          table 33): typical, ST gives no maximum
@@ -215,6 +218,8 @@ def main():
     poll = [from_cells(poll_rail_ua, v) for v in volts]
     net = [t + p for t, p in zip(total, poll)]
     alive_rail_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
+    bypass_rail_ua = I_POLL_BYPASS_MA * 1000 * T_POLL_AWAKE_S / T_POLL_S
+    bypass = [t + from_cells(bypass_rail_ua, v) for t, v in zip(total, volts)]
 
     # switching most: each pulse more takes the coil, the bridge and the cells' watch
     n_more = N_PULSES_MOST - N_PULSES_DAY
@@ -296,6 +301,8 @@ def main():
                f"{poll[0]:.2f} | {poll[1]:.2f} |")
     out.append(f"| **total, with the above** | **{net[0]:.1f}** | **{net[1]:.1f}** |")
     out.append(f"| over a year, mAh | {mah_year(net[0]):.0f} | {mah_year(net[1]):.0f} |")
+    out.append(f"| the total on the chip's revision Y, its converter in bypass, the wake at "
+               f"{I_POLL_BYPASS_MA:g} mA | {bypass[0]:.1f} | {bypass[1]:.1f} |")
     out.append(f"| a unit that only reports: a wake every {T_ALIVE_S / 60:.0f} min instead | "
                f"{from_cells(alive_rail_ua, V_BAT_MID):.3f} | "
                f"{from_cells(alive_rail_ua, V_BAT_END):.3f} |")

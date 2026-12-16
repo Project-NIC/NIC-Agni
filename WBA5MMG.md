@@ -25,8 +25,13 @@ bridge, the buttons, the lid switch as a changeover, the piezo.
 - **No VBAT pad** (table 1): the clock is kept through a change of cells by the rail's capacitors
   alone (below).
 - **The antenna is inside,** at the module's top: pads 50 (ANT_OUT) and 51 (ANT_IN) joined on the
-  board (figure 2), the keep-out of figure 4 around it. ST's design guide for the module, AN6305,
-  is **to read**.
+  board (figure 2), the keep-out of figure 4 around it. The module's edge with the antenna lies
+  on the board's edge, not inside the board and not over it, best in the middle of that edge
+  (ST AN6305 Rev 2, 5); no ground lies in the antenna's clearance (figure 36), whose size ST
+  gives for its own boards in figure 19 and for a plastic box in figure 52, taken into the
+  board's drawing; the box's plastic and any metal keep their distance (9).
+- **Pads 2, 3, 4, 5, 56 and 59 stay unconnected,** pads 2 to 5 not to ground and not to each
+  other; every other ground pad goes to ground (AN6305 Rev 2, 6).
 
 ## The pins
 
@@ -110,8 +115,10 @@ stacks, linked by `make image-wba` from STM32CubeWBA v1.11.0 as `tools/st_wba.sh
   the radio's at 0 and 5, ST's clock manager's at 1.
 - **Standby,** with the front off or the cells spent, once the core has put the unit to sleep:
   woken by the lid switch's next change, WKUP5 on PB7, ST's second source for that line
-  (stm32wbaxx_hal_pwr.h, PWR_WAKEUP_PIN5_HIGH_2); the outputs held at their levels, let go at the
-  start once the pins are set again; no RAM kept. A start with the front off goes back to Standby
+  (stm32wbaxx_hal_pwr.h, PWR_WAKEUP_PIN5_HIGH_2); the outputs are held where they stood, each
+  by its pin's pull-up or pull-down and not driven (ST RM0493 Rev 7, 11.7.8, table 93), which
+  holds as every held line is off and ends in a gate or an input, and are let go at the start
+  once the pins are set again; no RAM kept. A start with the front off goes back to Standby
   at once, the core not woken, so that a change of cells takes from the rail's capacitors no more
   than a start; with the cells spent, the front coming off is therefore not in the log.
 - **The reset button with the front off** wakes Standby on WKUP3, PA1's own wake line and its
@@ -121,8 +128,8 @@ stacks, linked by `make image-wba` from STM32CubeWBA v1.11.0 as `tools/st_wba.sh
   started, so that the network's keys are erased and the gateway is not told. Standby's hold
   takes PA1 with its pull-up: each pin's state in Standby can be kept with its pull-up, its
   pull-down or floating (DS14127 Rev 10, 3.12, Low-power modes), by the retention of the pins'
-  state that ST's HAL sets (`HAL_PWREx_EnableStandbyIORetention`); RM0493's own words on it are
-  **to read**.
+  state that ST's HAL sets (`HAL_PWREx_EnableStandbyIORetention`): an input with its pull-up
+  keeps the pull-up (RM0493 Rev 7, 11.7.8, table 93).
 - **The watchdog frozen in Standby** by its option's bit, IWDG_STDBY, cleared at the first start
   and loaded by a reset, as ST's HAL writes the options.
 - **The flash** is written by 16 B, the least it writes, and erased by pages of 8 kB: each of the
@@ -130,7 +137,9 @@ stacks, linked by `make image-wba` from STM32CubeWBA v1.11.0 as `tools/st_wba.sh
   multiples of 16 B on every version. Each write and each erase waits for a window the radio
   leaves free, asked of the link layer's scheduler as ST's Flash Manager asks it
   (`flash_manager.h`: 4 ms for an erase, 1 ms for a write, 100 µs to spare); a window not given in
-  0.5 s, the work goes on without it.
+  0.5 s, the work goes on without it. A word that a cut write left unreadable raises the NMI
+  when it is read (RM0493 Rev 7, 7.9.10): the firmware clears it and reads on, the record
+  failing its check.
 - **The clock is not calibrated:** the module's crystal's accuracy is not given (DS14801 Rev 4).
 
 ## The radio
@@ -176,12 +185,10 @@ does the same work through its second core.
 
 ## Open
 
-- ST's AN6305, the module's design guide: the layout around the antenna and the supply.
 - Stop 1's current with both SRAMs kept, and its maximum.
 - Bluetooth and Zigbee together on the WBA5: ST's one example is for the WBA65.
 - From where the link layer's scheduler opens the flash's window; taken to be its interrupt, the
   wait bounded at 0.5 s.
 - The sleep clock's accuracy, given to the stack as the worst, 500 ppm.
 - The die revision the modules carry, and which of ES0592's errata it brings.
-- RM0493's words on the pins' retention in Standby, which holds the reset button's pull-up.
 - The clock's accuracy, for its calibration.

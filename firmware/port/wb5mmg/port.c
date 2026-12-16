@@ -157,7 +157,9 @@ static uint32_t any(volatile uint32_t *reg, uint32_t mask)  /* the bits that cam
 
 /* --- the clock: the RTC on the 32 kHz crystal, kept by VBAT --------------------------------- */
 
-#define KEPT_MARK 0x41474E49u  /* in backup register 0 once the clock was set */
+/* In backup register 0 once the clock was set: 16 bits set and 16 clear, as ST's errata want
+ * the mark that tells a kept backup domain from a broken one (ES0394 Rev 18, 2.2.26). */
+#define KEPT_MARK 0x5A3CA5C3u
 /* The crystal runs at 32.774 kHz, 183 ppm fast (DS13252 3.3): 192 pulses taken out every 32 s,
  * steps of 0.954 ppm (DS11929 3.21), of at most 511 (stm32wbxx_ll_rtc.h, LL_RTC_CAL_SetMinus). */
 #define CAL_MINUS 192u
@@ -215,9 +217,19 @@ static void rtc_write(uint32_t utc)
     LL_RTC_EnableWriteProtection(RTC);
 }
 
+/* A power-on may miss the backup domain's reset where its supply fell to between 100 and
+ * 700 mV, as the clock's capacitors do when the cells stay out, and leave its registers at any
+ * value (ES0394 Rev 18, 2.2.26); so after a power-on a backup domain without the mark is reset
+ * here, ST's workaround, and the clock starts as lost. */
 static void rtc_start(void)
 {
     LL_PWR_EnableBkUpAccess();
+    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_RTCAPB);
+    if (LL_RCC_IsActiveFlag_BORRST() && LL_RTC_BAK_GetRegister(RTC, LL_RTC_BKP_DR0) != KEPT_MARK) {
+        LL_RCC_ForceBackupDomainReset();
+        LL_RCC_ReleaseBackupDomainReset();
+    }
+    LL_RCC_ClearResetFlags();
     if (!LL_RCC_LSE_IsReady()) {
         LL_RCC_LSE_SetDriveCapability(LL_RCC_LSEDRIVE_MEDIUMHIGH);  /* DS13252 3.3 */
         LL_RCC_LSE_Enable();
@@ -227,7 +239,6 @@ static void rtc_start(void)
     if (LL_RCC_GetRTCClockSource() != LL_RCC_RTC_CLKSOURCE_LSE)
         LL_RCC_SetRTCClockSource(LL_RCC_RTC_CLKSOURCE_LSE);
     LL_RCC_EnableRTC();
-    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_RTCAPB);
     if (!LL_RTC_IsActiveFlag_INITS(RTC)) {  /* the backup domain new: the clock from 2000 */
         LL_RTC_BAK_SetRegister(RTC, LL_RTC_BKP_DR0, 0);
         rtc_write(0);
@@ -298,6 +309,16 @@ static void wake_after(uint32_t ms)
 static volatile bool woke_alarm, woke_button, woke_lid;
 static volatile struct { bool high; uint32_t ms; } edges[8];  /* T's level after each edge */
 static volatile uint8_t edges_in, edges_out;
+
+/* A double word the flash cannot read back, as a write cut by a power loss may leave it, raises
+ * the NMI (RM0434 Rev 16, the flash's ECC); the flag is cleared and the read goes on, the record
+ * then failing its check, and its page is erased as its ring comes round (ES0394 Rev 18,
+ * 2.2.13). Nothing else raises the NMI here: the clock security is not used. */
+void NMI_Handler(void)
+{
+    if (FLASH->ECCR & FLASH_ECCR_ECCD)
+        FLASH->ECCR |= FLASH_ECCR_ECCD;
+}
 
 void RTC_WKUP_IRQHandler(void)
 {
@@ -522,10 +543,10 @@ static uint32_t adc_sum(uint32_t channel, uint32_t sampling)  /* 256 samples to 
 }
 
 /* VREF+ from VREFINT, ST's figure for each part taken at 3.6 V (stm32wbxx_ll_adc.h), its sampling
- * at least 4 us (DS11929, to read), 247.5 cycles at 32 MHz; then the divider, half the cells,
- * whose two 10 kOhm give the input 5 kOhm: sampled 92.5 cycles, 2.9 us, 256 samples in some
- * 0.8 ms. The sampling time that source needs is the datasheet's (DS11929, its table of the
- * source's resistance against the sampling time, **to read**); a long one is taken until then. */
+ * at least 4 us (DS11929 Rev 18, table 36), 247.5 cycles at 32 MHz; then the divider, half the
+ * cells, whose two 10 kOhm give the input 5 kOhm: sampled 92.5 cycles, 2.9 us, 256 samples in
+ * some 0.8 ms. A source of 5 kOhm wants 526 ns at 12 bits on a slow channel, 482 ns on a fast
+ * one (DS11929 Rev 18, table 78), so 92.5 cycles are five times the need. */
 #define DIVIDER_SAMPLING LL_ADC_SAMPLINGTIME_92CYCLES_5
 uint16_t port_cells_mv(void)
 {
@@ -1200,6 +1221,8 @@ void SystemInit(void)
     SCB->VTOR = (uint32_t)g_pfnVectors;
 }
 
+#define REV_Y 0x2001u  /* DBGMCU_IDCODE's REV_ID on the chip's revision Y (ES0394 Rev 18, table 2) */
+
 static void clocks(void)
 {
     hse_tuning();
@@ -1208,11 +1231,15 @@ static void clocks(void)
     LL_RCC_SetSMPSPrescaler(LL_RCC_SMPS_DIV_0);
     LL_RCC_SetClkAfterWakeFromStop(LL_RCC_STOP_WAKEUPCLOCK_HSI);
     /* the step-down converter as ST's example: 80 mA at the start, 1.40 V, which holds the radio
-     * to 3.7 dBm by ST's comment there */
-    LL_PWR_SMPS_SetStartupCurrent(LL_PWR_SMPS_STARTUP_CURRENT_80MA);
-    LL_PWR_SMPS_SetOutputVoltageLevel(LL_PWR_SMPS_OUTPUT_VOLTAGE_1V40);
-    LL_PWR_SMPS_SetMode(LL_PWR_SMPS_STEP_DOWN);
-    LL_PWR_SMPS_Enable();
+     * to 3.7 dBm by ST's comment there. On the chip's revision Y it stays in bypass, as after a
+     * reset: there its change to bypass in Stop 2 may upset the whole system, and ST's way out
+     * is not to use it (ES0394 Rev 18, 2.2.21; REV_ID 0x2001 is Y, 0x2003 is X). */
+    if ((DBGMCU->IDCODE & DBGMCU_IDCODE_REV_ID) >> DBGMCU_IDCODE_REV_ID_Pos != REV_Y) {
+        LL_PWR_SMPS_SetStartupCurrent(LL_PWR_SMPS_STARTUP_CURRENT_80MA);
+        LL_PWR_SMPS_SetOutputVoltageLevel(LL_PWR_SMPS_OUTPUT_VOLTAGE_1V40);
+        LL_PWR_SMPS_SetMode(LL_PWR_SMPS_STEP_DOWN);
+        LL_PWR_SMPS_Enable();
+    }
     LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA | LL_AHB2_GRP1_PERIPH_GPIOB
                              | LL_AHB2_GRP1_PERIPH_GPIOC | LL_AHB2_GRP1_PERIPH_GPIOD);
     LL_AHB3_GRP1_EnableClock(LL_AHB3_GRP1_PERIPH_HSEM);

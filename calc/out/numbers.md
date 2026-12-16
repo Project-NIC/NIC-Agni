@@ -10,7 +10,7 @@ give for the module's sleep and for the display.
 |---|---|
 | asleep: Stop 2 with the clock, the crystal's drive | 4.650 |
 | asleep: the low-power timer for the display's VCOM | 0.100 |
-| a reading every 10 s, awake 2 ms | 0.480 |
+| a reading every 10 s, awake 2 ms | 0.850 |
 | the sensor, powered from a pin for one measurement, at most | 0.230 |
 | the sensor's decoupling capacitor, charged at each reading | 0.033 |
 | the display, a whole rewrite every 60 s | 7.842 |
@@ -19,13 +19,13 @@ give for the module's sleep and for the display.
 | the light sensor, its pin on through the light, at most | 0.059 |
 | the phone window, 12 a year | 0.205 |
 | the cells read every 10 s and watched through each pulse: the ADC, the N-channel MOSFET's gate | 0.026 |
-| **the rail** | **16.94** |
+| **the rail** | **17.31** |
 
 ## From the cells
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| the rail through the converter, efficiency 85 % | 27.40 | 31.32 |
+| the rail through the converter, efficiency 85 % | 28.00 | 32.00 |
 | the converter's own quiescent current, at most | 1.000 | 1.000 |
 | the relay's coil, 6 pulses a day | 0.139 | 0.139 |
 | the bridge asleep, at most | 0.055 | 0.055 |
@@ -33,33 +33,34 @@ give for the module's sleep and for the display.
 | the bridge driving the pulses, at most | 0.005 | 0.005 |
 | the same: the divider and the P-channel MOSFET's gate, at 3.6 V | 0.023 | 0.023 |
 | the cells' divider off: its two MOSFETs, at most | 2.000 | 2.000 |
-| **total** | **30.7** | **34.6** |
-| over a year, mAh | 269 | 303 |
+| **total** | **31.3** | **35.3** |
+| over a year, mAh | 274 | 309 |
 
 ## On a Zigbee network
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
 | a wake to the parent every 7.5 s, awake 10 ms, 6.00 µA on the rail | 9.71 | 11.09 |
-| **total, with the above** | **40.4** | **45.7** |
-| over a year, mAh | 354 | 401 |
+| **total, with the above** | **41.0** | **46.4** |
+| over a year, mAh | 359 | 407 |
+| the total on the chip's revision Y, its converter in bypass, the wake at 9.2 mA | 51.2 | 58.0 |
 | a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
 
 ## Switching most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| 200 pulses a day instead of 6, a unit beside a heater: the total | 35.4 | 39.3 |
-| over a year, mAh | 310 | 345 |
-| the same on a Zigbee network | 45.1 | 50.4 |
-| over a year, mAh | 395 | 442 |
+| 200 pulses a day instead of 6, a unit beside a heater: the total | 36.0 | 40.0 |
+| over a year, mAh | 315 | 350 |
+| the same on a Zigbee network | 45.7 | 51.1 |
+| over a year, mAh | 400 | 448 |
 
 ## The phone window at its most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| a unit played with: a window at its ceiling of 10 min every day instead of 12 a year, the radio receiving throughout: the total | 80.9 | 92.0 |
-| over a year, mAh | 709 | 806 |
+| a unit played with: a window at its ceiling of 10 min every day instead of 12 a year, the radio receiving throughout: the total | 81.5 | 92.7 |
+| over a year, mAh | 714 | 812 |
 
 ## Switched on in the menu
 
@@ -71,15 +72,15 @@ give for the module's sleep and for the display.
 
 | what | value |
 |---|---|
-| the rail: the processor in range 1 with the radio sending at +6 dBm, the sensor and the display at their most | 16.2 mA |
-| the rail: the processor in range 1 with the front light, the sensor and the display at their most | 23.5 mA |
-| the converter's input from the cells, the larger, at 2.1 V | 43 mA |
-| the same at 1.62 V, the lowest input the converter runs at | 56 mA |
+| the rail: the processor in range 1 with the radio sending at +6 dBm, the sensor and the display at their most | 17.9 mA |
+| the rail: the processor in range 1 with the front light, the sensor and the display at their most | 25.2 mA |
+| the converter's input from the cells, the larger, at 2.1 V | 47 mA |
+| the same at 1.62 V, the lowest input the converter runs at | 60 mA |
 | the converter's input limit, typical alone | 100 mA |
-| the radio and the light at once at 1.62 V, were they not kept apart | 87 mA |
-| a coil pulse at −20 °C, coil −10 %, the bridge and the processor awake, from the cells | 129 mA |
-| the peak, the coil, the radio and the light kept apart | 129 mA |
-| all at once, were they not kept apart | 190 mA |
+| the radio and the light at once at 1.62 V, were they not kept apart | 91 mA |
+| a coil pulse at −20 °C, coil −10 %, the bridge and the processor awake, from the cells | 132 mA |
+| the peak, the coil, the radio and the light kept apart | 132 mA |
+| all at once, were they not kept apart | 194 mA |
 
 ## The cells' reading
 
@@ -87,7 +88,7 @@ give for the module's sleep and for the display.
 |---|---|
 | the divider on for a reading, 256 samples at 0.305 Msps | 1.0 ms |
 | a reading's charge at 3.6 V: the divider, the gates and their resistors, the ADC | 481 nC |
-| the rail held by the converter's output capacitor alone, 13.6 µF, from 3.3 to 1.71 V, the processor awake | 7 ms |
+| the rail held by the converter's output capacitor alone, 13.6 µF, from 3.3 to 1.71 V, the processor awake | 4 ms |
 | a coil pulse, the shortest | 20 ms |
 | a pulse cut at 1.8 V, above the converter's highest stop, 1.68 V | 120 mV over it |
 

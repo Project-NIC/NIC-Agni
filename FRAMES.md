@@ -175,7 +175,7 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
 ## The updates
 
 - **Command 1 sends the unit to ST's loader,** which restarts it; the page then speaks the loader's
-  own service, whose frames are ST's (AN5247, **to read**). While it runs, the loader takes an image
+  own service, whose frames are ST's (AN5247 Rev 9, 2.2). While it runs, the loader takes an image
   from anyone in range; it runs only after a signed command, or when the program is broken.
 
 ## The events' log

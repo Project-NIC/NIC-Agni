@@ -89,10 +89,22 @@ straight.
 - **The processor's own step-down converter runs with the radio:** receiving at 3.3 V, the
   processor draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33); it must be in bypass only
   below 1.95 V (table 24, note 2), which the rail never is. In Stop 2 it goes to bypass by itself
-  (table 7, note 9). Its coil is in the module (DS13252 3.2.1). Fed from a switching converter,
-  not from an LDO as on ST's own board (DS13252 figure 10), the module takes the 4.7 µF that ST
-  says may be needed against the supply's ripple (3.2; AN5165 Rev 3, 4.3), on pads 17 and 16
-  ([`PARTS.md`](PARTS.md)).
+  (table 7, note 9). On the chip's revision Y that change in Stop 2 may upset the whole system,
+  and ST's way out is not to use the converter (ES0394 Rev 18, 2.2.21); revision X is free of
+  it. The firmware reads the chip's revision and on Y leaves the converter in bypass, the radio
+  then receiving at 9.2 mA ([the sums](calc/out/numbers.md#on-a-zigbee-network)). Which revision
+  the module carries is **to read** (ST ES0525, the module's errata). Its coil is in the module
+  (DS13252 3.2.1). Fed from a switching converter, not from an LDO as on ST's own board (DS13252
+  figure 10), the module takes the 4.7 µF that ST wants at the converter's supply (DS13252 3.2;
+  AN5165 Rev 11, 3.3), on pads 17 and 16 ([`PARTS.md`](PARTS.md)), close to them: a long way
+  between the pad and the capacitor may bring a current surge as the converter changes its mode
+  (ES0394 Rev 18, 2.2.24).
+- **The rail's ripple at the module is open:** ST holds the ripple on VDD to 15 mV from peak to
+  peak up to 50 kHz, 10 mV up to 150 kHz and 5 mV above, for the radio's sake (AN5165 Rev 11,
+  6.1.1, table 7). TI's curves give the converter some 15 mV with the cells at 2.0 V and some
+  40 mV at 3.3 V, with 22 µF at its output (SLVSET3D, figures 8-14 and 8-15); the rail's
+  72–90 µF lower it, how far TI does not give, and its frequency neither. Where it is too much,
+  ST's remedy is 2.2 Ω before 10 µF at the module (6.1.1).
 
 ## The cells
 
@@ -112,9 +124,9 @@ put in, whatever their kind.
   accuracy stays that of the resistors, 1 % each, and of the reference, VREFINT, measured for each
   part by ST (3.14.2).
 - **What it costs:** the divider is on some 1 ms a reading, some 480 nC with the gates and the
-  ADC: some 50 nA at a reading every 10 s. Its two 10 kΩ give the ADC a source of 5 kΩ, so each
-  sample is given a long sampling time; the time such a source needs is **to read**
-  (DS11929). Off, the two MOSFETs leak at most 1 µA each, a figure
+  ADC: some 50 nA at a reading every 10 s. Its two 10 kΩ give the ADC a source of 5 kΩ, which
+  wants 526 ns of sampling at 12 bits (DS11929 Rev 18, table 78); the firmware gives each sample
+  2.9 µs. Off, the two MOSFETs leak at most 1 µA each, a figure
   given at 30 V alone (AOS AO3401A, AO3400A, Rev 3.1), and the sums take it
   ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
@@ -247,9 +259,8 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
 - **Every 10 s** the clock wakes it for some milliseconds: it powers the sensor, reads it, compares
   the temperature with the program and the hysteresis, pulses the relay if the state must change,
   refreshes the watchdog and sleeps again. The firmware runs the processor from the module's
-  32 MHz crystal, in its upper voltage range; the sums count the reading at 16 MHz in the lower
-  range, and the figure at 32 MHz is **to read** (DS11929). How long a reading takes is tried on
-  a built unit.
+  32 MHz crystal, in its upper voltage range, 4.25 mA at most at 25 °C (DS11929 Rev 18,
+  table 37), which the sums count. How long a reading takes is tried on a built unit.
 - **The sensor's fault:** a reading that fails keeps the last temperature and shows `E1`; after
   three in a row, or with none since the start, the output is off until a reading comes, as common
   thermostats stop on a sensor's fault.
@@ -264,9 +275,11 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
   medium-high drive (DS13252 3.3). The clock's digital calibration, in steps of 0.95 ppm (DS11929
   3.21), takes the difference out: 192 steps of the 511 it allows (ST's `stm32wbxx_ll_rtc.h`,
   `LL_RTC_CAL_SetMinus`).
-- **ST's errata** (ES0394, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the crystal is not
-  used, as it runs on LSI1, which may become unstable after a short drop of the supply; PC13, PH3
-  and PA2 carry nothing that toggles, as that disturbs the crystal.
+- **ST's errata** (ES0394 Rev 18, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the
+  crystal is not used, as it runs on LSI1, which may become unstable after a short drop of the
+  supply; PC13, PH3 and PA2 carry nothing that toggles, as that disturbs the crystal. The 32 MHz
+  crystal may start at once as Stop 2 ends, with no way round it (2.2.18); what that adds to a
+  wake is not given.
 - **Asleep the rail draws some 13 µA at most at 25 °C,** the display 7 µA of it, the processor in
   Stop 2 4.4 µA, its timer for the display's VCOM some 0.1 µA and the front light's MOSFET 1 µA.
   With the readings, the phone, the relay, a whole rewrite of the display a minute and the front
@@ -293,10 +306,10 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
 - **At power-on** the panel's memory holds black and white at random (6-2): RST holds it black
   until the firmware has written the whole screen.
 - **VCOM comes from the low-power timer 1,** which runs in Stop 2 while the other timers stop
-  (DS11929 3.20.3, table 7), so that the processor is not woken for it: its 16-bit counter on the
-  32 kHz crystal gives 1 s and 50 % exactly. It leaves on PB2 ([The pins](#the-pins)), which
-  carries the clock's own output too (table 18), so the choice stays in the firmware; that output's
-  duty at 1 Hz is **to read** (RM0434). The timer draws some 0.1 µA, worked out from table 50.
+  (DS11929 3.20.3, table 7), so that the processor is not woken for it: its 16-bit counter on the 32
+  kHz crystal gives 1 s and 50 % exactly. It leaves on PB2 ([The pins](#the-pins)), which carries
+  the clock's own output too (table 18), so the choice stays in the firmware; for that output at 1
+  Hz RM0434 gives no duty (Rev 16, 34.4.14). The timer draws some 0.1 µA, worked out from table 50.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
 - **Its supply is switched** by a P-channel MOSFET, AOS AO3401A, its gate on PA3 alone
@@ -482,9 +495,10 @@ leads serves.
 - **Four sounds,** patterns of beeps, fixed in the firmware.
 - **What it draws:** nothing at rest; ringing, at most 12 mA at 10 V from peak to peak, less at
   6.6 V (Same Sky CPT-1495CI-300 rev 1.03); its sound at 6.6 V is **to read**. A piezo is a
-  capacitor to the pins that drive it, and each edge charges it at once: its capacitance, the
-  edge's current against what a pin may give (DS11929, **to read**) and a resistor in series
-  that would hold it are **open**.
+  capacitor to the pins that drive it, and each edge of 6.6 V charges its 20 nF at once, where
+  a pin may give 20 mA at most (DS11929 Rev 18, table 21; 6.3.17). A resistor in series holds
+  the edge: 330 Ω to 20 mA, 470 Ω to 14 mA at the cost of 3 % of the voltage at 4 250 Hz. The
+  resistor, 470 Ω by this sum, is **open** as a part.
 
 ## The relay
 
@@ -733,8 +747,10 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   it, two pages in turn, the newest whole copy counting. A copy is written when the unit joins and,
   where the stack says its data changed, with Z's copy (below), so that the unit rejoins after a
   change of cells without pairing; a page is erased once in two copies, 10 000 times, some 55 years
-  at a copy a day. The data's size is **to read** (AN5492, 6.4), and so is whether the frame
-  counter, kept only with the copy, lets the unit back on after an unexpected reset.
+  at a copy a day. ST gives no size for the data: the stack hands them over with their length, and
+  ST's example keeps 16 pages for its own store of them (AN5492 Rev 1, 6.2, 6.4); what an end
+  device's data come to is tried on a unit. **To read** is whether the frame counter, kept only with
+  the copy, lets the unit back on after an unexpected reset.
 - **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; where Z changed, it is written when
   the day closes (below), when the cells' cover comes off and when the cells turn weak, while they
   still erase a page safely, with its check and the gateway's choice whether it runs to its own
@@ -751,23 +767,29 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   starts written up to three times each.
 - **A write cut by a power loss** fails its check and is passed over. No write runs during a coil
   pulse. While the radio's core runs, each double word and each erase waits for the cores'
-  semaphores, and an erase is announced to the radio's core, as ST's `flash_driver.c` does it in
-  its BLE examples; AN5289's own words on it are **to read**.
+  semaphores, and an erase is announced to the radio's core, as ST has it (AN5289 Rev 18,
+  4.7.1). With the radio running, an erase waits for 25 ms free of the radio (4.7.3): the
+  phone's connection and the parent's poll must leave them.
+- **A word that a cut write left unreadable** raises the processor's NMI when it is read
+  (RM0434 Rev 16, the flash's ECC; ES0394 Rev 18, 2.2.13): the firmware clears it and reads on,
+  the record failing its check, and the page is erased as its ring comes round.
 - **Updates come over Bluetooth from the phone's page:** ST's loader writes the new program over
   the old, so the room is not halved, and a cut update leaves the loader, which takes it again.
   Zigbee's own updates are not used: they keep the whole new image beside the running one. The
   program asks the loader at the start of its RAM for an update and names the pages it may erase,
   from page 7, the program's room, 120 pages, 480 kB, and no page of the unit's own data above
-  it; the loader keeps the 7 pages below, 28 kB, as ST's BLE_Ota example has it (`app_conf.h`).
-  AN5247's own words on it, and whether the loader erases every page named before it writes, are
-  **to read**.
+  it; the loader keeps the 7 pages below, 28 kB, as ST's BLE_Ota example has it (`app_conf.h`;
+  AN5247 Rev 9, 3.1.1), and erases the pages named before it writes (2.1.4; 2.2.1, table 1).
 - **The radio's core is updated the same way, from the phone's page:** FUS, ST's own loader at the
   top of the flash, installs only stacks that ST signed and encrypted, and the program asks it
   through the cores' mailbox, IPCC. The new stack is written into the program's room, below the
   stack installed, and FUS installs it over several restarts; the program is sent again after it.
   It runs only with the cells strong or medium: a supply that drops may corrupt the option bytes,
-  and ST's safe boot then erases the flash whole (ST's wiki, *STM32WB FUS*). Where the new stack is
-  written, and whether the pages above the program's room stay, is **to read** (ST AN5247).
+  and ST's safe boot then erases the flash whole (ST's wiki, *STM32WB FUS*). The image goes
+  into free pages of the program's room, erased first, and FUS moves the stack to its place;
+  where the new one is larger FUS moves the stack lower, and what lies in the pages just below
+  it may be erased (AN5247 Rev 9, 2.1.5, 2.4). What FUS does with the unit's own pages there is
+  **to read** (ST AN5185).
 - **No memory outside the processor:** the data are some tens of kB.
 
 ## The board
@@ -845,7 +867,7 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
   (6.2.4); PC13, PH3 and PA2, which disturb the crystal when they toggle (ES0394); PB0 and PB1,
   which only revision X brings out (figure 2), so that the board takes either revision. Ten
   pins of the outer ring stay free besides, PB3 among them, kept from the buttons as after a reset
-  it is the debug port's JTDO, its state then **to read** (RM0434).
+  it is the debug port's JTDO, then in Hi-Z with no pull (RM0434 Rev 16, 10.4.1).
 - **Each side of the module serves one part of the board,** as figure 2 shows it from below: the
   bridge and the cells' divider on the right, beside the analog supply; the buttons, the lid switch
   and programming at the bottom; the sensors and the DCF77 receiver on the left; the reset button at
@@ -853,7 +875,7 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
   light at the top. The display's SPI takes three neighbouring pads of one port, the sensors' I²C
   three neighbouring pads.
 - **Nine wake lines:** a pin number has one wake line, shared by the ports, sixteen lines of one
-  port each (ST's GPIO driver, `stm32wbxx_hal_gpio.c`; RM0434 **to read**), so the six buttons, the
+  port each (RM0434 Rev 16, 11.2.3), so the six buttons, the
   lid switch, the reset button and the DCF77 receiver take nine numbers.
 - **The module's other pads** (DS13252 6.1, figure 10): VREF+ (4), VDDA (6), VDD (17) and
   VDDUSB (32) to 3.3 V, the 4.7 µF on pad 17; VSS (5, 16, 31, 57, 60, 84, 86) to ground;
@@ -870,8 +892,12 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
   ([the sums](calc/out/numbers.md#the-clock-on-vbat)). The clock runs on as exactly as before,
   and the
   start that follows finds it running, if the rail's own capacitors have not carried the
-  processor through ([The supply](#the-supply)). Whether the charging resistor drains the
-  capacitors once 3.3 V is gone is **to read** (RM0434).
+  processor through ([The supply](#the-supply)). The charging stops by itself once 3.3 V is gone
+  (RM0434 Rev 16, 5.1.4), so the resistor does not drain the capacitors. With the cells out for
+  long the capacitors fall on, and a start that finds them between 100 and 700 mV may miss the
+  backup domain's reset and leave its registers at any value (ES0394 Rev 18, 2.2.26): after a
+  power-on the firmware looks for its mark in a backup register and, without it, resets the
+  domain, as ST prescribes; the clock then starts as lost.
 - **After a reset,** until the firmware sets the pins, the bridge's inputs are held low by their
   own pull-downs of 100 kΩ (SLVSFY8B, 7.5), so the bridge sleeps.
 
