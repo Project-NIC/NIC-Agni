@@ -119,8 +119,10 @@ stacks, linked by `make image-wba` from STM32CubeWBA v1.11.0 as `tools/st_wba.sh
   table 24). The start counts the 5 s of the hold itself, the core not started; held that long,
   the factory reset is done in the flash and the unit goes back to Standby, the radio not
   started, so that the network's keys are erased and the gateway is not told. Standby's hold
-  takes PA1 with its pull-up; whether the pull-up holds through Standby is **to read** (RM0493),
-  and a resistor to the rail at the button is **open** until then.
+  takes PA1 with its pull-up: each pin's state in Standby can be kept with its pull-up, its
+  pull-down or floating (DS14127 Rev 10, 3.12, Low-power modes), by the retention of the pins'
+  state that ST's HAL sets (`HAL_PWREx_EnableStandbyIORetention`); RM0493's own words on it are
+  **to read**.
 - **The watchdog frozen in Standby** by its option's bit, IWDG_STDBY, cleared at the first start
   and loaded by a reset, as ST's HAL writes the options.
 - **The flash** is written by 16 B, the least it writes, and erased by pages of 8 kB: each of the
@@ -181,6 +183,5 @@ does the same work through its second core.
   wait bounded at 0.5 s.
 - The sleep clock's accuracy, given to the stack as the worst, 500 ppm.
 - The die revision the modules carry, and which of ES0592's errata it brings.
-- Whether Standby's hold keeps the reset button's pull-up (RM0493), and with it a resistor to
-  the rail at the button.
+- RM0493's words on the pins' retention in Standby, which holds the reset button's pull-up.
 - The clock's accuracy, for its calibration.

@@ -118,8 +118,7 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   set; the connection's intervals, idle and while frames come, and whether Chrome on Android and
   Windows grants them,
 - **the firmware on a unit:** it has run on none; what each port leaves open is in
-  [`WBA5MMG.md`](WBA5MMG.md#open) and [`BM20E.md`](BM20E.md#open); on the WBA5MMG, whether the
-  reset button's pull-up holds while the unit sleeps with the front off,
+  [`WBA5MMG.md`](WBA5MMG.md#open) and [`BM20E.md`](BM20E.md#open),
 - **the BM20E:** which antennas its certifications cover, the antenna's gain and the cable's loss,
   and where it is sold in small quantities, asked of Fanstel; the schedule T over Matter, which
   Matter's SDK does not keep; which gateways set the time and write a binding; Matter's

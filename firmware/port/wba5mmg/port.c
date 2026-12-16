@@ -1245,9 +1245,9 @@ static void pins(void)
  * source (stm32wbaxx_hal_pwr.h, PWR_WAKEUP_PIN5_HIGH_2), looking for the level the pin has not;
  * the outputs held. With the front off the reset button wakes it too, which lies behind the
  * cells' cover: WKUP3 on PA1, its first source, low (PWR_WAKEUP_PIN3_LOW_1; DS14127 Rev 10,
- * table 24), the pin held with the outputs for its pull-up; whether the hold keeps a pull-up
- * through Standby is **to read** (RM0493), and a button line that floats there wakes the unit
- * for nothing. The wake is a start. The watchdog was refreshed just before and is frozen there,
+ * table 24), the pin held with the outputs for its pull-up, as a pin's state in Standby can be
+ * kept with its pull-up (DS14127 Rev 10, 3.12, Low-power modes); RM0493's own words on the
+ * retention are **to read**. The wake is a start. The watchdog was refreshed just before and is frozen there,
  * so that no reset falls at the entry (ES0592 Rev 7, 2.2.22). Back only where the lid moved
  * meanwhile, or an interrupt kept it out. */
 #define RESET_HELD LL_GPIO_PIN_1
