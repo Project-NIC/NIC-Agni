@@ -21,14 +21,14 @@ The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.m
 | the polarity guard | a P-channel MOSFET in the plus line; cells put in the wrong way feed nothing | — |
 | the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
 | the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
-| the display | a memory LCD of 240 × 300 dots, lying wide, always showing | SPI; a line that blanks it; VCOM, a square wave of 1 Hz |
+| the display | a memory LCD of 240 × 300 dots, lying wide, always showing; its supply switched by a MOSFET | SPI; a line that blanks it; VCOM, a square wave of 1 Hz; a pin on the MOSFET |
 | the front light | optional, not fitted: a light guide over the display, on a connector of two pins, through resistors in parallel, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the brightness set and the room's light; a pin that finds its resistance fitted |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
 | the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
 | the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right; a sixth, the function button, if fitted | a pin each, each wakes it |
-| the lid switch | a lever microswitch, open while the front, the cells' cover, is on; closed as it comes off | a pin that wakes it |
+| the lid switch | a lever microswitch, a changeover: to 3.3 V while the front, the cells' cover, is on; to ground as it comes off | a pin that wakes it |
 | the reset button | behind the cells' cover: held, a factory reset | a pin that wakes it |
 | the DCF77 receiver | optional, not fitted: a module with its antenna, the time by radio | a pin to its PON; its pulses to a pin that wakes it |
 | the alarm's piezo | a passive piezo buzzer, driven both ways | a timer's two outputs, TIM16's CH1 and CH1N |
@@ -54,6 +54,20 @@ straight.
   drop of 0.1 V would want some 20 mF. A pulse is cut before it pulls the cells under the
   converter's lockout ([The cells](#the-cells)), so no pulse, a start's first either, restarts the
   unit.
+- **The rail holds through a change of cells:** two capacitors of 100 µF on 3.3 V
+  ([`PARTS.md`](PARTS.md)), some 45 µF each after DC bias at 3.3 V and 36 µF with their tolerance
+  (Samsung CL31A107MQHNNN), keep the processor asleep while the cells are out, as the front off
+  puts it ([The board](#the-board)): some 6.4 µA in Stop 2 with the display off
+  ([The cells](#the-cells)), so some 18 s from 3.3 V down to 1.71 V, the least it runs at
+  (DS11929 table 24), and some 22 s at their typical capacitance. A change that quick is no
+  restart at all; a slower one keeps the clock on VBAT ([The pins](#the-pins)), and once that is
+  gone too, the time comes from the gateway, the phone or DCF77. The converter takes any
+  capacitance at its output (SLVSET3D 8.2.2.3); whether it draws from its output while its input
+  is gone is **open**, a question to TI. The capacitors' leakage is not in the sums: Samsung
+  guarantees only 50 MΩ·µF, at the rated 6.3 V after 60–120 s ([`WHY.md`](WHY.md#the-supply)),
+  which would be some 13 µA for the two at 3.3 V, as much as the unit draws asleep; the current at
+  1 min is mostly absorption current, which falls 12 to 90 times by 1 h (Teverovsky, IEEE CPMT
+  2014, NASA NTRS 20140017067, VI and VII). What they leak at 3.3 V is **open**.
 - **The peak:** the coil, the radio sending and the front light are kept apart, so the cells see the
   largest of three. On the converter, the processor in range 1 with the radio sending at +6 dBm,
   12.7 mA typical and no maximum given (DS11929 tables 30, 37), or with the front light, and the
@@ -142,11 +156,12 @@ above, bad from the test at the start.
   cells' cover is opened, which the lid switch tells, and through a restart (below).
 - **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
   event, sends one last report, which says the cells are empty and the unit sleeps until they are
-  changed ([The network](#the-network)), clears the screen and sleeps in Stop 2, woken by the lid
-  switch alone: no readings, no radio, no pulses; the clock still wakes it every 20 s for some
-  microseconds, only to refresh the watchdog, which runs in Stop 2. The rail then draws what it
-  draws asleep, some 13 µA at most ([The processor's day](#the-processors-day)), the display's
-  VCOM still inverted each second.
+  changed ([The network](#the-network)), clears the screen, switches the display off
+  ([The display](#the-display)) and sleeps in Stop 2, woken by the lid switch alone: no readings,
+  no radio, no pulses; the clock still wakes it every 20 s for some microseconds, only to refresh
+  the watchdog, which runs in Stop 2. The rail then draws some 6.4 µA: the processor's 4.4 µA in
+  Stop 2 and the two MOSFETs, the front light's and the display's, off at 1 µA at most each, given
+  at 30 V alone ([The processor's day](#the-processors-day)).
   The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
   and the converter start again, the start finds the state in the events' log (below) and sleeps
   again.
@@ -270,6 +285,11 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
   duty at 1 Hz is **to read** (RM0434). The timer draws some 0.1 µA, worked out from table 50.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
+- **Its supply is switched** by a P-channel MOSFET, AOS AO3401A, its gate on PA3 alone
+  ([`PARTS.md`](PARTS.md)): off while the front is off and once the cells are spent, so that the
+  panel draws nothing then. VCOM is stopped and every line held low first, so that none feeds the
+  panel through its inputs; back on, RST holds the picture black until it is written whole, as at
+  power-on. The order the panel wants for this is **to read** (TQ3C-8EAF0-E1YCA08-00).
 - **The front light, optional,** is a light guide laid over the panel with LEDs at its edge. The
   board keeps its places, not fitted: a connector of two pins for the light's two leads, JST SH,
   its resistance, a MOSFET on the low side driven by a timer's PWM, and the light sensor. Any such
@@ -371,7 +391,9 @@ room's humidity; a line, and the bar of symbols at the foot.
 **Sensirion SHT45** gives the temperature and the humidity in one measurement: the temperature to
 ±0.1 °C typical and ±0.3 °C at most from −40 to 90 °C, the humidity to ±1.0 % RH typical (SHT4x
 datasheet V7.3, tables 1 and 2, figure 13). It works from 1.08 V. One offset from the phone takes
-away what is left.
+away what is left. It is the kind with a membrane, SHT45-AD1F: a polyimide film of 40 µm over its
+opening keeps dust and liquid out, for harsh conditions by IP68, and leaves the humidity's
+response time as it is (6.1); the part stays 1.5 × 1.5 mm, 0.63 mm high (figure 16).
 
 - **Powered from a pin only while it is read,** its I²C pull-ups on the same pin: it is up within
   1 ms and measures at medium repeatability within 4.5 ms, drawing at most 500 µA (tables 4, 5);
@@ -429,15 +451,16 @@ leads serves.
 - **Open:** the module, its pitch and its antenna's place in the box; the display's and the
   converter's noise at 77.5 kHz, tried on the first unit. A hall of steel takes no signal.
 
-**The alarm's piezo,** a passive piezo buzzer, Murata PKLCS1212E4001-R1 ([`PARTS.md`](PARTS.md)),
-lies between PB8 and PB6, TIM16's CH1 and its complementary CH1N, AF14 (DS11929 Rev 18, tables 17
-and 18). The timer drives it both ways at some 4 kHz by itself, 6.6 V from peak to peak; the
-processor only starts and stops it.
+**The alarm's piezo,** a passive piezo transducer sealed to IP67, Same Sky CPT-1495CI-300
+([`PARTS.md`](PARTS.md)), lies between PB8 and PB6, TIM16's CH1 and its complementary CH1N, AF14
+(DS11929 Rev 18, tables 17 and 18). The timer drives it both ways at 4.25 kHz, its own, by itself,
+6.6 V from peak to peak; the processor only starts and stops it.
 
 - **Four volumes by the duty:** the tone's strength follows sin(π × duty): 50 % full, 25 % some
   −3 dB, 10 % some −10 dB, 5 % some −16 dB. What the ear hears is tried on the first unit.
 - **Four sounds,** patterns of beeps, fixed in the firmware.
-- **What it draws:** nothing at rest; ringing, a few mA, from its sheet (**to read**).
+- **What it draws:** nothing at rest; ringing, at most 12 mA at 10 V from peak to peak, less at
+  6.6 V (Same Sky CPT-1495CI-300 rev 1.03); its sound at 6.6 V is **to read**.
 
 ## The relay
 
@@ -716,9 +739,14 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 - **One board carries everything,** the cells' holder at its edge. It hangs on the boiler's wires,
   and the whole insert comes out of the box on them; for a single unit one board costs least.
 - **One lid switch watches the front.** The cells cannot be reached without taking the front off,
-  so no switch under each cell is needed. The switch is open while the front is on and closes as
-  it comes off; closed, it draws 1.0 mA through a pull-up of 3.3 kΩ, the least its gold contacts
-  want (Omron D2F), and only while the cells are changed.
+  so no switch under each cell is needed. The switch is a changeover: its common goes through
+  330 Ω to a pin held by 10 nF to ground, its contacts to 3.3 V while the front is on and to ground
+  as it comes off. It draws nothing in either position; each switching moves the capacitor's
+  charge, some 10 mA for a few microseconds, which wets the gold contacts, whose least load is
+  given as 1 mA at 5 VDC, a steady one (Omron D2F); whether a pulse serves as well is not given.
+  With the front off the unit resets the relay, switches the display off and sleeps, woken by the
+  switch alone, so that the rail's capacitors carry it through the change
+  ([The supply](#the-supply)).
 - **The 230 V side is cut off by a slot of 2 mm** milled through the board: the relay's contact
   pins, the terminals and their tracks on one side, everything else on the other. The slot runs
   under the relay too, between its coil's pins and its contact's, and on past the copper, so that
@@ -773,12 +801,13 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
 | 51 | PA9 | the front light, found by its resistance | input with its pull-down at a start, then analog |
 | 52, 53, 54 | PA7, PA6, PA5 | the display's SI, SCS, SCLK | SPI1_MOSI AF5, output, SPI1_SCK AF5 |
 | 55 | PA4 | the display's RST | output |
+| 56 | PA3 | the display's supply, its MOSFET's gate | output |
 
 - **Only the outer ring of pads,** 1 to 60, so that a board of two layers reaches them all
   (DS13252 6.2.6).
 - **Left free:** PB10, PB11 and PC5, which would each want a capacitor of 3.3 pF beside its pad
   (6.2.4); PC13, PH3 and PA2, which disturb the crystal when they toggle (ES0394); PB0 and PB1,
-  which only revision X brings out (figure 2), so that the board takes either revision. Eleven
+  which only revision X brings out (figure 2), so that the board takes either revision. Ten
   pins of the outer ring stay free besides, PB3 among them, kept from the buttons as after a reset
   it is the debug port's JTDO, its state then **to read** (RM0434).
 - **Each side of the module serves one part of the board,** as figure 2 shows it from below: the
@@ -802,8 +831,9 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
   (3.8). They draw some 0.5 µA, 505 nA typical at 3.0 V and 25 °C, no maximum given (table 48),
   and run down to 1.55 V (table 24): some 80 s with the capacitors at their least, 13.6 µF each at
   3.3 V, and some 110 s at their typical 17.7 µF. The clock runs on as exactly as before, and the
-  start that follows finds it running. Whether the charging resistor drains the capacitors once
-  3.3 V is gone is **to read** (RM0434).
+  start that follows finds it running, if the rail's own capacitors have not carried the
+  processor through ([The supply](#the-supply)). Whether the charging resistor drains the
+  capacitors once 3.3 V is gone is **to read** (RM0434).
 - **After a reset,** until the firmware sets the pins, the bridge's inputs are held low by their
   own pull-downs of 100 kΩ (SLVSFY8B, 7.5), so the bridge sleeps.
 
@@ -811,7 +841,7 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
 
 - **Without power the output is off.** The relay keeps its state, so the unit switches it off
   itself before power is lost:
-  - **the lid switch:** the cells' cover holds it open; as the cover moves, the relay is reset
+  - **the lid switch:** the cells' cover holds it on 3.3 V; as the cover moves, the relay is reset
     while the cells are still in;
   - **empty cells:** at 2.1 V under the coil's load, or after a cut pulse, the relay is reset
     ([The cells](#the-cells)).

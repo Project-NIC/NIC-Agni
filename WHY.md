@@ -110,6 +110,9 @@ own LCD controller.
   no 150 mA.
 - **A 22 µF in 0603 at the converter's output** — at 3.3 V a 0603 keeps too little of its value; a
   1206 keeps 17.7 µF, so one part serves.
+- **A pull-up of 3.3 kΩ on the lid switch** — 1.0 mA, the least load of its gold contacts (Omron
+  D2F), all the while the front is off, would empty the rail's capacitors meant to carry the unit
+  through a change of cells; the changeover through 330 Ω with 10 nF draws nothing.
 - **The cells straight on every block** — the display wants 3.0–3.6 V and a high above 0.75 of its
   supply (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1); the cells give 2.1–3.6 V.
 - **The module at 1.8 V, the display on a 3.3 V of its own** — a second converter and a translator
@@ -226,6 +229,9 @@ own LCD controller.
   some 0.33 K at 20 °C at the worst, before the drop on the pin that powers it and the ADC's own
   errors. SHT45 holds ±0.3 °C at most and gives the humidity in the same reading, for some 0.2 µA
   (Sensirion SHT4x datasheet V7.3).
+- **SHT45-AD1B, the sensor with its opening bare** — a unit may hang in a dusty room or a
+  workshop; the AD1F's membrane keeps dust and liquid out and changes neither the part's size on
+  the board nor its response time (SHT4x datasheet V7.3, 6.1, figure 16).
 
 ## The buttons
 
@@ -268,6 +274,11 @@ own LCD controller.
   Bluetooth beside Zigbee serves only the phone's window.
 - **ST's static concurrent mode** — it runs Bluetooth or Zigbee, one at a time, so Zigbee would stop
   for the phone's window and start again; the dynamic mode keeps it on, for 8 kB of flash.
+
+## The alarms
+
+- **Murata PKLCS1212E4001-R1 as the alarm's piezo** — its sheet never read and no sealing found
+  for it; Same Sky's CPT-1495CI-300 is sealed to IP67 and its sheet gives what it draws.
 
 ## The insulation
 

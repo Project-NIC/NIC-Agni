@@ -27,16 +27,17 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
   goes over the air, Zigbee's own reports; the cells: their reading, a test of load at each start,
   their states, the sleep when they are empty, the dips, their headroom at every pulse against their
   own values when put in, and a pulse cut before the converter stops; one board, the cells at its
-  edge, one lid switch, the terminals covered, a label in the cells' bay; the insulation, a slot of
-  2 mm and a box of ABS; the pins, VCOM from the low-power timer, the clock kept on VBAT, three
-  cases at a start, a factory reset, two alarms on a piezo, the clock by DCF77 optional; the flash:
-  the program's room, the settings kept always, the logs in rings, updates over Bluetooth, the
-  radio's core's through FUS; the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md),
-  [`FRAMES.md`](FRAMES.md)),
+  edge, one lid switch as a changeover, the rail held through a change of cells, the terminals
+  covered, a label in the cells' bay; the insulation, a slot of 2 mm and a box of ABS; the pins,
+  VCOM from the low-power timer, the clock kept on VBAT, three cases at a start, a factory reset,
+  two alarms on a piezo, the clock by DCF77 optional; the flash: the program's room, the settings
+  kept always, the logs in rings, updates over Bluetooth, the radio's core's through FUS; the
+  frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the converter, the polarity guard, the
-  relay, the relay's bridge, the sensor, the light sensor, the display, the cells' divider and its
-  switch, the converter's inductor and capacitors, the module's capacitors, the terminals, the
-  buttons, the lid switch ([`PARTS.md`](PARTS.md)),
+  relay, the relay's bridge, the sensor with its membrane, the light sensor, the display and its
+  switch, the cells' divider and its switch, the converter's inductor and capacitors, the rail's
+  capacitors, the module's capacitors, the terminals, the buttons, the lid switch, the alarm's
+  piezo ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
 - the module: its step-down converter running with the radio and its 4.7 µF, its pads, ST's errata
@@ -48,7 +49,13 @@ is in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
   itself, measured on a piece, its resistance and its MOSFET's leakage,
-- **the alarm's piezo:** Murata's sheet, what it draws ringing, and its volumes by ear,
+- **the alarm's piezo:** its sound at 6.6 V from peak to peak, and its volumes by ear,
+- **the rail through a change of cells:** whether the converter draws from its output with its
+  input gone (a question to TI), and what the rail's capacitors leak at 3.3 V,
+- **the display's switch:** the order the panel wants its lines and its supply taken away in
+  (TQ3C-8EAF0-E1YCA08-00),
+- **the lid switch:** whether the pulse of its capacitor wets the gold contacts as the steady 1 mA
+  of Omron's sheet does,
 - **the DCF77 receiver:** the module, its pitch, its antenna's place in the box, and the noise
   it meets at 77.5 kHz,
 - **the light sensor:** the threshold as it comes, how the brightness rises from it to the dark,
