@@ -189,6 +189,9 @@ own LCD controller.
   (Energizer L91GL0618, its pulse chart); its divider's ratio may also be off by ±10 %.
 - **One MOSFET, its gate on an open-drain pin** — the pin would stand at the cells' voltage, above
   its own supply while they are fresh, and may leak 650 nA there (DS11929 table 72).
+- **A 2N7002 at the gate of the divider's switch** — it is guaranteed to leak 80 nA where AO3400A
+  gives 1 µA, a figure at 30 V alone, but its threshold reaches 2.5 V under the pin's 3.3 V and
+  its resistance is given from 5 V on the gate (Changjing's sheet).
 - **Bipolar transistors as the divider's switch** — their drop in saturation, tens of millivolts
   that move with the temperature, would sit in every reading.
 - **A load switch or an analog switch** — JLCPCB's basic library has none, and each extended part
