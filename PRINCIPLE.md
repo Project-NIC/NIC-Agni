@@ -331,7 +331,9 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
   board keeps its places, not fitted: a connector of two pins for the light's two leads, JST SH,
   its resistance, a MOSFET on the low side driven by a timer's PWM, and the light sensor. Any such
   light serves, as every one found brings its LEDs out on two leads ([`PARTS.md`](PARTS.md)).
-  While the radio sends, it is off.
+  While the radio sends, it is off. 100 kΩ from the MOSFET's gate to ground hold the light off
+  while the pin floats, in a reset, in programming and in ST's loader; they draw 33 µA only
+  while the light is on.
 - **Its resistance** is made of resistors in parallel, to the value the light fitted wants.
 - **How it lights,** set in the menu or from the phone ([The settings](#the-settings)):
   - **off:** never;
