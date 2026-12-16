@@ -86,19 +86,19 @@ straight.
   straight. All at once would be some 0.19 A ([`calc/out/numbers.md`](calc/out/numbers.md)). What
   the cells' resistance makes of it at −20 °C is **open**: the lithium cell's sheet gives 120–240 mΩ
   at 21 °C alone (Energizer L91GL0618).
-- **The processor's own step-down converter runs with the radio:** receiving at 3.3 V, the
-  processor draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33); it must be in bypass only
-  below 1.95 V (table 24, note 2), which the rail never is. In Stop 2 it goes to bypass by itself
-  (table 7, note 9). On the chip's revision Y that change in Stop 2 may upset the whole system,
-  and ST's way out is not to use the converter (ES0394 Rev 18, 2.2.21); revision X is free of
-  it. The firmware reads the chip's revision and on Y leaves the converter in bypass, the radio
-  then receiving at 9.2 mA ([the sums](calc/out/numbers.md#on-a-zigbee-network)). Which revision
-  the module carries is **to read** (ST ES0525, the module's errata). Its coil is in the module
-  (DS13252 3.2.1). Fed from a switching converter, not from an LDO as on ST's own board (DS13252
-  figure 10), the module takes the 4.7 µF that ST wants at the converter's supply (DS13252 3.2;
-  AN5165 Rev 11, 3.3), on pads 17 and 16 ([`PARTS.md`](PARTS.md)), close to them: a long way
-  between the pad and the capacitor may bring a current surge as the converter changes its mode
-  (ES0394 Rev 18, 2.2.24).
+- **The processor's own step-down converter runs with the radio:** receiving at 3.3 V, the processor
+  draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33); it must be in bypass only below 1.95
+  V (table 24, note 2), which the rail never is. In Stop 2 it goes to bypass by itself (table 7,
+  note 9). On the chip's revision Y that change in Stop 2 may upset the whole system, and ST's way
+  out is not to use the converter (ES0394 Rev 18, 2.2.21); revision X is free of it. The firmware
+  reads the chip's revision and on Y leaves the converter in bypass, the radio then receiving at 9.2
+  mA ([the sums](calc/out/numbers.md#on-a-zigbee-network)). Which revision a bought module carries
+  ST does not say: the module's errata names its two variants, Y and X, and no more (ES0525 Rev 3,
+  table 1). Its coil is in the module (DS13252 3.2.1). Fed from a switching converter, not from an
+  LDO as on ST's own board (DS13252 figure 10), the module takes the 4.7 µF that ST wants at the
+  converter's supply (DS13252 3.2; AN5165 Rev 11, 3.3), on pads 17 and 16 ([`PARTS.md`](PARTS.md)),
+  close to them: a long way between the pad and the capacitor may bring a current surge as the
+  converter changes its mode (ES0394 Rev 18, 2.2.24).
 - **The rail's ripple at the module is open:** ST holds the ripple on VDD to 15 mV from peak to
   peak up to 50 kHz, 10 mV up to 150 kHz and 5 mV above, for the radio's sake (AN5165 Rev 11,
   6.1.1, table 7). TI's curves give the converter some 15 mV with the cells at 2.0 V and some
@@ -803,13 +803,18 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 - **The radio's core is updated the same way, from the phone's page:** FUS, ST's own loader at the
   top of the flash, installs only stacks that ST signed and encrypted, and the program asks it
   through the cores' mailbox, IPCC. The new stack is written into the program's room, below the
-  stack installed, and FUS installs it over several restarts; the program is sent again after it.
-  It runs only with the cells strong or medium: a supply that drops may corrupt the option bytes,
-  and ST's safe boot then erases the flash whole (ST's wiki, *STM32WB FUS*). The image goes
-  into free pages of the program's room, erased first, and FUS moves the stack to its place;
-  where the new one is larger FUS moves the stack lower, and what lies in the pages just below
-  it may be erased (AN5247 Rev 9, 2.1.5, 2.4). What FUS does with the unit's own pages there is
-  **to read** (ST AN5185).
+  stack installed, and FUS installs it over several restarts; the program is sent again after it. It
+  runs only with the cells strong or medium: a supply that drops may corrupt the option bytes, and
+  ST's safe boot then erases the flash whole (ST's wiki, *STM32WB FUS*). The image goes into free
+  pages of the program's room, erased first, and FUS moves the stack to its place; where the new one
+  is larger FUS moves the stack lower, and what lies in the pages just below it may be erased
+  (AN5247 Rev 9, 2.1.5, 2.4). FUS keeps nothing of the program's there: from its version 2 it puts
+  the stack as high as the flash allows and leaves the rest to the program, and ST warns that what
+  is written in the sectors close to the stack's start may be erased (AN5185 Rev 15, 2.1, 3.2). The
+  unit's pages nearest the stack are the two logs. What the unit does with a stack larger than the
+  one installed is **open**; so is the version of FUS in a bought module, which ST's pages do not
+  give and the program reads: below version 2 the image's place follows rules of its own (2.2). The
+  program writes nothing to the flash while FUS works (1.5, table 7).
 - **No memory outside the processor:** the data are some tens of kB.
 
 ## The board

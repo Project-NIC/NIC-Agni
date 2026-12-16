@@ -86,10 +86,13 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   (23 °C taken),
 - **the test pulse:** whether it is heard, and whether TE's sheet says anything of a pulse the way
   the relay stands,
-- **the module, to read:** which revision of the chip the module carries, Y or X, in the module's
-  errata (ST ES0525): on Y the firmware leaves the processor's converter in bypass, and the unit
-  on a network then draws some 55 µA instead of 45 µA; what the radio's core's loader does with
-  the unit's own pages just below the stack when a larger stack comes (ST AN5185),
+- **the module:** which revision of the chip a bought module carries, Y or X: ST's errata of the
+  module names both variants and no more (ES0525 Rev 3, table 1); on Y the firmware leaves the
+  processor's converter in bypass, and the unit on a network then draws some 55 µA instead of
+  45 µA,
+- **a larger stack of the radio's core:** what the unit does with one, the core's loader keeping
+  nothing of the unit's pages just below the stack (AN5185 Rev 15, 2.1, 3.2); which version of
+  that loader a bought module carries,
 - **the rail's ripple at the module:** ST's limits on VDD, 15 mV from peak to peak up to 50 kHz
   and less above (AN5165 Rev 11, 6.1.1, table 7), against the converter's 15–40 mV with 22 µF
   (TI SLVSET3D, figures 8-14, 8-15), which the rail's 72–90 µF lower by an amount TI does not
