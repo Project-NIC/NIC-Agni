@@ -158,8 +158,8 @@ does the same work through its second core.
   polled every 7.5 s, its state kept in the core's pages of the network. The stacks keep nothing
   else in the flash.
 - **Stop 1** with the radio in its own sleep, as ST's Zigbee_TempMeas_Server_SED sleeps.
-- **The size:** some 497 kB of the 920 kB of flash below the core's pages; 68 kB of RAM taken,
-  59 kB left to the stacks' heap (ST's SED example gives it 32 kB) and 4 kB to the stack.
+- **The size:** some 499 kB of the 920 kB of flash below the core's pages; 63 kB of RAM taken,
+  64 kB left to the stacks' heap (ST's SED example gives it 32 kB) and 4 kB to the stack.
 - **No Thread with Matter:** ST's Matter, X-CUBE-MATTER, is for the STM32WBA6 alone (WBA63, WBA64
   and WBA65, 2 MB of flash and 512 kB of RAM), the WBA5 serving it only as Thread's radio
   co-processor beside another processor (ST, X-CUBE-MATTER data brief Rev 4, as ST's pages give

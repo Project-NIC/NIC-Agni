@@ -24,7 +24,8 @@ static uint32_t period = 0xFFFFFFFFu;  /* the key of the set temperature's perio
 static bool room_ok;          /* the last reading came: else the fault E1 */
 static bool room_any;         /* a reading came since the start */
 static uint8_t room_fails;    /* the readings failed in a row */
-static uint32_t raised_until; /* the function button's raise, by the unit's running s; 0 none */
+static uint32_t raised_until; /* the raise's or the hold's end, by the unit's running s; 0 none */
+static int16_t raised_from;   /* the set temperature before it */
 static uint8_t found;         /* what the port found, kept with the settings */
 static bool was_weak;
 
@@ -125,6 +126,8 @@ static int16_t follow(uint32_t *key)
     case MODE_MOON: *key = 0xF0000000u | MODE_MOON; return moon;
     case MODE_SNOWFLAKE: *key = 0xF0000000u | MODE_SNOWFLAKE;
         return (int16_t)(settings[S_SNOW] * 50);
+    case MODE_HOLIDAY: *key = 0xF0000000u | MODE_HOLIDAY;
+        return (int16_t)(settings[S_HOLIDAY_TEMP] * 50);
     default: break;
     }
     if (!clock_known()) {  /* the moon until the clock is set and confirmed */
@@ -137,16 +140,53 @@ static int16_t follow(uint32_t *key)
     return now.centi;
 }
 
+/* The day today, of the local calendar: its year from 2000, its month and its day in one. */
+static uint32_t today(void)
+{
+    uint16_t y;
+    uint8_t m, d;
+    clock_date(clock_local_s(port_clock(), (int8_t)settings[S_ZONE], settings[S_SUMMER]), &y, &m,
+               &d);
+    return (uint32_t)(y - 2000u) << 16 | (uint32_t)m << 8 | d;
+}
+
+/* The holiday over: the program again from the start of the day kept as its end. A lost clock
+ * ends none: the holiday's temperature holds until the clock is set. */
+static void holiday_over(void)
+{
+    static uint8_t s[SETTINGS_SIZE];
+    if (settings[S_MODE] != MODE_HOLIDAY || !clock_known()
+        || today() < ((uint32_t)settings[S_HOLIDAY_YEAR] << 16
+                      | (uint32_t)settings[S_HOLIDAY_MONTH] << 8 | settings[S_HOLIDAY_DAY]))
+        return;
+    memcpy(s, settings, SETTINGS_SIZE);
+    s[S_MODE] = MODE_PROGRAM;
+    agni_settings_write(s);
+}
+
+/* The raise or the hold over or taken back: the set temperature as it was before, and the
+ * program's wherever the program changed meanwhile. */
+static void raise_end(void)
+{
+    if (raised_until) {
+        raised_until = 0;
+        set_centi = raised_from;
+    }
+}
+
 static void tick(void)
 {
     uint32_t key;
-    const int16_t target = follow(&key);
 
+    holiday_over();
+    const int16_t target = follow(&key);
     if (cells_spent())
         return;
     read_room();
     cells_tick();
-    if (key != period) {
+    if (!agni_raised())
+        raise_end();
+    if (key != period && !agni_raised()) {  /* held: the program changes nothing */
         period = key;
         if (target != SET_HOLD)
             set_centi = target;
@@ -175,23 +215,17 @@ static void tick(void)
     ui_tick();
 }
 
-/* The highest the buttons may set: 30 C, or the highest of *within limits*. */
+/* The highest the buttons may set: 30 C, or the highest limit where they are not free. */
 static int16_t ceiling(void)
 {
-    return (int16_t)(settings[S_RIGHTS] == RIGHTS_LIMITS ? settings[S_HIGHEST] * 50 : 3000);
+    return (int16_t)(settings[S_RIGHTS] == RIGHTS_FREE ? 3000 : settings[S_HIGHEST] * 50);
 }
 
-/* The raise's 2 hours, of the unit's running: a clock set meanwhile neither cuts nor stretches
+/* The raise's hours, of the unit's running: a clock set meanwhile neither cuts nor stretches
  * them. */
 bool agni_raised(void) { return raised_until && clock_run_s() < raised_until; }
 
-int16_t agni_set(void)
-{
-    if (!agni_raised())
-        return set_centi;
-    const int16_t up = (int16_t)(set_centi + 200), top = ceiling();
-    return up <= top ? up : set_centi > top ? set_centi : top;
-}
+int16_t agni_set(void) { return set_centi; }
 
 bool agni_room(int16_t *centi)
 {
@@ -218,11 +252,50 @@ void agni_step(int dir)
     set_centi = v < lo ? lo : v > hi ? hi : v;
 }
 
+/* The set temperature higher by an amount, up to the ceiling, and held for the set hours whatever
+ * the program changes meanwhile; one running takes no other and grows no longer. */
+static void hold(int16_t by)
+{
+    if (agni_raised())
+        return;
+    const int16_t up = (int16_t)(set_centi + by), top = ceiling();
+    raised_from = set_centi;
+    set_centi = up <= top ? up : set_centi > top ? set_centi : top;
+    raised_until = clock_run_s() + settings[S_RAISE_HOURS] * 3600u;
+}
+
 void agni_raise(void)
 {
     events_add(EVENT_FUNCTION_BUTTON);
-    if (!agni_raised())
-        raised_until = clock_run_s() + 7200u;
+    hold((int16_t)(settings[S_RAISE] * 50));
+}
+
+void agni_hold(bool on)
+{
+    if (on)
+        hold(0);
+    else
+        raise_end();
+}
+
+bool agni_holiday(uint8_t days, uint8_t temp)
+{
+    static uint8_t s[SETTINGS_SIZE];
+    uint16_t y;
+    uint8_t m, d;
+
+    if (!clock_known())
+        return false;
+    const uint32_t l = clock_local_s(port_clock(), (int8_t)settings[S_ZONE], settings[S_SUMMER]);
+    clock_date((l / 86400u + days) * 86400u, &y, &m, &d);
+    memcpy(s, settings, SETTINGS_SIZE);
+    s[S_HOLIDAY_DAYS] = days;
+    s[S_HOLIDAY_TEMP] = temp;
+    s[S_HOLIDAY_YEAR] = (uint8_t)(y - 2000u);
+    s[S_HOLIDAY_MONTH] = m;
+    s[S_HOLIDAY_DAY] = d;
+    s[S_MODE] = MODE_HOLIDAY;
+    return agni_settings_write(s);
 }
 
 const program_t *agni_gateway(void) { return net_z(); }
@@ -241,20 +314,24 @@ bool agni_settings_write(const uint8_t *given)
         return false;  /* Thread on the versions that carry it */
     /* the gateway's program is Z, and T on Thread: with the network it goes over to the other,
      * and the other network's is refused */
-    const uint8_t gw = s[S_NETWORK] == NETWORK_THREAD ? PROGRAM_T : PROGRAM_Z;
-    if (network && s[S_PROGRAM] >= PROGRAM_Z)
+    const uint8_t gw = s[S_NETWORK] == NETWORK_THREAD ? RUNS_T : RUNS_Z;
+    if (network && s[S_PROGRAM] != RUNS_WEEK)
         s[S_PROGRAM] = gw;
-    if (s[S_PROGRAM] >= PROGRAM_Z && s[S_PROGRAM] != gw)
+    if (s[S_PROGRAM] != RUNS_WEEK && s[S_PROGRAM] != gw)
         return false;
     if (!memcmp(s, settings, SETTINGS_SIZE))
         return true;   /* nothing changes: no copy written */
     if (s[S_RIGHTS] != settings[S_RIGHTS])
         events_add_value(EVENT_RIGHTS, s[S_RIGHTS]);
-    /* a new mode, program or temperature sets the set temperature; the rest leaves it */
+    /* a new mode, program or temperature sets the set temperature and ends a raise; the rest
+     * leaves them */
     if (s[S_MODE] != settings[S_MODE] || s[S_PROGRAM] != settings[S_PROGRAM]
-        || memcmp(&s[S_SUN], &settings[S_SUN], 3)
-        || memcmp(&s[S_P5], &settings[S_P5], 4 * OWN_BYTES))
+        || memcmp(&s[S_SUN], &settings[S_SUN], 3) || memcmp(&s[S_WEEK], &settings[S_WEEK], 7)
+        || s[S_HOLIDAY_TEMP] != settings[S_HOLIDAY_TEMP]
+        || memcmp(&s[S_P5], &settings[S_P5], 4 * OWN_BYTES)) {
+        raise_end();
         period = 0xFFFFFFFFu;
+    }
     memcpy(settings, s, SETTINGS_SIZE);
     settings_to_flash(settings, key, salt, found);
     if (network)
@@ -316,7 +393,7 @@ void agni_state(uint8_t out[AGNI_STATE_SIZE])
     p16(out, room_ok ? (uint16_t)room_centi : 0x8000u);  /* no reading: ZCL's invalid value */
     p16(out + 2, room_rh);
     p16(out + 4, (uint16_t)agni_set());
-    out[6] = (uint8_t)(regulate_heating() | regulate_is_off() << 1);
+    out[6] = (uint8_t)(regulate_heating() | regulate_is_off() << 1 | agni_raised() << 2);
     out[7] = (uint8_t)cells_state();
     p16(out + 8, cells_rest_mv());
     p16(out + 10, (uint16_t)cells_headroom_mv());

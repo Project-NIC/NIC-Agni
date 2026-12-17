@@ -53,7 +53,8 @@ static uint8_t w_buf[SETTINGS_SIZE];
 static bool r_on;               /* a read being sent */
 static uint8_t r_item, r_part;
 static uint32_t r_len, r_crc;
-static uint8_t r_buf[SETTINGS_SIZE];     /* a whole small item, or a line, or a record */
+/* a whole small item, the settings or the dips the largest, or a line, or a record */
+static uint8_t r_buf[CELLS_DIPS * 10u > SETTINGS_SIZE ? CELLS_DIPS * 10u : SETTINGS_SIZE];
 static unsigned r_n, r_at, r_next;       /* its bytes, those sent, the next line or record */
 static uint8_t pending[FRAME_SIZE];      /* a frame the port's queue did not take yet */
 static unsigned pending_n;

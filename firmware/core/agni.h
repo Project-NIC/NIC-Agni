@@ -22,18 +22,24 @@ typedef enum {
 #define AGNI_TICK_S 10u  /* a reading every 10 s, fixed (PRINCIPLE.md, The settings) */
 
 void agni_wake(agni_wake_t why);
-int16_t agni_set(void);  /* the set temperature, 0.01 C, with the function button's raise */
+int16_t agni_set(void);  /* the set temperature, 0.01 C, a raise in it */
 bool agni_room(int16_t *centi);  /* the room's, 0.01 C; false where the sensor failed: E1 */
 bool agni_humidity(uint8_t *percent);  /* the room's, whole %; false where the sensor failed */
 uint16_t agni_rh_centi(void);         /* the room's humidity, 0.01 %, as last read */
 void agni_set_by_gateway(int16_t centi);  /* in Z or T, until it next changes */
 
 /* What the buttons do outside the menu: the set temperature by the arrows until the program next
- * changes; the function button's 2 C for 2 hours, every press kept in the events. */
+ * changes; the function button's raise, by the set amount for the set hours, every press kept in
+ * the events. The gateway's hold keeps the set temperature as it is for the same hours, or ends
+ * either. */
 void agni_step(int dir);  /* by 0.5 C up (1) or down (-1), within the buttons' rights */
 void agni_raise(void);
+void agni_hold(bool on);
 bool agni_raised(void);
-const struct program_table *agni_gateway(void);  /* Z or T, for the program's screen */
+/* A holiday from today: its days and its temperature, by 0.5 C, kept, the day it ends worked out
+ * and the mode set. False while the clock is lost or the settings refuse it. */
+bool agni_holiday(uint8_t days, uint8_t temp);
+const struct program_table *agni_gateway(void);  /* Z or T, for their lists */
 
 /* What the phone's frames read and write (FRAMES.md). */
 #define AGNI_STATE_SIZE 17u

@@ -22,9 +22,10 @@ tested on a computer ([`firmware/`](firmware/README.md)).
 - how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
   the processor's day and the open window, the display always showing with its screen, its blink and
   its menu, the sensor, the relay, its bridge and its daily test pulse, heating or cooling on its
-  one contact, the five buttons in a cross and their rights, the settings, one byte each, ten
-  programs: four fixed, four of one's own by changes to the sun and the moon, one from the Zigbee
-  gateway and one from Thread's, with their own temperatures, in RAM with a copy of the day, the
+  one contact, the five buttons in a cross and their rights, the settings, one byte each, eight
+  programs of a day, four fixed and four of one's own by changes to the sun and the moon, a week
+  that names one for each day, in its place a week from the Zigbee gateway or from Thread's, with
+  its own temperatures, in RAM with a copy of the day, the holiday, the function button's raise, the
   snowflake against frost a mode, the safeguards against tricks, the phone and its password, the
   network, one at a time, what goes over the air, Zigbee's own reports; the cells: their reading, a
   test of load at each start, their states, the sleep when they are empty, the dips, their headroom
@@ -32,11 +33,10 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   one board, the cells at its edge, one lid switch as a changeover, the rail held through a change
   of cells, the terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a
   box of ABS; the pins, VCOM from the low-power timer, the clock kept on VBAT, three cases at a
-  start, a factory reset, with the front off too, the sensor's fault, joining a network and
-  leaving it, two alarms on a piezo, the clock by DCF77 optional; the flash: the
-  program's room, the settings kept always, the logs in rings, updates over Bluetooth, the radio's
-  core's through FUS; the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md),
-  [`FRAMES.md`](FRAMES.md)),
+  start, a factory reset, with the front off too, the sensor's fault, joining a network and leaving
+  it, two alarms on a piezo, the clock by DCF77 optional; the flash: the program's room, the
+  settings kept always, the logs in rings, updates over Bluetooth, the radio's core's through FUS;
+  the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in ST's module, its radio stack, the modules of the other versions, the
   converter, the polarity guard, the relay, the relay's bridge, the sensor with its membrane, the
   light sensor, the display and its switch, the cells' divider and its switch, the converter's
@@ -100,8 +100,9 @@ tested on a computer ([`firmware/`](firmware/README.md)).
 - **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
   take it,
 - **the network:** how a weekly schedule of more than 10 changes a day comes over several commands,
-  which the ZCL leaves unsaid ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)); whether ST's stack polls
-  by itself; whether the frame counter lets the unit back on after an unexpected reset; how long one
+  which the ZCL leaves unsaid ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)); what the gateway is to
+  see of a holiday, for which the ZCL's Thermostat has no attribute; whether ST's stack polls by
+  itself; whether the frame counter lets the unit back on after an unexpected reset; how long one
   wake to the parent takes, from ST's figures (10 ms assumed in the sums); the parent's timeout of
   the gateway used; how the gateway's settings are secured; how the gateway takes back a unit silent
   for days after its cells are changed; which address ST's stack names when a gateway removes the

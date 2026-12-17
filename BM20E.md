@@ -265,8 +265,8 @@ in the RRAM and swapped by MCUboot at a change of network.
   SDK's `zcl.json` and `app-templates.json` for `zap-generated/`, once with its default templates
   for `agni.matter`. Its Time Synchronization is built with the client of a trusted time source,
   which wants Matter's read client: it is on, as in Nordic's thermostat and light switch.
-- **The size,** as the linker gives it: Zigbee's program 424 kB and 95 kB of RAM, Thread's with
-  Matter 716 kB and 194 kB of RAM, of the 908 kB a slot leaves after MCUboot's header and trailer
+- **The size,** as the linker gives it: Zigbee's program 425 kB and 90 kB of RAM, Thread's with
+  Matter 717 kB and 189 kB of RAM, of the 908 kB a slot leaves after MCUboot's header and trailer
   and the RAM's 511 kB; MCUboot 39 kB of its 40 kB. The RAM not used is powered down by Nordic's
   library (`ram_pwrdn`). Nordic gives its own Matter thermostat on this DK 590 kB and 162 kB of RAM
   in release (`doc/nrf/protocols/matter/getting_started/data/memory_usage.yaml`).
@@ -318,6 +318,11 @@ in the RRAM and swapped by MCUboot at a change of network.
 - The network's sign in the bar on Thread: the display's signs are Zigbee's and Bluetooth's.
 - The leaving, built, not run: whether ZBOSS's leave goes out before System OFF, and Matter's
   factory reset with Bluetooth's window open.
+- The hold over Matter, not filled: Matter's Thermostat has the setpoint's hold and its duration as
+  Zigbee's (the SDK's `thermostat-cluster.xml`, TemperatureSetpointHold and
+  TemperatureSetpointHoldDuration), and `agni.zap` does not carry them yet; the function button's
+  raise works on Thread as elsewhere, unseen by the gateway. A holiday is not carried either, as on
+  Zigbee ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)).
 - T over Matter, not filled. Matter's thermostat has two schedules: the weekly one of Zigbee's
   form (ScheduleConfiguration), which the specification deprecates, and the newer one with
   presets (MatterScheduleConfiguration). Matter's SDK keeps neither: the weekly one's commands are

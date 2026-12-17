@@ -6,7 +6,7 @@ and no radio stack, and a port for each module beneath it. The design it follows
 
 | folder | what |
 |---|---|
-| `core/` | the thermostat's logic: the settings, the ten programs, the heating, the cells, the clock, the display and the buttons, the alarms, DCF77, the phone's frames, the events, the network as items |
+| `core/` | the thermostat's logic: the settings, the programs, the heating, the cells, the clock, the display and the buttons, the alarms, DCF77, the phone's frames, the events, the network as items |
 | `port/port.h` | what a module gives the core: the clock, the sensors, the cells, the relay, the buttons, the display, the light and the piezo, the flash by region, the radio |
 | `port/host/` | the computer's port: a simulated unit for the tests |
 | `port/wb5mmg/` | ST STM32WB5MMG on STM32CubeWB, Bluetooth and Zigbee: the processor's side in `port.c`, held to ST's headers; the radio in `radio.c` on ST's STM32_WPAN; `agni.ld` where ST's loader starts it; `st/` what ST's middleware asks of the program; built by `make image` |
@@ -68,9 +68,10 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
 
 ## What is filled
 
-- **Filled:** the settings' layout, their values as they come and their ranges; the ten programs, P1
-  to P4 as Watts 760's, P5 to P8 by their changes on half hours, Z and T by theirs, every one in the
-  same record, the set temperature following the program until it next changes; the clock, its time
+- **Filled:** the settings' layout, their values as they come and their ranges; the programs of a
+  day, P1 to P4 as Watts 760's days, P5 to P8 by their changes on half hours, the week that names
+  one for each day, Z and T by their changes, whatever runs in the same record, the set temperature
+  following the program until it next changes; the holiday to the day it ends; the clock, its time
   zone, summer time by the EU's rule, the moon while it is lost; the heating: the hysteresis even
   about the set temperature, the relay reset at a start, the output off by hand, the open window,
   the daily test pulse, what runs for a time counted in the unit's own seconds, not by the clock;
@@ -81,20 +82,20 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
   logic run; the events' log, its records in the flash's ring and its text for the phone; the
   settings' copies in the flash with the password's key; the phone's frames, their reads, the signed
   writes and the window; the display, its screens and the menu, the buttons' holds and repeats, the
-  frost's heat when off, the front light and the blink, the function button's raise, the fonts made
-  by `tools/font.py` from DejaVu Sans; the alarms, the clock's alarm A at the nearer, the ring
-  stopped by a press or after 10 minutes; the network's items, the gateway's writes and the reports,
-  Z and its copy; a Bluetooth listener's advertisement in BTHome v2, once a minute and at once where
-  the set temperature, the output or the cells' low changed, sent three times by each port; DCF77,
-  its hours and its decoding; the reset button's hold, with the front off too; joining a network and
-  leaving it; the WB5MMG's port, the processor's side and its radio; the WBA5MMG's port, the
-  processor's side and its radio; on both, a flash word left unreadable by a cut write, read on
-  through the NMI; on the WB5MMG, ST's errata's ways round a missed reset of the backup domain and
-  round the converter on the chip's revision Y; the BM20E's port, the processor's side, Zigbee's
-  radio, the two programs swapped by MCUboot at a change of network, Thread only on the versions
-  that carry it, and Thread's radio with Matter and its data model (`agni.zap`), the time and the
-  zone from Matter's Time Synchronization; Identify, which blinks the display, on every radio; the
-  setup code on the display at Thread's joining, its QR code by `core/qr.c`; On or Off to the bound
-  devices on every radio.
+  frost's heat when off, the front light and the blink, the function button's raise and the
+  gateway's hold, the fonts made by `tools/font.py` from DejaVu Sans; the alarms, the clock's alarm
+  A at the nearer, the ring stopped by a press or after 10 minutes; the network's items, the
+  gateway's writes and the reports, Z and its copy; a Bluetooth listener's advertisement in BTHome
+  v2, once a minute and at once where the set temperature, the output or the cells' low changed,
+  sent three times by each port; DCF77, its hours and its decoding; the reset button's hold, with
+  the front off too; joining a network and leaving it; the WB5MMG's port, the processor's side and
+  its radio; the WBA5MMG's port, the processor's side and its radio; on both, a flash word left
+  unreadable by a cut write, read on through the NMI; on the WB5MMG, ST's errata's ways round a
+  missed reset of the backup domain and round the converter on the chip's revision Y; the BM20E's
+  port, the processor's side, Zigbee's radio, the two programs swapped by MCUboot at a change of
+  network, Thread only on the versions that carry it, and Thread's radio with Matter and its data
+  model (`agni.zap`), the time and the zone from Matter's Time Synchronization; Identify, which
+  blinks the display, on every radio; the setup code on the display at Thread's joining, its QR code
+  by `core/qr.c`; On or Off to the bound devices on every radio.
 - **Empty:** on Thread, the schedule T, which Matter's SDK does not keep (`../BM20E.md`, Open).
 - **Owed:** NIC-SDK's boot log (`bootlog/`): the ports write the flash and none takes it in yet.

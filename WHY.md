@@ -277,6 +277,21 @@ own LCD controller.
   is one record now, a time and what it sets, as the gateway's schedule comes, so one code runs
   them all; a change is set by its hour, its half hour and its sun or moon, and the day's bar still
   shows it.
+- **Every program a week of its own** — a day's pattern is set once and named for the days that want
+  it, as Salus's 091PRO does (its Quick Guide V02); the week is seven program numbers, read at a
+  glance under the days.
+- **A day copied to other days** — the days are chosen one by one or as 1–5, 6–7 and 1–7, and a
+  program is named for them.
+- **A fixed program from Friday 13:00 to Monday 7:00, Watts 760's fourth** — it is a week, not a
+  day; where wanted it is built from one's own programs: the sun from 13:00 on Friday, the moon from
+  7:00 on Monday, and a program without a change on the other days.
+- **A holiday to a date of return** — a number of days is set in fewer presses, and the unit shows
+  the day the program comes back.
+- **A holiday at the moon's or the snowflake's temperature** — the moon's is a night's, and the
+  snowflake's guards a unit switched off; a holiday has its own, 12 °C as it comes.
+- **The function button's raise added to whatever the program sets** — the raise holds the set
+  temperature, as the party mode of common thermostats and the ZCL's hold do; a change of the
+  program would move a temperature just asked for.
 - **Frost protection as a step of the grid** — a building lowered to frost for a night must be
   heated through again; the snowflake is a mode, all day.
 - **An emergency temperature while the clock is not set** — a normal thermostat has none; the

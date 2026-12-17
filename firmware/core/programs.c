@@ -6,26 +6,22 @@
 
 #define HOLD_SINCE 0xFFFFu
 
-enum { MON = 1, FRI = 16, WORK = 0x1F, WEEKEND = 0x60 };
-
-/* P1 to P4, Watts 760's first four: each change's half hour (14 is 7:00) and whether the sun
- * comes with it, a day's in time order (PRINCIPLE.md, The settings). */
-static const struct { uint8_t program, days, half, sun; } fixed[] = {
-    {PROGRAM_P1, WORK, 14, 1}, {PROGRAM_P1, WORK, 18, 0}, {PROGRAM_P1, WORK, 36, 1},
-    {PROGRAM_P1, WORK, 46, 0}, {PROGRAM_P1, WEEKEND, 16, 1}, {PROGRAM_P1, WEEKEND, 46, 0},
-    {PROGRAM_P2, WORK, 14, 1}, {PROGRAM_P2, WORK, 18, 0}, {PROGRAM_P2, WORK, 24, 1},
-    {PROGRAM_P2, WORK, 28, 0}, {PROGRAM_P2, WORK, 36, 1}, {PROGRAM_P2, WORK, 46, 0},
-    {PROGRAM_P2, WEEKEND, 16, 1}, {PROGRAM_P2, WEEKEND, 46, 0},
-    {PROGRAM_P3, WORK, 14, 1}, {PROGRAM_P3, WORK, 38, 0},
-    {PROGRAM_P4, FRI, 26, 1}, {PROGRAM_P4, MON, 14, 0},
+/* P1 to P4, the four days of Watts 760's first programs: each change's half hour (14 is 7:00)
+ * and whether the sun comes with it, in time order (PRINCIPLE.md, The settings). */
+static const struct { uint8_t program, half, sun; } fixed[] = {
+    {PROGRAM_P1, 14, 1}, {PROGRAM_P1, 18, 0}, {PROGRAM_P1, 36, 1}, {PROGRAM_P1, 46, 0},
+    {PROGRAM_P2, 14, 1}, {PROGRAM_P2, 18, 0}, {PROGRAM_P2, 24, 1}, {PROGRAM_P2, 28, 0},
+    {PROGRAM_P2, 36, 1}, {PROGRAM_P2, 46, 0},
+    {PROGRAM_P3, 16, 1}, {PROGRAM_P3, 46, 0},
+    {PROGRAM_P4, 14, 1}, {PROGRAM_P4, 38, 0},
 };
 
 static const change_t none = {CHANGE_NONE, 0};
 
 /* A change of P5 to P8 in the settings: its minute, then its value, little-endian. */
-static unsigned own_at(uint8_t program, unsigned day, unsigned i)
+static unsigned own_at(uint8_t program, unsigned i)
 {
-    return S_P5 + (program - PROGRAM_P5) * OWN_BYTES + day * OWN_DAY_BYTES + i * 4u;
+    return S_P5 + (program - PROGRAM_P5) * OWN_BYTES + i * 4u;
 }
 
 static change_t get(const uint8_t *b)
@@ -58,81 +54,89 @@ bool programs_empty(const program_t *p)
     return true;
 }
 
-void programs_table(const uint8_t *settings, uint8_t program, program_t *p)
+void programs_day(const uint8_t *settings, uint8_t program, change_t day[OWN_PER_DAY])
 {
-    programs_clear(p);
-    if (program >= PROGRAM_P5 && program <= PROGRAM_P8)
-        for (unsigned d = 0; d < 7; d++)
-            for (unsigned i = 0; i < OWN_PER_DAY; i++)
-                p->day[d][i] = get(&settings[own_at(program, d, i)]);
+    unsigned n = 0;
+    for (unsigned i = 0; i < OWN_PER_DAY; i++)
+        day[i] = program >= PROGRAM_P5 && program <= PROGRAM_P8
+               ? get(&settings[own_at(program, i)]) : none;
     for (unsigned k = 0; k < sizeof fixed / sizeof fixed[0]; k++)
-        for (unsigned d = 0; d < 7; d++)
-            if (fixed[k].program == program && (fixed[k].days >> d & 1u)) {
-                unsigned i = 0;
-                while (p->day[d][i].minute != CHANGE_NONE)
-                    i++;
-                p->day[d][i].minute = (uint16_t)(fixed[k].half * 30u);
-                p->day[d][i].value = fixed[k].sun ? VALUE_SUN : VALUE_MOON;
-            }
+        if (fixed[k].program == program) {
+            day[n].minute = (uint16_t)(fixed[k].half * 30u);
+            day[n++].value = fixed[k].sun ? VALUE_SUN : VALUE_MOON;
+        }
 }
 
-/* As they come: the sun from 6:00, the moon from 22:00, every day. */
+void programs_week(const uint8_t *settings, program_t *p)
+{
+    programs_clear(p);
+    for (unsigned d = 0; d < 7; d++)
+        programs_day(settings, settings[S_WEEK + d], p->day[d]);
+}
+
+/* As they come: the sun from 6:00, the moon from 22:00. */
 void programs_own_defaults(uint8_t *settings)
 {
     const change_t sun = {6 * 60, VALUE_SUN}, moon = {22 * 60, VALUE_MOON};
     for (uint8_t program = PROGRAM_P5; program <= PROGRAM_P8; program++)
-        for (unsigned d = 0; d < 7; d++)
-            for (unsigned i = 0; i < OWN_PER_DAY; i++)
-                put(&settings[own_at(program, d, i)], i == 0 ? sun : i == 1 ? moon : none);
+        for (unsigned i = 0; i < OWN_PER_DAY; i++)
+            put(&settings[own_at(program, i)], i == 0 ? sun : i == 1 ? moon : none);
 }
 
-/* A day's changes on half hours, each later than the one before, each the sun or the moon, the
- * unused places after them. */
+/* A program's changes on half hours, each later than the one before, each the sun or the moon,
+ * the unused places after them. */
 int programs_own_check(const uint8_t *settings)
 {
-    for (uint8_t program = PROGRAM_P5; program <= PROGRAM_P8; program++)
-        for (unsigned d = 0; d < 7; d++) {
-            bool ended = false;
-            int before = -1;
-            for (unsigned i = 0; i < OWN_PER_DAY; i++) {
-                const unsigned at = own_at(program, d, i);
-                const change_t c = get(&settings[at]);
-                if (c.minute == CHANGE_NONE) {
-                    ended = true;
-                    continue;
-                }
-                if (ended || c.minute >= 1440u || c.minute % 30u || (int)c.minute <= before
-                    || (c.value != VALUE_SUN && c.value != VALUE_MOON))
-                    return (int)at;
-                before = c.minute;
+    for (uint8_t program = PROGRAM_P5; program <= PROGRAM_P8; program++) {
+        bool ended = false;
+        int before = -1;
+        for (unsigned i = 0; i < OWN_PER_DAY; i++) {
+            const unsigned at = own_at(program, i);
+            const change_t c = get(&settings[at]);
+            if (c.minute == CHANGE_NONE) {
+                ended = true;
+                continue;
             }
+            if (ended || c.minute >= 1440u || c.minute % 30u || (int)c.minute <= before
+                || (c.value != VALUE_SUN && c.value != VALUE_MOON))
+                return (int)at;
+            before = c.minute;
         }
+    }
     return -1;
 }
 
-void programs_own_put(uint8_t *settings, uint8_t program, const program_t *p)
+void programs_own_put(uint8_t *settings, uint8_t program, const change_t given[OWN_PER_DAY])
 {
-    for (unsigned d = 0; d < 7; d++) {
-        change_t day[OWN_PER_DAY];
-        unsigned n = 0;
-        for (unsigned i = 0; i < OWN_PER_DAY; i++) {
-            const change_t c = p->day[d][i];
-            unsigned k = 0;
-            if (c.minute == CHANGE_NONE)
-                continue;
-            while (k < n && day[k].minute < c.minute)
-                k++;
-            if (k < n && day[k].minute == c.minute) {
-                day[k] = c;  /* the same time: the later place stays */
-                continue;
-            }
-            for (unsigned m = n++; m > k; m--)
-                day[m] = day[m - 1];
-            day[k] = c;
+    change_t day[OWN_PER_DAY];
+    unsigned n = 0;
+    for (unsigned i = 0; i < OWN_PER_DAY; i++) {
+        const change_t c = given[i];
+        unsigned k = 0;
+        if (c.minute == CHANGE_NONE)
+            continue;
+        while (k < n && day[k].minute < c.minute)
+            k++;
+        if (k < n && day[k].minute == c.minute) {
+            day[k] = c;  /* the same time: the later place stays */
+            continue;
         }
-        for (unsigned i = 0; i < OWN_PER_DAY; i++)
-            put(&settings[own_at(program, d, i)], i < n ? day[i] : none);
+        for (unsigned m = n++; m > k; m--)
+            day[m] = day[m - 1];
+        day[k] = c;
     }
+    for (unsigned i = 0; i < OWN_PER_DAY; i++)
+        put(&settings[own_at(program, i)], i < n ? day[i] : none);
+}
+
+change_t programs_own_at(const uint8_t *settings, uint8_t program, unsigned i)
+{
+    return get(&settings[own_at(program, i)]);
+}
+
+void programs_own_set(uint8_t *settings, uint8_t program, unsigned i, change_t c)
+{
+    put(&settings[own_at(program, i)], c);
 }
 
 /* The last change at or before a minute of a day, looking back through the week, and its day;
@@ -167,19 +171,18 @@ bool programs_sun(const program_t *p, uint8_t weekday, uint8_t half)
 program_now_t programs_now(const uint8_t *settings, const program_t *gw, bool gw_runs,
                            uint8_t weekday, uint16_t minute)
 {
-    static program_t table;  /* P1 to P8, made anew: the settings may have changed */
-    const uint8_t program = settings[S_PROGRAM];
+    static program_t table;  /* the week, made anew: the settings may have changed */
     const int16_t sun = (int16_t)(settings[S_SUN] * 50), moon = (int16_t)(settings[S_MOON] * 50);
     program_now_t now = {SET_HOLD, HOLD_SINCE};  /* a gateway's program empty or stopped */
     unsigned day;
 
-    if (program >= PROGRAM_Z) {
+    if (settings[S_PROGRAM] != RUNS_WEEK) {
         if (!gw_runs)
             return now;
     } else {
-        programs_table(settings, program, &table);
+        programs_week(settings, &table);
         gw = &table;
-        now.centi = moon;  /* an empty one of P5 to P8: the moon */
+        now.centi = moon;  /* a week without a change: the moon */
     }
     const change_t *c = last(gw, weekday, minute, &day);
     if (c) {

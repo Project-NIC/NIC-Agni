@@ -196,10 +196,11 @@ static bool black(int x, int y) { return host.lcd[y][x / 8] >> (7 - x % 8) & 1; 
 int main(void)
 {
     uint8_t s[SETTINGS_SIZE];
-    static const uint8_t day[OWN_DAY_BYTES] = {  /* the sun from 6:00, the moon from 22:00 */
+    static const uint8_t as_comes[OWN_BYTES] = {  /* the sun from 6:00, the moon from 22:00 */
         0x68, 0x01, 0xFE, 0x7F, 0x28, 0x05, 0xFF, 0x7F, 0xFF, 0xFF, 0, 0, 0xFF, 0xFF, 0, 0,
         0xFF, 0xFF, 0, 0, 0xFF, 0xFF, 0, 0, 0xFF, 0xFF, 0, 0, 0xFF, 0xFF, 0, 0
     };
+    change_t day8[OWN_PER_DAY];
     static program_t gw, table;
     cells_dip_t d[CELLS_DIPS];
 
@@ -210,12 +211,22 @@ int main(void)
     /* the settings as they come hold their own ranges */
     settings_defaults(s);
     CHECK(settings_check(s) == -1);
-    CHECK(S_WHEN_OFF + 1 == S_P5 && S_P5 + 4 * OWN_BYTES == SETTINGS_SIZE);
-    CHECK(OWN_DAY_BYTES == OWN_PER_DAY * sizeof(change_t) && OWN_BYTES == 7 * OWN_DAY_BYTES);
-    CHECK(s[S_PROGRAM] == PROGRAM_P5);
-    CHECK(memcmp(&s[S_P5 + 3 * OWN_BYTES + 6 * OWN_DAY_BYTES], day, OWN_DAY_BYTES) == 0);
-    s[S_PROGRAM] = PROGRAM_T + 1;
+    CHECK(S_RAISE + 1 == S_P5 && S_P5 + 4 * OWN_BYTES == SETTINGS_SIZE);
+    CHECK(OWN_BYTES == OWN_PER_DAY * sizeof(change_t));
+    CHECK(s[S_PROGRAM] == RUNS_WEEK && s[S_WEEK] == PROGRAM_P5 && s[S_WEEK + 6] == PROGRAM_P5);
+    CHECK(s[S_HOLIDAY_TEMP] == 24 && s[S_RAISE] == 4 && s[S_RAISE_HOURS] == 2);
+    CHECK(memcmp(&s[S_P5 + 3 * OWN_BYTES], as_comes, OWN_BYTES) == 0);
+    s[S_PROGRAM] = RUNS_T + 1;
     CHECK(settings_check(s) == S_PROGRAM);
+    settings_defaults(s);
+    s[S_WEEK + 6] = PROGRAMS;
+    CHECK(settings_check(s) == S_WEEK + 6);
+    settings_defaults(s);
+    s[S_RAISE_HOURS] = 25;
+    CHECK(settings_check(s) == S_RAISE_HOURS);
+    s[S_RAISE_HOURS] = 24;
+    s[S_HOLIDAY_DAYS] = 100;
+    CHECK(settings_check(s) == S_HOLIDAY_DAYS);
 
     /* P5 to P8 held to their form: half hours, each later than the one before, the sun or the
      * moon, the unused places last */
@@ -250,48 +261,59 @@ int main(void)
     clock_local(828061200u, 1, true, &wd, &min);
     CHECK(wd == 6 && min == 3 * 60);                  /* 01:00 UTC: 03:00 summer time */
 
-    /* the fixed programs, Watts 760's, and P5 as it comes, the sun 6:00 to 22:00 */
-    programs_table(s, PROGRAM_P1, &table);
+    /* the fixed days, of Watts 760's programs; a week of them: Monday to Friday P1, Saturday P3,
+     * Sunday P4; and the week as it comes, P5 every day, the sun 6:00 to 22:00 */
+    programs_day(s, PROGRAM_P1, day8);
+    CHECK(day8[0].minute == 7 * 60 && day8[0].value == VALUE_SUN && day8[3].minute == 23 * 60);
+    CHECK(day8[3].value == VALUE_MOON && day8[4].minute == CHANGE_NONE);
+    programs_day(s, PROGRAM_P2, day8);
+    CHECK(day8[2].minute == 12 * 60 && day8[5].minute == 23 * 60);
+    CHECK(day8[6].minute == CHANGE_NONE);
+    memset(&s[S_WEEK], PROGRAM_P1, 5);
+    s[S_WEEK + 5] = PROGRAM_P3;
+    s[S_WEEK + 6] = PROGRAM_P4;
+    CHECK(settings_check(s) == -1);
+    programs_week(s, &table);
     CHECK(programs_sun(&table, 0, 16) && !programs_sun(&table, 0, 20));
     CHECK(programs_sun(&table, 5, 16) && !programs_sun(&table, 5, 15));
-    CHECK(table.day[0][3].minute == 23 * 60 && table.day[0][3].value == VALUE_MOON);
-    CHECK(table.day[0][4].minute == CHANGE_NONE);
-    programs_table(s, PROGRAM_P3, &table);
-    CHECK(!programs_sun(&table, 6, 30) && programs_sun(&table, 2, 37));
-    programs_table(s, PROGRAM_P4, &table);
-    CHECK(!programs_sun(&table, 4, 25) && programs_sun(&table, 4, 26));
-    CHECK(programs_sun(&table, 0, 13) && !programs_sun(&table, 0, 14));
-    CHECK(programs_sun(&table, 5, 0) && programs_sun(&table, 6, 47));  /* through the weekend */
-    programs_table(s, PROGRAM_P5, &table);
+    CHECK(programs_sun(&table, 6, 37) && !programs_sun(&table, 6, 38));
+    CHECK(!programs_sun(&table, 0, 13));              /* Monday 6:30: Sunday's moon still */
+    program_now_t now = programs_now(s, &gw, false, 5, 600);
+    CHECK(now.centi == 2100 && now.since == 5 * 1440 + 8 * 60);  /* Saturday, the sun since 8:00 */
+    settings_defaults(s);
+    programs_week(s, &table);
     CHECK(programs_sun(&table, 3, 12) && !programs_sun(&table, 3, 11));
     CHECK(!programs_sun(&table, 3, 44));
-    program_now_t now = programs_now(s, &gw, false, 0, 600);
+    now = programs_now(s, &gw, false, 0, 600);
     CHECK(now.centi == 2100 && now.since == 6 * 60);  /* Monday 10:00, the sun since 6:00 */
 
-    /* P6 put from a table: in time order, of two at one time the later place, the rest unused;
-     * a day without a change holds the last one before it; empty, the moon */
-    programs_clear(&table);
-    table.day[2][0] = (change_t){22 * 60, VALUE_MOON};
-    table.day[2][3] = (change_t){5 * 60 + 30, VALUE_SUN};
-    table.day[2][5] = (change_t){22 * 60, VALUE_SUN};
-    programs_own_put(s, PROGRAM_P6, &table);
+    /* P6 put from its places: in time order, of two at one time the later place, the rest
+     * unused; a day whose program has no change holds the last one before it; a week without a
+     * change, the moon */
+    for (unsigned i = 0; i < OWN_PER_DAY; i++)
+        day8[i] = (change_t){CHANGE_NONE, 0};
+    programs_own_put(s, PROGRAM_P7, day8);
+    day8[0] = (change_t){22 * 60, VALUE_MOON};
+    day8[3] = (change_t){5 * 60 + 30, VALUE_SUN};
+    day8[5] = (change_t){22 * 60, VALUE_SUN};
+    programs_own_put(s, PROGRAM_P6, day8);
     CHECK(settings_check(s) == -1);
-    programs_table(s, PROGRAM_P6, &table);
-    CHECK(table.day[2][0].minute == 330 && table.day[2][1].minute == 1320);
-    CHECK(table.day[2][1].value == VALUE_SUN && table.day[2][2].minute == CHANGE_NONE);
-    s[S_PROGRAM] = PROGRAM_P6;
+    programs_day(s, PROGRAM_P6, day8);
+    CHECK(day8[0].minute == 330 && day8[1].minute == 1320);
+    CHECK(day8[1].value == VALUE_SUN && day8[2].minute == CHANGE_NONE);
+    memset(&s[S_WEEK], PROGRAM_P7, 7);
+    s[S_WEEK + 2] = PROGRAM_P6;
     now = programs_now(s, &gw, false, 2, 5 * 60);     /* Wednesday 5:00: last week's 22:00 */
     CHECK(now.centi == 2100 && now.since == 2 * 1440 + 1320);
     now = programs_now(s, &gw, false, 4, 600);        /* Friday: Wednesday's still */
     CHECK(now.centi == 2100 && now.since == 2 * 1440 + 1320);
-    programs_clear(&table);
-    programs_own_put(s, PROGRAM_P6, &table);
+    s[S_WEEK + 2] = PROGRAM_P7;
     now = programs_now(s, &gw, false, 2, 5 * 60);
     CHECK(now.centi == 1700 && now.since == 0xFFFF);
     settings_defaults(s);
 
     /* the gateway's program: the last change before now, back through the week */
-    s[S_PROGRAM] = PROGRAM_Z;
+    s[S_PROGRAM] = RUNS_Z;
     CHECK(programs_now(s, &gw, true, 2, 600).centi == SET_HOLD);  /* empty: holds */
     gw.day[0][0].minute = 6 * 60 + 30; gw.day[0][0].value = 2150;
     gw.day[0][1].minute = 22 * 60;     gw.day[0][1].value = 1800;
@@ -606,9 +628,9 @@ int main(void)
     CHECK(gathered(from, 8, item, sizeof item) == 37 && item[0] == 1 && item[4] == SETTINGS_LAYOUT);
     memcpy(challenge, item + 21, 16);
     from = host.frames;
-    to_unit(1, 1, 0, NULL, 0);            /* the settings, in 55 parts */
+    to_unit(1, 1, 0, NULL, 0);            /* the settings, in 11 parts */
     CHECK(gathered(from, 1, item, sizeof item) == SETTINGS_SIZE);
-    CHECK(memcmp(item, agni_settings(), SETTINGS_SIZE) == 0 && host.frames == from + 56);
+    CHECK(memcmp(item, agni_settings(), SETTINGS_SIZE) == 0 && host.frames == from + 12);
     from = host.frames;
     const uint8_t when[4] = {0x80, 0xf3, 0x20, 0x6b};  /* 2026-12-15 08:00 UTC since 1970 */
     signed_write(6, when, 4, zero, challenge, 0);
@@ -753,7 +775,7 @@ int main(void)
     /* the menu: Temperatures, the sun's raised by 0.5 C and kept */
     tap(BUTTON_MENU, 1);
     dump("menu");
-    tap(BUTTON_DOWN, 2);
+    tap(BUTTON_DOWN, 3);
     tap(BUTTON_OK, 2);                    /* open, then change the sun's */
     tap(BUTTON_UP, 1);
     dump("edit");
@@ -774,7 +796,7 @@ int main(void)
 
     /* the clock from the menu: 10:30 local, the date kept */
     tap(BUTTON_MENU, 1);
-    tap(BUTTON_DOWN, 3);
+    tap(BUTTON_DOWN, 4);
     tap(BUTTON_OK, 2);
     tap(BUTTON_UP, 1);
     tap(BUTTON_OK, 1);
@@ -784,76 +806,78 @@ int main(void)
     CHECK(host.utc == 850636800u + 5400);  /* 09:30 UTC */
     tap(BUTTON_MENU, 1);
 
-    /* P5's Monday on the program's screen: the first change put to 6:30, a third added at 12:00
-     * with the moon, a fourth at 22:00 with the sun; kept by Esc in time order, of the two at
-     * 22:00 the later; Tuesday as it was */
+    /* the week's screen: Monday to Friday put on P6, and P6's first change put to 6:30, a third
+     * added at 12:00 with the moon, a fourth at 22:00 with the sun; kept by Esc in time order, of
+     * the two at 22:00 the later; the weekend's P5 as it was */
     tap(BUTTON_MENU, 1);
-    tap(BUTTON_DOWN, 1);
+    tap(BUTTON_DOWN, 2);
     tap(BUTTON_OK, 1);                    /* Program */
-    tap(BUTTON_DOWN, 5);
-    tap(BUTTON_OK, 2);                    /* P5, Days */
+    tap(BUTTON_DOWN, 1);
+    tap(BUTTON_OK, 1);                    /* Week */
     dump("day");
-    tap(BUTTON_OK, 3);                    /* past the day, the change and the hour */
+    tap(BUTTON_UP, 7);                    /* Monday to Friday */
+    tap(BUTTON_OK, 1);
+    tap(BUTTON_UP, 1);                    /* P6 */
+    dump("day-program");
+    tap(BUTTON_OK, 3);                    /* past the change and the hour */
     tap(BUTTON_UP, 1);                    /* 6:30 */
     dump("day-minute");
-    tap(BUTTON_OK, 3);                    /* past the mark and the day: the change */
+    tap(BUTTON_OK, 4);                    /* past the mark, the days and the program: the change */
     tap(BUTTON_UP, 2);                    /* the third, unused */
     dump("day-unused");
     tap(BUTTON_OK, 1);
     tap(BUTTON_UP, 13);                   /* 0:00 with the sun, then 12:00 */
     tap(BUTTON_OK, 2);
     tap(BUTTON_UP, 1);                    /* the moon */
-    tap(BUTTON_OK, 2);
+    tap(BUTTON_OK, 3);
     tap(BUTTON_UP, 1);                    /* the fourth */
     tap(BUTTON_OK, 1);
     tap(BUTTON_DOWN, 3);                  /* 0:00 with the sun, then 22:00 */
     dump("day-added");
     tap(BUTTON_ESC, 1);
-    programs_table(agni_settings(), PROGRAM_P5, &table);
-    CHECK(table.day[0][0].minute == 390 && table.day[0][1].minute == 720);
-    CHECK(table.day[0][1].value == VALUE_MOON && table.day[0][2].minute == 1320);
-    CHECK(table.day[0][2].value == VALUE_SUN && table.day[0][3].minute == CHANGE_NONE);
+    CHECK(agni_settings()[S_WEEK] == PROGRAM_P6 && agni_settings()[S_WEEK + 4] == PROGRAM_P6);
+    CHECK(agni_settings()[S_WEEK + 5] == PROGRAM_P5);
+    programs_day(agni_settings(), PROGRAM_P6, day8);
+    CHECK(day8[0].minute == 390 && day8[1].minute == 720);
+    CHECK(day8[1].value == VALUE_MOON && day8[2].minute == 1320);
+    CHECK(day8[2].value == VALUE_SUN && day8[3].minute == CHANGE_NONE);
+    programs_week(agni_settings(), &table);
     CHECK(!programs_sun(&table, 0, 12) && programs_sun(&table, 0, 13));
     CHECK(!programs_sun(&table, 0, 24) && programs_sun(&table, 0, 44));
-    CHECK(table.day[1][0].minute == 360 && table.day[1][1].value == VALUE_MOON);
-    tap(BUTTON_OK, 1);                    /* Days again: the changes not kept without Esc */
-    tap(BUTTON_OK, 4);
+    programs_day(agni_settings(), PROGRAM_P5, day8);
+    CHECK(day8[0].minute == 360 && day8[1].value == VALUE_MOON);
+    tap(BUTTON_OK, 1);                    /* Week again: the changes not kept without Esc */
+    tap(BUTTON_OK, 5);
     tap(BUTTON_UP, 1);
     run_ms(30000);
-    programs_table(agni_settings(), PROGRAM_P5, &table);
-    CHECK(table.day[0][0].value == VALUE_SUN && table.day[0][0].minute == 390);
-    /* Copy: Monday to Saturday and Sunday */
+    programs_day(agni_settings(), PROGRAM_P6, day8);
+    CHECK(day8[0].value == VALUE_SUN && day8[0].minute == 390);
+    /* Sunday put on P1: a fixed program's changes are only shown */
     tap(BUTTON_MENU, 1);
-    tap(BUTTON_DOWN, 1);
-    tap(BUTTON_OK, 1);
-    tap(BUTTON_DOWN, 5);
+    tap(BUTTON_DOWN, 2);
     tap(BUTTON_OK, 1);
     tap(BUTTON_DOWN, 1);
-    tap(BUTTON_OK, 2);                    /* Copy: from Monday */
-    tap(BUTTON_UP, 1);                    /* to Saturday and Sunday */
     tap(BUTTON_OK, 1);
-    programs_table(agni_settings(), PROGRAM_P5, &table);
-    CHECK(table.day[5][1].minute == 720 && table.day[6][2].value == VALUE_SUN);
-    CHECK(table.day[4][0].minute == 360);
-    /* P1 is only shown: no part of a change is set, Esc keeps nothing */
-    tap(BUTTON_ESC, 1);
-    tap(BUTTON_UP, 4);
-    tap(BUTTON_OK, 1);                    /* P1 */
-    tap(BUTTON_OK, 2);                    /* the change, the day again */
-    tap(BUTTON_UP, 5);                    /* Saturday */
+    tap(BUTTON_DOWN, 4);                  /* Sunday */
+    tap(BUTTON_OK, 1);
+    tap(BUTTON_UP, 4);                    /* P1 */
+    tap(BUTTON_OK, 1);
+    tap(BUTTON_UP, 1);                    /* its second change */
     dump("day-p1");
+    tap(BUTTON_OK, 1);                    /* the day again: no part of a change is set */
     tap(BUTTON_ESC, 1);
+    CHECK(agni_settings()[S_WEEK + 6] == PROGRAM_P1);
     tap(BUTTON_MENU, 1);
     /* the clock by 12 hours: the same screen with AM and PM */
     memcpy(s, agni_settings(), SETTINGS_SIZE);
     s[S_HOURS] = 1;
     agni_settings_write(s);
     tap(BUTTON_MENU, 1);
+    tap(BUTTON_DOWN, 2);
+    tap(BUTTON_OK, 1);
     tap(BUTTON_DOWN, 1);
     tap(BUTTON_OK, 1);
-    tap(BUTTON_DOWN, 5);
     tap(BUTTON_OK, 2);
-    tap(BUTTON_OK, 1);
     tap(BUTTON_UP, 2);                    /* the third change: 10:00 PM */
     dump("day-12h");
     tap(BUTTON_MENU, 1);
@@ -986,10 +1010,13 @@ int main(void)
     press(BUTTON_MENU, 10500);
     CHECK(!regulate_is_off());
 
-    /* the function button: 2 C for 2 hours, a press during it adds nothing, each kept */
+    /* the function button, let go after 2 s: 2 C for 2 hours as it comes, a press during it adds
+     * nothing, each kept */
     memcpy(s, agni_settings(), SETTINGS_SIZE);
     s[S_FUNCTION] = 1;
+    s[S_MODE] = MODE_SUN;                 /* a temperature no program changes meanwhile */
     agni_settings_write(s);
+    agni_wake(AGNI_TICK);
     const unsigned n_events = events_count();
     const int16_t base = agni_set();
     press(BUTTON_FUNCTION, 1000);
@@ -1000,7 +1027,35 @@ int main(void)
     /* (the count falls by a page's 64 where the ring turns) */
     CHECK(agni_set() == base + 200 && (events_count() - n_events + 64u) % 64u == 2u);
     go(7200);
+    agni_wake(AGNI_TICK);
     CHECK(agni_set() == base);
+    /* its values set, 1.5 C for an hour: with the buttons locked it still raises, the highest
+     * limit its ceiling; held 5 s with the buttons free it opens its values and raises nothing */
+    memcpy(s, agni_settings(), SETTINGS_SIZE);
+    s[S_RAISE] = 3;
+    s[S_RAISE_HOURS] = 1;
+    s[S_RIGHTS] = RIGHTS_LOCKED;
+    s[S_HIGHEST] = (uint8_t)((base + 100) / 50);
+    agni_settings_write(s);
+    press(BUTTON_FUNCTION, 5100);
+    CHECK(agni_set() == base + 100 && agni_raised());
+    go(3500);
+    agni_wake(AGNI_TICK);
+    CHECK(agni_raised());
+    go(200);
+    agni_wake(AGNI_TICK);
+    CHECK(!agni_raised() && agni_set() == base);
+    s[S_RIGHTS] = RIGHTS_FREE;
+    s[S_HIGHEST] = 60;
+    agni_settings_write(s);
+    press(BUTTON_FUNCTION, 5100);
+    CHECK(!agni_raised());
+    dump("function");
+    tap(BUTTON_MENU, 1);
+    s[S_RAISE] = 4;
+    s[S_RAISE_HOURS] = 2;
+    s[S_MODE] = MODE_PROGRAM;
+    agni_settings_write(s);
 
     /* the front light at a press, off after its time */
     memcpy(s, agni_settings(), SETTINGS_SIZE);
@@ -1235,12 +1290,12 @@ int main(void)
     CHECK(!net_write(NET_SNOWFLAKE, 1800) && agni_settings()[S_SNOW] == 16);
     CHECK(host.report[NET_OCCUPIED] == 1 && host.report[NET_CELLS_PCT] == 100);
     CHECK(!net_write(NET_ZONE, 15) && net_write(NET_ZONE, 1));
-    CHECK(!net_write(NET_PROGRAM, PROGRAM_T));
+    CHECK(!net_write(NET_PROGRAM, RUNS_T));
     const change_t week[] = {{6 * 60 + 30, 2150}, {22 * 60, 1800}};
     const change_t wrong[] = {{22 * 60, 1800}, {6 * 60, 2150}};
     CHECK(net_schedule(0x03, 2, week) && !net_schedule(0x01, 2, wrong));
-    CHECK(agni_settings()[S_PROGRAM] != PROGRAM_Z);           /* only stored */
-    CHECK(net_write(NET_SCHEDULE, 1) && agni_settings()[S_PROGRAM] == PROGRAM_Z);
+    CHECK(agni_settings()[S_PROGRAM] != RUNS_Z);              /* only stored */
+    CHECK(net_write(NET_SCHEDULE, 1) && agni_settings()[S_PROGRAM] == RUNS_Z);
     agni_wake(AGNI_TICK);                                      /* Monday 12:00: 21.5 C since 6:30 */
     CHECK(agni_set() == 2150 && host.report[NET_SCHEDULE] == 1 && host.report[NET_SET] == 2150);
     CHECK(net_write(NET_SET, 2300));
@@ -1371,6 +1426,47 @@ int main(void)
     agni_wake(AGNI_TICK);
     CHECK(!agni_raised());
 
+    /* the gateway's hold: its time in whole hours, the set temperature kept as it is and no
+     * higher, ended by the gateway or by its time */
+    const int16_t held = agni_set();
+    CHECK(!net_write(NET_HOLD_MIN, 90) && !net_write(NET_HOLD_MIN, 1500));
+    CHECK(net_write(NET_HOLD_MIN, 180) && agni_settings()[S_RAISE_HOURS] == 3);
+    CHECK(net_write(NET_HOLD, 1) && agni_raised() && agni_set() == held);
+    agni_wake(AGNI_TICK);
+    CHECK(host.report[NET_HOLD] == 1 && host.report[NET_HOLD_MIN] == 180);
+    CHECK(net_write(NET_HOLD, 0) && !agni_raised());
+    CHECK(net_write(NET_HOLD_MIN, 120));
+
+    /* a holiday of 3 days at 12 C: the day it ends kept, its temperature held, the arrows
+     * changing it; the program again from the start of that day */
+    {
+        uint16_t y;
+        uint8_t m, dd;
+        const uint8_t *now_s = agni_settings();
+        const uint32_t l = clock_local_s(port_clock(), (int8_t)now_s[S_ZONE], now_s[S_SUMMER]);
+        clock_date((l / 86400u + 3u) * 86400u, &y, &m, &dd);
+        tap(BUTTON_MENU, 1);
+        tap(BUTTON_DOWN, 1);
+        tap(BUTTON_OK, 1);                /* Holiday: its days, 7 as they come */
+        tap(BUTTON_DOWN, 4);
+        dump("holiday-row");
+        tap(BUTTON_OK, 2);                /* its temperature as it comes, and the start */
+        CHECK(agni_settings()[S_MODE] == MODE_HOLIDAY && !black(150, 33));
+        CHECK(agni_settings()[S_HOLIDAY_DAY] == dd && agni_settings()[S_HOLIDAY_MONTH] == m);
+        CHECK(agni_settings()[S_HOLIDAY_YEAR] == y - 2000 && agni_settings()[S_HOLIDAY_DAYS] == 3);
+        agni_wake(AGNI_TICK);
+        CHECK(agni_set() == 1200);
+        dump("holiday");
+        tap(BUTTON_UP, 2);
+        CHECK(agni_set() == 1250);
+        go(86400u * 3u - l % 86400u - 60u);   /* a minute before that day */
+        agni_wake(AGNI_TICK);
+        CHECK(agni_settings()[S_MODE] == MODE_HOLIDAY && agni_set() == 1250);
+        go(120);
+        agni_wake(AGNI_TICK);
+        CHECK(agni_settings()[S_MODE] == MODE_PROGRAM && agni_set() != 1250);
+    }
+
     /* the zone: -12 to +14 hours */
     memcpy(s, agni_settings(), SETTINGS_SIZE);
     s[S_ZONE] = 14;
@@ -1385,23 +1481,23 @@ int main(void)
     /* the gateway's program: Z, and T on Thread, the one going over to the other with the
      * network; the other network's refused; T's set temperature written while T runs */
     memcpy(s, agni_settings(), SETTINGS_SIZE);
-    s[S_PROGRAM] = PROGRAM_T;
+    s[S_PROGRAM] = RUNS_T;
     CHECK(!agni_settings_write(s));
-    s[S_PROGRAM] = PROGRAM_Z;
-    CHECK(agni_settings_write(s) && net_program() == PROGRAM_Z);
+    s[S_PROGRAM] = RUNS_Z;
+    CHECK(agni_settings_write(s) && net_program() == RUNS_Z);
     host.fitted |= FITTED_THREAD;
     s[S_NETWORK] = NETWORK_THREAD;
     CHECK(agni_settings_write(s));
-    CHECK(agni_settings()[S_PROGRAM] == PROGRAM_T && net_program() == PROGRAM_T);
-    CHECK(!net_write(NET_PROGRAM, PROGRAM_Z) && net_write(NET_PROGRAM, PROGRAM_P5));
+    CHECK(agni_settings()[S_PROGRAM] == RUNS_T && net_program() == RUNS_T);
+    CHECK(!net_write(NET_PROGRAM, RUNS_Z) && net_write(NET_PROGRAM, RUNS_WEEK));
     CHECK(!net_write(NET_SET, 2250));
-    CHECK(net_write(NET_SCHEDULE, 1) && agni_settings()[S_PROGRAM] == PROGRAM_T);
+    CHECK(net_write(NET_SCHEDULE, 1) && agni_settings()[S_PROGRAM] == RUNS_T);
     CHECK(net_write(NET_SET, 2250));
     agni_wake(AGNI_TICK);
     CHECK(agni_set() == 2250);
     memcpy(s, agni_settings(), SETTINGS_SIZE);
     s[S_NETWORK] = NETWORK_NONE;
-    CHECK(agni_settings_write(s) && agni_settings()[S_PROGRAM] == PROGRAM_Z);
+    CHECK(agni_settings_write(s) && agni_settings()[S_PROGRAM] == RUNS_Z);
     host.fitted &= (uint8_t)~FITTED_THREAD;
     agni_factory_reset();
 
@@ -1448,7 +1544,7 @@ int main(void)
     agni_wake(AGNI_START);
     CHECK(!clock_known());
     tap(BUTTON_MENU, 1);
-    tap(BUTTON_DOWN, 3);
+    tap(BUTTON_DOWN, 4);
     tap(BUTTON_OK, 2);                    /* Clock, Time: 01:00 where the zone is +1 */
     tap(BUTTON_UP, 6);
     tap(BUTTON_OK, 1);

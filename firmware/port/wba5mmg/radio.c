@@ -783,6 +783,11 @@ static const struct ZbZclAttrT therm_attrs[] = {
      NULL, {0, 0}, {0, 0}},
     {ZCL_THERM_SVR_ATTR_PROG_OPER_MODE, ZCL_DATATYPE_BITMAP_8BIT, WRITABLE, 0, written, {0, 0},
      {0, 0}},
+    /* the raise and the gateway's hold: whether one runs, and its time in minutes */
+    {ZCL_THERM_SVR_ATTR_TEMP_SETPOINT_HOLD, ZCL_DATATYPE_ENUMERATION_8BIT, WRITABLE, 0, written,
+     {0, 0}, {0, 0}},
+    {ZCL_THERM_SVR_ATTR_TEMP_SETPOINT_HOLD_DUR, ZCL_DATATYPE_UNSIGNED_16BIT, WRITABLE, 0, written,
+     {0, 0}, {0, 0}},
     {ZCL_THERM_SVR_ATTR_RUNNING_STATE, ZCL_DATATYPE_BITMAP_16BIT, ZCL_ATTR_FLAG_REPORTABLE, 0, NULL,
      {0, 0}, {0, 0}},
     /* the snowflake: its temperature the unoccupied heating setpoint, its mode not occupied */
@@ -855,6 +860,8 @@ static void apply(net_item_t item, int32_t v)
                             : ZCL_THERM_SVR_ATTR_OCCUP_HEAT_SETPOINT, v);
         break;
     case NET_SCHEDULE: attr(therm, ZCL_THERM_SVR_ATTR_PROG_OPER_MODE, v & 1); break;
+    case NET_HOLD: attr(therm, ZCL_THERM_SVR_ATTR_TEMP_SETPOINT_HOLD, v & 1); break;
+    case NET_HOLD_MIN: attr(therm, ZCL_THERM_SVR_ATTR_TEMP_SETPOINT_HOLD_DUR, v); break;
     case NET_LOWEST:  /* one pair of limits, the heating's and the cooling's alike */
         attr(therm, ZCL_THERM_SVR_ATTR_MIN_HEAT_SETPOINT, v);
         attr(therm, ZCL_THERM_SVR_ATTR_MIN_COOL_SETPOINT, v);
@@ -916,6 +923,8 @@ static bool from_gateway(uint16_t cluster, uint16_t id, int32_t v, int32_t *stor
         case ZCL_THERM_SVR_ATTR_PROG_OPER_MODE:
             *stored = v & 1;  /* bits 1 and 2 not used, read 0 */
             return net_write(NET_SCHEDULE, v & 1);
+        case ZCL_THERM_SVR_ATTR_TEMP_SETPOINT_HOLD: return net_write(NET_HOLD, v);
+        case ZCL_THERM_SVR_ATTR_TEMP_SETPOINT_HOLD_DUR: return net_write(NET_HOLD_MIN, v);
         default: return false;
         }
     }
@@ -932,7 +941,8 @@ static enum ZclStatusCodeT written(struct ZbZclClusterT *c, struct ZbZclAttrCbIn
         return ZCL_STATUS_SUCCESS;
     const enum ZclDataTypeT t = i->info->dataType;
     const unsigned n = t == ZCL_DATATYPE_SIGNED_32BIT ? 4u
-                     : t == ZCL_DATATYPE_SIGNED_16BIT || t == ZCL_DATATYPE_BITMAP_16BIT ? 2u : 1u;
+                     : t == ZCL_DATATYPE_SIGNED_16BIT || t == ZCL_DATATYPE_BITMAP_16BIT
+                       || t == ZCL_DATATYPE_UNSIGNED_16BIT ? 2u : 1u;
     if (i->zcl_len < n)
         return ZCL_STATUS_INVALID_VALUE;
     const uint8_t *d = i->zcl_data;

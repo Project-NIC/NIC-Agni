@@ -23,6 +23,7 @@
 #define HOLD_PHONE 5000u
 #define HOLD_OFF 10000u
 #define HOLD_FUNCTION 2000u
+#define HOLD_VALUES 5000u  /* the function button held on: its values in the menu */
 #define HOLD_RESET 5000u  /* the reset button behind the cells' cover: a factory reset */
 #define IDLE 30000u
 #define BLINK 500u
@@ -53,7 +54,7 @@
 
 enum kind {
     K_MENU, K_CHOICE, K_TEMP, K_HYST, K_OFFSET, K_NUMBER, K_PERCENT, K_ZONE, K_TIME, K_CLOCK,
-    K_DATE, K_DAYS, K_PROGRAM, K_DAY, K_COPY, K_SHOW, K_LIST, K_JOIN, K_RESET
+    K_DATE, K_DAYS, K_PROGRAM, K_DAY, K_HOLIDAY, K_RAISE, K_SHOW, K_LIST, K_JOIN, K_RESET
 };
 enum { SHOW_FIRMWARE, SHOW_STATE, SHOW_REST, SHOW_COIL, SHOW_MOHM, SHOW_NOW, SHOW_HEADROOM };
 enum { LIST_EVENTS, LIST_DIPS, LIST_GATEWAY };
@@ -74,9 +75,9 @@ typedef struct menu {
 #define MENU(title, rows) {title, rows, sizeof rows / sizeof rows[0]}
 
 static const char *const off_on[] = {"off", "on"};
-static const char *const modes[] = {"program", SUN, MOON, SNOW};
-static const char *const names[PROGRAMS] = {"P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "Z",
-                                            "T"};
+static const char *const modes[] = {"program", SUN, MOON, SNOW, "holiday"};
+static const char *const names[PROGRAMS] = {"P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"};
+static const char *const running[] = {"week", "Z", "T"};
 static const char *const hours[] = {"24 h", "12 h"};
 static const char *const summer[] = {"off", "auto"};
 static const char *const steps[] = {"0.1", "0.25", "0.5", "1"};
@@ -89,8 +90,7 @@ static const char *const sounds[] = {"1", "2", "3", "4"};
 static const char *const states[] = {"strong", "medium", "weak", "empty", "bad"};
 static const char *const days[] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
                                    "Saturday", "Sunday"};
-static const char *const targets[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",
-                                      "Mon-Fri", "Sat-Sun", "all"};
+static const char *const targets[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 static const char letters[] = "MTWTFSS";
 static const char *const happened[EVENT_COUNT] = {  /* the events' words on the screen */
     "lid open", "output off", "output on", "function", "rights", "network", "cells",
@@ -140,15 +140,14 @@ static const row_t display_rows[] = {
     {"Lit for", K_NUMBER, S_LIGHT_S, 1, 255, " s", FITTED_LIGHT},
 };
 static const row_t program_rows[] = {
-    {"Runs", K_CHOICE, S_PROGRAM, 0, PROGRAMS - 1, names, 0},
-    {"P1", K_PROGRAM, PROGRAM_P1, 0, 0, NULL, 0}, {"P2", K_PROGRAM, PROGRAM_P2, 0, 0, NULL, 0},
-    {"P3", K_PROGRAM, PROGRAM_P3, 0, 0, NULL, 0}, {"P4", K_PROGRAM, PROGRAM_P4, 0, 0, NULL, 0},
-    {"P5", K_PROGRAM, PROGRAM_P5, 0, 0, NULL, 0}, {"P6", K_PROGRAM, PROGRAM_P6, 0, 0, NULL, 0},
-    {"P7", K_PROGRAM, PROGRAM_P7, 0, 0, NULL, 0}, {"P8", K_PROGRAM, PROGRAM_P8, 0, 0, NULL, 0},
-    {"Z", K_PROGRAM, PROGRAM_Z, 0, 0, NULL, 0}, {"T", K_PROGRAM, PROGRAM_T, 0, 0, NULL, 0},
+    {"Runs", K_CHOICE, S_PROGRAM, 0, RUNS_Z, running, 0},  /* the week, or the gateway's */
+    {"Week", K_DAY, 0, 0, 0, NULL, 0},
+    {"Z", K_PROGRAM, RUNS_Z, 0, 0, NULL, 0}, {"T", K_PROGRAM, RUNS_T, 0, 0, NULL, 0},
 };
-static const row_t own_rows[] = {  /* P5 to P8: the program's screen, and a day copied */
-    {"Days", K_DAY, 0, 0, 0, NULL, 0}, {"Copy", K_COPY, 0, 0, 0, NULL, 0},
+static const row_t function_rows[] = {
+    {"Button", K_CHOICE, S_FUNCTION, 0, 1, off_on, 0},
+    {"Raise by", K_RAISE, S_RAISE, 1, 10, NULL, 0},
+    {"For", K_NUMBER, S_RAISE_HOURS, 1, 24, " h", 0},
 };
 static const row_t network_rows[] = {
     {"Network", K_CHOICE, S_NETWORK, 0, 3, networks, 0},
@@ -167,8 +166,8 @@ static const menu_t temps = MENU("Temperatures", temps_rows), clock_ = MENU("Clo
                     alarms = MENU("Alarms", alarms_rows), display = MENU("Display", display_rows),
                     program = MENU("Program", program_rows),
                     network = MENU("Network", network_rows),
-                    cells = MENU("Cells", cells_rows);
-static const menu_t own = {NULL, own_rows, 2};
+                    cells = MENU("Cells", cells_rows),
+                    function = MENU("Function button", function_rows);
 static const row_t info_rows[] = {
     {"Firmware", K_SHOW, SHOW_FIRMWARE, 0, 0, NULL, 0},
     {"Cells", K_MENU, 0, 0, 0, &cells, 0},
@@ -176,14 +175,15 @@ static const row_t info_rows[] = {
 };
 static const menu_t info = MENU("Information", info_rows);
 static const row_t main_rows[] = {
-    {"Mode", K_CHOICE, S_MODE, 0, 3, modes, 0},
+    {"Mode", K_CHOICE, S_MODE, 0, MODE_HOLIDAY, modes, 0},
+    {"Holiday", K_HOLIDAY, 0, 0, 0, NULL, 0},
     {"Program", K_MENU, 0, 0, 0, &program, 0},
     {"Temperatures", K_MENU, 0, 0, 0, &temps, 0},
     {"Clock", K_MENU, 0, 0, 0, &clock_, 0},
     {"Alarms", K_MENU, 0, 0, 0, &alarms, 0},
     {"Display", K_MENU, 0, 0, 0, &display, 0},
     {"Open window", K_CHOICE, S_WINDOW, 0, 1, off_on, 0},
-    {"Function button", K_CHOICE, S_FUNCTION, 0, 1, off_on, FITTED_FUNCTION},
+    {"Function button", K_MENU, 0, 0, 0, &function, FITTED_FUNCTION},
     {"Use", K_CHOICE, S_OUTPUT, 0, 2, outputs, 0},
     {"When off", K_CHOICE, S_WHEN_OFF, 0, 1, when_off, 0},
     {"Network", K_MENU, 0, 0, 0, &network, 0},
@@ -203,9 +203,11 @@ static uint8_t depth;
 static bool editing;
 static uint8_t field, fields;
 static int16_t val[7];
-enum { F_DAY, F_CHANGE, F_HOUR, F_MINUTE, F_MARK };
-static uint8_t prog, weekday, change, part;  /* the program's screen: what it shows and sets */
-static program_t work;                 /* the program shown, P5 to P8 changed in it */
+enum { F_DAY, F_PROGRAM, F_CHANGE, F_HOUR, F_MINUTE, F_MARK };
+static uint8_t prog, weekday;          /* the gateway's list: Z or T, and the day shown */
+static uint8_t days_sel, change, part; /* the week's screen: its day or days, change and part */
+static uint8_t ws[SETTINGS_SIZE];      /* the settings with the week and P5 to P8 as changed */
+static program_t work;                 /* the week they make, for the day's bar */
 static bool changed;
 static uint8_t list;
 static uint16_t list_sel, list_top;
@@ -315,6 +317,18 @@ static void date(text_t *t, uint32_t utc)
     tu(t, y, 4);
 }
 
+/* A local instant's day and month, as the screen's text. */
+static void day_month(text_t *t, uint32_t local_s)
+{
+    uint16_t y;
+    uint8_t m, d;
+    clock_date(local_s, &y, &m, &d);
+    tu(t, d, 1);
+    tc(t, '.');
+    tu(t, m, 1);
+    tc(t, '.');
+}
+
 static void hm(text_t *t, uint32_t utc)
 {
     const uint32_t l = local(utc);
@@ -326,8 +340,10 @@ static void hm(text_t *t, uint32_t utc)
 /* The menu's rows: those whose parts are fitted; of Z and T the chosen network's alone. */
 static bool shown_row(const row_t *r)
 {
-    if (r->kind == K_PROGRAM && r->at >= PROGRAM_Z && r->at != net_program())
+    if (r->kind == K_PROGRAM && r->at != net_program())
         return false;
+    if (r->kind == K_HOLIDAY && st()[S_OUTPUT] == OUTPUT_COOLING)
+        return false;  /* no holiday while it cools */
     return (port_fitted() & r->need) == r->need;
 }
 
@@ -367,11 +383,12 @@ static uint8_t load(const row_t *r, int16_t *v)
         for (unsigned k = 0; k < 7; k++)
             v[k] = s[r->at] >> k & 1;
         return 7;
-    case K_COPY: v[0] = 0; v[1] = 7; return 2;  /* Monday to Monday-Friday */
+    case K_HOLIDAY: v[0] = s[S_HOLIDAY_DAYS]; v[1] = s[S_HOLIDAY_TEMP]; return 2;
     case K_RESET: v[0] = 0; return 1;
-    case K_CHOICE: case K_TEMP: case K_HYST: case K_NUMBER: case K_PERCENT: v[0] = s[r->at];
-        if (r->kind == K_CHOICE && r->at == S_PROGRAM && v[0] > PROGRAM_Z)
-            v[0] = PROGRAM_Z;  /* the last choice is the gateway's program, Z or T */
+    case K_CHOICE: case K_TEMP: case K_HYST: case K_NUMBER: case K_PERCENT: case K_RAISE:
+        v[0] = s[r->at];
+        if (r->kind == K_CHOICE && r->at == S_PROGRAM && v[0] > RUNS_Z)
+            v[0] = RUNS_Z;  /* the last choice is the gateway's program, Z or T */
         return 1;
     default: return 0;
     }
@@ -385,16 +402,14 @@ static void range(const row_t *r, int16_t *lo, int16_t *hi)
     case K_TIME: case K_CLOCK: *lo = 0; *hi = field ? 59 : 23; break;
     case K_DATE: *lo = field == 2 ? 2020 : 1; *hi = field == 0 ? 31 : field == 1 ? 12 : 2099;
         break;
-    case K_COPY: *lo = 0; *hi = field ? 9 : 6; break;
+    case K_HOLIDAY: *lo = field ? 10 : 1; *hi = field ? 60 : 99; break;
     case K_CHOICE:
         if (r->at == S_LIGHT && !(port_fitted() & FITTED_LIGHT_SENSOR))
             *hi = 1;  /* below the threshold needs the light sensor */
-        if (r->at == S_MODE && st()[S_OUTPUT] == OUTPUT_COOLING)
-            *hi = MODE_MOON;  /* no snowflake while it cools */
+        if (r->at == S_MODE)  /* a holiday starts in its own row; no snowflake while it cools */
+            *hi = st()[S_OUTPUT] == OUTPUT_COOLING ? MODE_MOON : MODE_SNOWFLAKE;
         if (r->at == S_NETWORK && !(port_fitted() & FITTED_THREAD))
             *hi = NETWORK_LISTENER;  /* Thread on the versions that carry it */
-        if (r->at == S_PROGRAM)
-            *hi = PROGRAM_Z;  /* the last is the gateway's: Z, or T on Thread */
         break;
     default: break;
     }
@@ -405,6 +420,7 @@ static bool wraps(const row_t *r)
 {
     switch (r->kind) {
     case K_TEMP: case K_HYST: case K_OFFSET: case K_NUMBER: case K_PERCENT: case K_ZONE:
+    case K_RAISE: case K_HOLIDAY:
         return false;
     default: return true;
     }
@@ -451,8 +467,8 @@ static void value(const row_t *r, const int16_t *v, text_t *t)
     t->from[0] = 0;
     switch (r->kind) {
     case K_CHOICE:
-        if (r->at == S_PROGRAM && v[0] == PROGRAM_Z)
-            ts(t, names[net_program()]);
+        if (r->at == S_PROGRAM && v[0] == RUNS_Z)
+            ts(t, running[net_program()]);
         else
             ts(t, v[0] >= 0 && v[0] <= r->hi ? ((const char *const *)r->more)[v[0]] : "?");
         break;
@@ -461,6 +477,7 @@ static void value(const row_t *r, const int16_t *v, text_t *t)
         ts(t, PM); fixed(t, round_to(in_unit(v[0] * 10, true), 10), 1, false); ts(t, DEG);
         break;
     case K_OFFSET: fixed(t, round_to(in_unit(v[0] * 10, true), 10), 1, true); unit(t); break;
+    case K_RAISE: fixed(t, round_to(in_unit(v[0] * 50, true), 10), 1, true); unit(t); break;
     case K_NUMBER: tu(t, (uint16_t)v[0], 1); ts(t, r->more); break;
     case K_PERCENT: tu(t, (uint16_t)v[0] * 10u, 1); tc(t, '%'); break;
     case K_ZONE:
@@ -486,12 +503,16 @@ static void value(const row_t *r, const int16_t *v, text_t *t)
             t->to[k] = t->n;
         }
         return;
-    case K_COPY:
-        ts(t, targets[v[0]]);
+    case K_HOLIDAY:  /* its days and its temperature */
+        if (!clock_known()) {
+            ts(t, "no clock");
+            break;
+        }
+        tu(t, (uint16_t)v[0], 1);
         t->to[0] = t->n;
-        tc(t, '>');
+        ts(t, " d ");
         t->from[1] = t->n;
-        ts(t, targets[v[1]]);
+        temp(t, v[1] * 50);
         t->to[1] = t->n;
         return;
     case K_SHOW: info_value(r->at, t); break;
@@ -506,12 +527,6 @@ static void value(const row_t *r, const int16_t *v, text_t *t)
     default: tc(t, '>'); break;
     }
     t->to[0] = t->n;
-}
-
-/* The settings' bytes for a day of P5 to P8. */
-static uint8_t *own_day(uint8_t *s, uint8_t program, uint8_t day)
-{
-    return &s[S_P5 + (program - PROGRAM_P5) * OWN_BYTES + day * OWN_DAY_BYTES];
 }
 
 static void go_main(void)
@@ -538,7 +553,7 @@ static void back(void)
         go_main();
 }
 
-/* The kept value: a setting's byte through the core, the clock, a copied day or the reset. */
+/* The kept value: a setting's byte through the core, the clock, a holiday or the reset. */
 static void store(const row_t *r)
 {
     const uint8_t *s = st();
@@ -582,22 +597,17 @@ static void store(const row_t *r)
         for (unsigned k = 0; k < 7; k++)
             copy[r->at] |= (uint8_t)(val[k] << k);
         break;
-    case K_COPY: {
-        static const uint8_t to[] = {0x1F, 0x60, 0x7F};  /* Mon-Fri, Sat-Sun, all */
-        const uint8_t mask = val[1] < 7 ? (uint8_t)(1u << val[1]) : to[val[1] - 7];
-        for (uint8_t d = 0; d < 7; d++)
-            if (mask >> d & 1)
-                memmove(own_day(copy, prog, d), own_day(copy, prog, (uint8_t)val[0]),
-                        OWN_DAY_BYTES);
-        break;
-    }
+    case K_HOLIDAY:  /* it starts now: the main screen shows it */
+        if (agni_holiday((uint8_t)val[0], (uint8_t)val[1]))
+            go_main();
+        return;
     case K_RESET: agni_factory_reset(); go_main(); return;
     default:
         copy[r->at] = (uint8_t)val[0];
-        if (r->at == S_PROGRAM && val[0] == PROGRAM_Z)
+        if (r->at == S_PROGRAM && val[0] == RUNS_Z)
             copy[r->at] = net_program();
-        /* the snowflake's mode is not offered while cooling: the moon takes its place */
-        if (r->at == S_OUTPUT && val[0] == OUTPUT_COOLING && copy[S_MODE] == MODE_SNOWFLAKE)
+        /* neither the snowflake nor a holiday is offered while cooling: the moon in its place */
+        if (r->at == S_OUTPUT && val[0] == OUTPUT_COOLING && copy[S_MODE] >= MODE_SNOWFLAKE)
             copy[S_MODE] = MODE_MOON;
         break;
     }
@@ -606,10 +616,10 @@ static void store(const row_t *r)
 
 static void open_day(void)
 {
-    weekday = change = 0;
+    days_sel = change = 0;
     part = F_DAY;
     changed = false;
-    programs_table(st(), prog, &work);
+    memcpy(ws, st(), SETTINGS_SIZE);
     screen = DAY;
 }
 
@@ -661,12 +671,7 @@ static void menu_key(uint8_t b)
         case K_PROGRAM:
             prog = r->at;
             weekday = 0;
-            if (prog >= PROGRAM_Z)
-                open_list(LIST_GATEWAY);
-            else if (prog >= PROGRAM_P5)
-                push(&own);
-            else
-                open_day();
+            open_list(LIST_GATEWAY);
             break;
         case K_DAY: open_day(); break;
         case K_LIST: open_list(r->at); break;
@@ -682,6 +687,8 @@ static void menu_key(uint8_t b)
         }
         case K_SHOW: break;
         default:
+            if (r->kind == K_HOLIDAY && !clock_known())
+                break;  /* its days are counted from the date */
             fields = load(r, val);
             field = 0;
             editing = true;
@@ -690,46 +697,65 @@ static void menu_key(uint8_t b)
     }
 }
 
-/* The program's screen: OK goes to the next part and the arrows change it: the day, the change,
- * and in P5 to P8 the change's hour, its half hour and its sun or moon, or none; Esc keeps P5 to
- * P8. An unused change starts at 0:00. */
+/* The days chosen on the week's screen: one, or Monday to Friday, Saturday and Sunday, or all. */
+static uint8_t days_first(void) { return days_sel < 7 ? days_sel : days_sel == 8 ? 5 : 0; }
+
+static uint8_t days_count(void)
+{
+    return days_sel < 7 ? 1 : days_sel == 7 ? 5 : days_sel == 8 ? 2 : 7;
+}
+
+/* The week's screen: OK goes to the next part and the arrows change it: the day or the days,
+ * their program, the change, and in P5 to P8 the change's hour, its half hour and its sun or
+ * moon, or none; Esc keeps what was changed. An unused change starts at 0:00. */
 static void day_key(uint8_t b)
 {
-    const bool mine = prog >= PROGRAM_P5;
+    const uint8_t first = days_first(), p = ws[S_WEEK + first];
+    const bool mine = p >= PROGRAM_P5;
     const int dir = b == BUTTON_UP ? 1 : -1;
-    change_t *c = &work.day[weekday][change];
 
     if (b == BUTTON_OK)
-        part = (uint8_t)((part + 1) % (mine ? 5 : 2));
+        part = (uint8_t)((part + 1) % (mine ? 6 : 3));
     else if (b == BUTTON_ESC) {
-        if (mine && changed) {
+        if (changed) {  /* into the settings as they are now, P5 to P8 in time order */
             memcpy(copy, st(), SETTINGS_SIZE);
-            programs_own_put(copy, prog, &work);
+            memcpy(&copy[S_WEEK], &ws[S_WEEK], 7);
+            for (uint8_t own = PROGRAM_P5; own <= PROGRAM_P8; own++) {
+                change_t day[OWN_PER_DAY];
+                programs_day(ws, own, day);
+                programs_own_put(copy, own, day);
+            }
             agni_settings_write(copy);
         }
         back();
     } else if (!(b & ARROWS))
         return;
     else if (part == F_DAY) {
-        weekday = (uint8_t)((weekday + 7 + dir) % 7);
+        days_sel = (uint8_t)((days_sel + 10 + dir) % 10);
         change = 0;
+    } else if (part == F_PROGRAM) {
+        memset(&ws[S_WEEK + first], (int)((p + PROGRAMS + dir) % PROGRAMS), days_count());
+        change = 0;
+        changed = true;
     } else if (part == F_CHANGE)
         change = (uint8_t)((change + OWN_PER_DAY + dir) % OWN_PER_DAY);
     else {
+        change_t c = programs_own_at(ws, p, change);
         changed = true;
-        if (c->minute == CHANGE_NONE) {
-            c->minute = 0;
-            c->value = part == F_MARK && dir < 0 ? VALUE_MOON : VALUE_SUN;
+        if (c.minute == CHANGE_NONE) {
+            c.minute = 0;
+            c.value = part == F_MARK && dir < 0 ? VALUE_MOON : VALUE_SUN;
         } else if (part == F_HOUR)
-            c->minute = (uint16_t)((c->minute + 1440 + dir * 60) % 1440);
+            c.minute = (uint16_t)((c.minute + 1440 + dir * 60) % 1440);
         else if (part == F_MINUTE)
-            c->minute = (uint16_t)(c->minute / 60u * 60u + (c->minute % 60u ? 0u : 30u));
-        else if (c->value == (dir > 0 ? VALUE_SUN : VALUE_MOON))
-            c->value = dir > 0 ? VALUE_MOON : VALUE_SUN;
+            c.minute = (uint16_t)(c.minute / 60u * 60u + (c.minute % 60u ? 0u : 30u));
+        else if (c.value == (dir > 0 ? VALUE_SUN : VALUE_MOON))
+            c.value = dir > 0 ? VALUE_MOON : VALUE_SUN;
         else {
-            c->minute = CHANGE_NONE;
-            c->value = 0;
+            c.minute = CHANGE_NONE;
+            c.value = 0;
         }
+        programs_own_set(ws, p, change, c);
     }
 }
 
@@ -952,10 +978,10 @@ static void room(void)
  * temperature while the program holds it; none for Z's own. */
 static int mode_symbol(int16_t set)
 {
-    static const enum symbol mode[] = {SYM_SUN, SYM_SUN, SYM_MOON, SYM_SNOW};
+    static const enum symbol mode[] = {SYM_SUN, SYM_SUN, SYM_MOON, SYM_SNOW, SYM_HOLIDAY};
     const uint8_t *s = st();
     if (s[S_MODE] != MODE_PROGRAM)
-        return mode[s[S_MODE] & 3];
+        return mode[s[S_MODE] <= MODE_HOLIDAY ? s[S_MODE] : 0];
     return set == s[S_SUN] * 50 ? SYM_SUN : set == s[S_MOON] * 50 ? SYM_MOON : -1;
 }
 
@@ -969,6 +995,14 @@ static void low(int16_t set, bool setting)
         sym = s[S_OUTPUT] == OUTPUT_HEATING && s[S_WHEN_OFF] ? SYM_SNOW : -1;
     if (sym >= 0)
         sign(&x, (enum symbol)sym);
+    if (sym == SYM_HOLIDAY && !setting) {  /* the day the program comes back */
+        text_t t = {0};
+        tu(&t, s[S_HOLIDAY_DAY], 1);
+        tc(&t, '.');
+        tu(&t, s[S_HOLIDAY_MONTH], 1);
+        tc(&t, '.');
+        x = put(&font_row, x + 2, LOW_Y + (SYMBOL_SIZE - font_row.height) / 2, t.s) + 6;
+    }
     if (setting)
         put(&font_row, x + 2, LOW_Y + (SYMBOL_SIZE - font_row.height) / 2, "set");
     else {
@@ -1097,9 +1131,18 @@ static void menu_screen(void)
             draw_invert(a - 2, y + 2, b - a + 4, ROW_H - 4);
         }
     }
+    text_t title = {0};
+    if (editing && chosen->kind == K_HOLIDAY) {  /* the day it ends, as its days are changed */
+        const uint32_t end = local(port_clock()) / 86400u + (uint32_t)val[0];
+        ts(&title, "to ");
+        ts(&title, targets[(end + 5u) % 7u]);  /* 1 January 2000 was a Saturday */
+        tc(&title, ' ');
+        day_month(&title, end * 86400u);
+    }
     if (editing)
-        ok = chosen->kind == K_RESET ? "OK reset" : field + 1 < fields ? "OK next" : "OK keep";
-    else if (chosen->kind == K_SHOW)
+        ok = chosen->kind == K_RESET ? "OK reset" : field + 1 < fields ? "OK next"
+           : chosen->kind == K_HOLIDAY ? "OK start" : "OK keep";
+    else if (chosen->kind == K_SHOW || (chosen->kind == K_HOLIDAY && !clock_known()))
         ok = NULL;
     else if (chosen->kind == K_JOIN)
         ok = "OK join";
@@ -1110,16 +1153,19 @@ static void menu_screen(void)
         ok = "OK open";
     else
         ok = "OK set";
-    frame(l->m->title ? l->m->title : names[prog], "Esc back", ok);
+    frame(title.n ? title.s : l->m->title, "Esc back", ok);
 }
 
-/* The program's screen (PRINCIPLE.md, The display): the days on top, the one shown framed; the
- * program, the change's number, its time and its sun or moon, large; and the day under its hours,
- * a column from each half hour the sun holds and a dash from each the moon does, the change's own
- * half hour marked below. The part the arrows change is turned over. */
+/* The week's screen (PRINCIPLE.md, The display): the days on top with each day's program under
+ * it, the day or the days chosen framed; the program, the change's number, its time and its sun
+ * or moon, large; and the day under its hours, a column from each half hour the sun holds and a
+ * dash from each the moon does, the change's own half hour marked below. The part the arrows
+ * change is turned over. */
 #define DAY_W (LCD_W / 7)
 #define DAYS_X ((LCD_W - 7 * DAY_W) / 2)
-#define CHANGE_Y 72
+#define NAMES_Y 32
+#define UNDER_Y 61
+#define CHANGE_Y 73
 #define HOURS_Y 138
 #define COLUMN_Y 166
 #define COLUMN_H 30
@@ -1130,7 +1176,10 @@ static void day_screen(void)
     static const char *const h24[] = {"0", "6", "12", "18", "24"};
     static const char *const h12[] = {"12", "6AM", "12PM", "6PM", "12"};
     const bool twelve = st()[S_HOURS] != 0;
-    const change_t *c = &work.day[weekday][change];
+    const uint8_t first = days_first(), p = ws[S_WEEK + first];
+    change_t day[OWN_PER_DAY];
+    programs_day(ws, p, day);
+    const change_t *c = &day[change];
     const bool used = c->minute != CHANGE_NONE;
     const unsigned hour = used ? c->minute / 60u : 0;
     const font_t *f = &font_change;
@@ -1138,17 +1187,21 @@ static void day_screen(void)
     const char n[2] = {(char)('1' + change), '\0'};
     text_t name = {0}, hh = {0}, mm = {0};
     const int gap = twelve ? 10 : 18, before = twelve ? 6 : 12;  /* AM and PM take the room */
-    int at[5][2] = {{0}};  /* each part's place across: from, and its width */
+    int at[6][2] = {{0}};  /* each part's place across: from, and its width */
 
-    const int dx = DAYS_X + weekday * DAY_W + 5, dw = DAY_W - 10;
-    draw_fill(dx, 1, dw, 28, true);  /* the frame of the day shown */
+    const int dx = DAYS_X + first * DAY_W + 3, dw = days_count() * DAY_W - 6;
+    draw_fill(dx, 1, dw, 28, true);  /* the frame of the day or the days chosen */
     draw_fill(dx + 2, 3, dw - 4, 24, false);
     for (uint8_t d = 0; d < 7; d++) {
         const char s[2] = {(char)('1' + d), '\0'};
-        draw_text(&font_row, DAYS_X + d * DAY_W + (DAY_W - draw_width(&font_row, s)) / 2, 5, s);
+        const char *of = names[ws[S_WEEK + d]];
+        const int x = DAYS_X + d * DAY_W;
+        draw_text(&font_row, x + (DAY_W - draw_width(&font_row, s)) / 2, 5, s);
+        draw_text(&font_text, x + (DAY_W - draw_width(&font_text, of)) / 2, NAMES_Y, of);
     }
+    draw_fill(0, UNDER_Y, LCD_W, 2, true);
 
-    ts(&name, names[prog]);
+    ts(&name, names[p]);
     tc(&name, '-');
     if (used) {
         tu(&hh, twelve ? (hour % 12 ? hour % 12 : 12) : hour, twelve ? 1 : 2);
@@ -1183,6 +1236,8 @@ static void day_screen(void)
                     c->value == VALUE_SUN ? SYM_SUN : SYM_MOON);
     if (part == F_DAY)
         draw_invert(dx + 3, 4, dw - 6, 22);
+    else if (part == F_PROGRAM)
+        draw_invert(dx, NAMES_Y, dw, UNDER_Y - NAMES_Y - 2);
     else
         draw_invert(at[part][0] - 2, CHANGE_Y - 4, at[part][1] + 4, f->height + 8);
 
@@ -1191,15 +1246,18 @@ static void day_screen(void)
         const int w = draw_width(&font_text, s), mid = TICKS_X + k * 12 * TICK;
         draw_text(&font_text, k == 0 ? mid : k == 4 ? mid - w : mid - w / 2, HOURS_Y, s);
     }
+    programs_week(ws, &work);
     for (uint8_t h = 0; h < PER_DAY; h++) {
-        if (programs_sun(&work, weekday, h))
+        if (programs_sun(&work, first, h))
             draw_fill(TICKS_X + h * TICK, COLUMN_Y, TICK - 1, COLUMN_H, true);
         else
             draw_fill(TICKS_X + h * TICK, COLUMN_Y + COLUMN_H - DASH_H, TICK - 1, DASH_H, true);
     }
     if (used)
         draw_fill(TICKS_X + c->minute / 30 * TICK, COLUMN_Y + COLUMN_H + 3, TICK - 1, 3, true);
-    frame("", prog >= PROGRAM_P5 ? "Esc keep" : "Esc back", "OK next");
+    draw_fill(0, BOTTOM, LCD_W, 2, true);
+    draw_text(&font_text, 6, BOTTOM + 8, changed ? "Esc keep" : "Esc back");
+    draw_text(&font_text, LCD_W - 6 - draw_width(&font_text, "OK next"), BOTTOM + 8, "OK next");
 }
 
 static void list_screen(void)
@@ -1214,7 +1272,7 @@ static void list_screen(void)
         list_top = (uint16_t)(list_sel - ROWS + 1);
     if (!n) {
         const bool none = list == LIST_GATEWAY && programs_empty(agni_gateway());
-        draw_text(&font_text, 6, TOP + TEXT_DY, none ? (prog == PROGRAM_Z ? "Z empty" : "T empty")
+        draw_text(&font_text, 6, TOP + TEXT_DY, none ? (prog == RUNS_Z ? "Z empty" : "T empty")
                                           : list == LIST_GATEWAY ? "no changes" : "none");
     }
     for (unsigned i = 0; i < ROWS && list_top + i < n; i++) {
@@ -1225,7 +1283,7 @@ static void list_screen(void)
             draw_invert(0, y, LCD_W, ROW_H);
     }
     if (list == LIST_GATEWAY) {
-        ts(&title, names[prog]);
+        ts(&title, running[prog]);
         tc(&title, ' ');
         ts(&title, days[weekday]);
     } else {
@@ -1332,7 +1390,7 @@ static void schedule(uint32_t ms)
     if ((held & BUTTON_MENU) && menu_hold == 2)
         soonest(menu_from + HOLD_OFF, ms, &best);
     if ((held & BUTTON_FUNCTION) && !function_done)
-        soonest(function_from + HOLD_FUNCTION, ms, &best);
+        soonest(function_from + HOLD_VALUES, ms, &best);
     if ((held & BUTTON_RESET) && !reset_done)
         soonest(reset_from + HOLD_RESET, ms, &best);
     if (held & ARROWS)
@@ -1433,11 +1491,20 @@ void ui_buttons(uint8_t now)
         function_from = ms;
         function_done = false;
     }
-    if ((held & BUTTON_FUNCTION) && !function_done && due(function_from + HOLD_FUNCTION, ms)) {
+    /* held 5 s: its values in the menu, where the buttons are free; let go after 2 s: the raise,
+     * with the buttons locked too */
+    if ((held & BUTTON_FUNCTION) && !function_done && due(function_from + HOLD_VALUES, ms)
+        && (port_fitted() & FITTED_FUNCTION) && s[S_RIGHTS] == RIGHTS_FREE) {
         function_done = true;
-        if ((port_fitted() & FITTED_FUNCTION) && s[S_FUNCTION] && s[S_RIGHTS] != RIGHTS_LOCKED) {
+        go_main();
+        push(&function);
+    }
+    if ((up & BUTTON_FUNCTION) && !function_done && due(function_from + HOLD_FUNCTION, ms)) {
+        function_done = true;
+        if ((port_fitted() & FITTED_FUNCTION) && s[S_FUNCTION]) {
             agni_raise();
-            set_until = (ms + SET_SHOW) | 1u;  /* the raised temperature shown */
+            if (screen == MAIN)
+                set_until = (ms + SET_SHOW) | 1u;  /* the raised temperature shown */
         }
     }
     if (down & BUTTON_RESET) {

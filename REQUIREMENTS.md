@@ -68,10 +68,12 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   a bar of symbols; the set temperature at a press of an arrow; and the menus where the buttons are
   allowed. Readable in daylight without light of its own; a front light may be fitted, lit at each
   press or only in a dark room, its brightness set.
-- **The programs, as common thermostats have them:** four fixed and four of one's own, each day up
-  to 8 changes on half hours, to the sun or to the moon; one from the gateway, Zigbee's or
-  Matter's, with its own times and temperatures; the sun at 21 °C and the moon at 17 °C as it
-  comes; the mode holds the program, the sun, the moon, or the snowflake against frost. The
+- **The programs, as common thermostats have them:** eight of a day, four fixed and four of one's
+  own, each up to 8 changes on half hours, to the sun or to the moon, and a week that names one of
+  them for each day; in the week's place one from the gateway, Zigbee's or Matter's, with its own
+  times and temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the
+  program, the sun, the moon, or the snowflake against frost. A holiday holds a temperature of its
+  own, 12 °C as it comes, for a number of days, and then the program runs again by itself. The
   hysteresis is set to the heating, ±0.1 to ±5 °C.
 - **A factory reset:** from the menu where the buttons are free, from the phone, or by a button
   behind the cells' cover, which works with the front off; it clears the program, the settings and
@@ -86,8 +88,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   output off, against frost still heating where so set. Around it, if fitted, up and down, Esc on
   the left and OK on the right, each meaning the same in every menu. Any press lights the front
   light, where fitted, for some seconds, as it is set.
-- **A sixth, the function button, if fitted,** switched on in the menu or from the phone: 2 °C more
-  for 2 hours.
+- **A sixth, the function button, if fitted,** switched on in the menu or from the phone: the set
+  temperature higher for some hours, by an amount and for a time set beforehand, 2 °C for 2 hours as
+  it comes.
 - **What the buttons may do:** everything in the menu, the week's program too, as it comes; the set
   temperature within a range set beforehand; or nothing. Only the phone or the gateway locks, limits
   or unlocks them. Menu keeps its two holds.
@@ -121,11 +124,11 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   longest time between two and the change that sends one; the temperature, the humidity and the
   cells; the gateway notices a unit gone silent.
 - **The settings from the gateway** are those the table marks so
-  ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)): the clock, the program running, the snowflake's
-  temperature, the limits and the buttons' rights among them; the mode, the hysteresis, the sun's
-  and the moon's temperatures, the programs P5 to P8, the alarms, the display and the network are
-  set only at the unit and from the phone. The gateway's own program is Z, on Thread T; its writes
-  reach the unit when it next asks its parent in the network.
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)): the clock, what runs in the program's mode, the
+  snowflake's temperature, the limits and the buttons' rights among them; the mode, the hysteresis,
+  the sun's and the moon's temperatures, the week and the programs P5 to P8, the holiday, the
+  alarms, the display and the network are set only at the unit and from the phone. The gateway's own
+  program is Z, on Thread T; its writes reach the unit when it next asks its parent in the network.
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: it
   depends on the device, **open**; it would come in the firmware.
 

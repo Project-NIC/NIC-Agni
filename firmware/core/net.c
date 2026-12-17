@@ -119,7 +119,7 @@ void net_leave(void)
 
 uint8_t net_program(void)
 {
-    return agni_settings()[S_NETWORK] == NETWORK_THREAD ? PROGRAM_T : PROGRAM_Z;
+    return agni_settings()[S_NETWORK] == NETWORK_THREAD ? RUNS_T : RUNS_Z;
 }
 
 const program_t *net_z(void) { return &z; }
@@ -149,6 +149,8 @@ static int32_t value(net_item_t item)
     case NET_OCCUPIED: return s[S_MODE] != MODE_SNOWFLAKE;
     case NET_SET: return agni_set();
     case NET_SCHEDULE: return in_z() && runs;
+    case NET_HOLD: return agni_raised();
+    case NET_HOLD_MIN: return s[S_RAISE_HOURS] * 60;
     case NET_PROGRAM: return s[S_PROGRAM];
     case NET_SNOWFLAKE: return s[S_SNOW] * 50;
     case NET_LOWEST: return s[S_LOWEST] * 50;
@@ -295,6 +297,14 @@ bool net_write(net_item_t item, int32_t v)
             runs = v == 1;
             changed = true;
         }
+        break;
+    case NET_HOLD:
+        ok = v == 0 || v == 1;
+        if (ok)
+            agni_hold(v == 1);
+        break;
+    case NET_HOLD_MIN:
+        ok = v >= 60 && v <= 1440 && v % 60 == 0 && set(S_RAISE_HOURS, v / 60);
         break;
     case NET_PROGRAM: ok = set(S_PROGRAM, v); break;
     case NET_SNOWFLAKE: ok = set(S_SNOW, step(v, 50)); break;

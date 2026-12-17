@@ -145,7 +145,8 @@ static zb_int16_t unocc_heat = 2000, min_cool = 700, max_cool = 3000;
 static zb_uint8_t batt_voltage = 0xFF, batt_pct = 0xFF, batt_quantity = 2,
                   batt_size = ZB_ZCL_POWER_CONFIG_BATTERY_SIZE_AA;
 static zb_uint32_t batt_alarm;
-static zb_uint8_t system_mode = SYS_MODE_HEAT, prog_mode;
+static zb_uint8_t system_mode = SYS_MODE_HEAT, prog_mode, hold;
+static zb_uint16_t hold_min = 120;  /* the raise's and the hold's time, minutes */
 static zb_uint8_t weekly_transitions = 254, daily_transitions = PER_DAY;  /* PRINCIPLE.md */
 static zb_uint16_t running_state;
 static zb_uint8_t display_mode, keypad_lockout;
@@ -226,6 +227,10 @@ ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_NUMBER_OF_DAILY_TRANSITIONS_ID, &d
                        ZB_ZCL_ATTR_TYPE_U8, A_RO)
 ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_PROGRAMMING_OPERATION_MODE_ID, &prog_mode,
                        ZB_ZCL_ATTR_TYPE_8BITMAP, A_RW)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_TEMPERATURE_SETPOINT_HOLD_ID, &hold,
+                       ZB_ZCL_ATTR_TYPE_8BIT_ENUM, A_RW)
+ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_TEMPERATURE_SETPOINT_HOLD_DURATION_ID, &hold_min,
+                       ZB_ZCL_ATTR_TYPE_U16, A_RW)
 ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_RUNNING_STATE_ID, &running_state,
                        ZB_ZCL_ATTR_TYPE_16BITMAP, A_RR)
 ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_THERMOSTAT_OCCUPANCY_ID, &occupancy, ZB_ZCL_ATTR_TYPE_8BITMAP,
@@ -353,6 +358,10 @@ static void apply(net_item_t item, int32_t v)
     case NET_SCHEDULE:
         u8(THERM, ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_PROGRAMMING_OPERATION_MODE_ID, v & 1);
         break;
+    case NET_HOLD: u8(THERM, ZB_ZCL_ATTR_THERMOSTAT_TEMPERATURE_SETPOINT_HOLD_ID, v & 1); break;
+    case NET_HOLD_MIN:
+        u16(THERM, ZB_ZCL_ATTR_THERMOSTAT_TEMPERATURE_SETPOINT_HOLD_DURATION_ID, v);
+        break;
     case NET_LOWEST:  /* one pair of limits, the heating's and the cooling's alike */
         s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_MIN_HEAT_SETPOINT_LIMIT_ID, v);
         s16(THERM, ZB_ZCL_ATTR_THERMOSTAT_MIN_COOL_SETPOINT_LIMIT_ID, v);
@@ -460,6 +469,9 @@ static bool from_gateway(zb_uint16_t cluster, zb_uint16_t id, int32_t v, int32_t
         case ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_PROGRAMMING_OPERATION_MODE_ID:
             *stored = v & 1;  /* bits 1 and 2 not used, read 0 */
             return net_write(NET_SCHEDULE, v & 1);
+        case ZB_ZCL_ATTR_THERMOSTAT_TEMPERATURE_SETPOINT_HOLD_ID: return net_write(NET_HOLD, v);
+        case ZB_ZCL_ATTR_THERMOSTAT_TEMPERATURE_SETPOINT_HOLD_DURATION_ID:
+            return net_write(NET_HOLD_MIN, v);
         default: return false;
         }
     }
@@ -485,7 +497,8 @@ static zb_ret_t check(zb_uint16_t cluster, zb_uint8_t role, zb_uint8_t ep, zb_ui
         return RET_IGNORE;
     const bool wide = cluster == ZB_ZCL_CLUSTER_ID_TIME;
     const bool word = cluster == THERM && id != ZB_ZCL_ATTR_THERMOSTAT_SYSTEM_MODE_ID
-                   && id != ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_PROGRAMMING_OPERATION_MODE_ID;
+                   && id != ZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_PROGRAMMING_OPERATION_MODE_ID
+                   && id != ZB_ZCL_ATTR_THERMOSTAT_TEMPERATURE_SETPOINT_HOLD_ID;
     int32_t v = wide ? (int32_t)((uint32_t)value[0] | (uint32_t)value[1] << 8
                                  | (uint32_t)value[2] << 16 | (uint32_t)value[3] << 24)
               : word ? (int16_t)(value[0] | value[1] << 8)

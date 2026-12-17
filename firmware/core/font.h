@@ -23,7 +23,7 @@ extern const font_t font_room, font_room2, font_time, font_change, font_row, fon
 enum symbol {
     SYM_SUN, SYM_MOON, SYM_SNOW, SYM_FLAME, SYM_WINDOW, SYM_LOCK, SYM_ZIGBEE, SYM_BLUETOOTH,
     SYM_CELL, SYM_CELL_HALF, SYM_CELL_EMPTY, SYM_CELL_CROSSED, SYM_CELL_BAD, SYM_CLOCK, SYM_ALARM,
-    SYM_COUNT
+    SYM_HOLIDAY, SYM_COUNT
 };
 #define SYMBOL_SIZE 28
 extern const uint8_t symbols[SYM_COUNT][SYMBOL_SIZE * 4];

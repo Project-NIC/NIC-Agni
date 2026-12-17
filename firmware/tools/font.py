@@ -141,6 +141,11 @@ def symbols():
     d.line((c, c + 1, c, 10), fill=1, width=2)
     d.line((c, c + 1, c + 5, c + 1), fill=1, width=2)
     pics["ALARM"] = img
+    img, d = new()  # the holiday: a suitcase
+    d.rectangle((2, 9, s - 3, s - 4), outline=1, width=3)
+    d.rectangle((9, 3, s - 10, 10), outline=1, width=2)
+    d.line((2, 17, s - 3, 17), fill=1, width=2)
+    pics["HOLIDAY"] = img
     return pics
 
 

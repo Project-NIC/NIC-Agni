@@ -22,6 +22,9 @@ typedef enum {
     NET_OCCUPIED,     /* reported: 0 while the snowflake's mode holds, else 1 */
     NET_SET,          /* the set temperature: written only while the gateway's program runs */
     NET_SCHEDULE,     /* 1 it runs with its schedule, 0 it holds; reported 1 only while it runs */
+    NET_HOLD,         /* 1 while a raise or a hold runs; written 1 it holds the set temperature
+                         for the hold's time, written 0 it ends either */
+    NET_HOLD_MIN,     /* the hold's and the raise's time, minutes: whole hours, 60 to 1440 */
     NET_PROGRAM, NET_SNOWFLAKE, NET_LOWEST, NET_HIGHEST, NET_RIGHTS, NET_UNITS, NET_ZONE,
     NET_OUTPUT,
     NET_TIME,         /* written: seconds from 2000-01-01 00:00 UTC */
