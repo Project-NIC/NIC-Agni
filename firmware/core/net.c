@@ -19,9 +19,9 @@
 
 /* Z's copy: the program, whether it runs, zeros to a multiple of 16 B (the least the WBA5MMG's
  * flash writes) with the CRC-32 of what goes before it at the end. */
-#define COPY_SIZE ((sizeof(gw_program_t) + 8u + 15u) & ~15u)
+#define COPY_SIZE ((sizeof(program_t) + 8u + 15u) & ~15u)
 
-static gw_program_t z;
+static program_t z;
 static bool runs, changed;
 static uint32_t day;  /* the local day of the last reading, to see it close */
 static int32_t last[NET_ITEMS];
@@ -122,7 +122,7 @@ uint8_t net_program(void)
     return agni_settings()[S_NETWORK] == NETWORK_THREAD ? PROGRAM_T : PROGRAM_Z;
 }
 
-const gw_program_t *net_z(void) { return &z; }
+const program_t *net_z(void) { return &z; }
 bool net_z_runs(void) { return runs; }
 
 static bool in_z(void)  /* the gateway's program running: Z, or T on Thread */
@@ -266,7 +266,7 @@ void net_tick(void)
 /* A setting from the gateway, through the same check as the menu's and the phone's. */
 static bool set(unsigned at, int32_t v)
 {
-    uint8_t s[SETTINGS_SIZE];
+    static uint8_t s[SETTINGS_SIZE];  /* too large for the stack */
     if (v < 0 || v > 255)
         return false;
     memcpy(s, agni_settings(), SETTINGS_SIZE);
@@ -319,23 +319,23 @@ bool net_write(net_item_t item, int32_t v)
     return ok;  /* reported again at the next reading */
 }
 
-bool net_schedule(uint8_t days, uint8_t n, const gw_change_t *changes)
+bool net_schedule(uint8_t days, uint8_t n, const change_t *changes)
 {
-    if (n > GW_PER_DAY || !(days & 0x7F))
+    if (n > PER_DAY || !(days & 0x7F))
         return false;
     for (unsigned i = 0; i < n; i++)
-        if (changes[i].minute >= 1440u || changes[i].centi < 500 || changes[i].centi > 3000
+        if (changes[i].minute >= 1440u || changes[i].value < 500 || changes[i].value > 3000
             || (i && changes[i].minute <= changes[i - 1].minute))
             return false;
     for (unsigned d = 0; d < 7; d++) {
         if (!(days >> d & 1))
             continue;
-        for (unsigned i = 0; i < GW_PER_DAY; i++)
+        for (unsigned i = 0; i < PER_DAY; i++)
             if (i < n)
                 z.day[d][i] = changes[i];
             else {
-                z.day[d][i].minute = GW_NONE;
-                z.day[d][i].centi = 0;
+                z.day[d][i].minute = CHANGE_NONE;
+                z.day[d][i].value = 0;
             }
     }
     changed = true;

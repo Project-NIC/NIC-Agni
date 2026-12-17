@@ -63,7 +63,7 @@ says what the data are. Something new takes a new number; the frame stays.
 | number | item | read | written |
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
-| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z and T, which are the gateways', 206 B ([below](#the-settings)) | yes | signed |
+| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z and T, which are the gateways', 934 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the salt, 16 B of random bytes the page added to the password; the unit keeps both | no | signed |
 | 3 | the events' log, as text ([below](#the-events-log)) | yes | no |
 | 4 | the boot log: its records of 64 B whose CRC holds, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
@@ -112,11 +112,12 @@ Item 0, 17 B:
 
 ## The settings
 
-Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 names their layout.
+Item 1, 934 B; one byte a setting, then the programs P5 to P8. The flash keeps the same bytes, and
+byte 0 names their layout.
 
 | byte | what |
 |---|---|
-| 0 | the layout's version: 3 |
+| 0 | the layout's version: 4 |
 | 1 | the mode: 0 the program, 1 the sun, 2 the moon, 3 the snowflake |
 | 2 | the sun's temperature, u8, by 0.5 °C: 10 to 60, 5 to 30 °C |
 | 3 | the moon's temperature, as byte 2 |
@@ -152,9 +153,9 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
 | 33 | its minute |
 | 34 | the alarm's sound: 0 to 3 |
 | 35 | its volume: 1 to 4 |
-| 36 | the program running: 0 to 3 P1 to P4, 4 to 7 U1 to U4, 8 Z, 9 T |
-| 37–204 | U1 to U4, 42 B each: 7 days from Monday, 6 B a day; bit n of a day, from the lowest bit of its first byte, the half hour from n × 30 minutes: 1 the sun, 0 the moon |
-| 205 | when the output is off: 0 nothing, 1 the snowflake against frost, heating only |
+| 36 | the program running: 0 to 3 P1 to P4, 4 to 7 P5 to P8, 8 Z, 9 T |
+| 37 | when the output is off: 0 nothing, 1 the snowflake against frost, heating only |
+| 38–933 | P5 to P8, 224 B each: 7 days from Monday, 32 B a day, 8 changes of 4 B. A change is its minute of the day, u16, on a half hour, then what it sets, u16: 0x7FFE the sun, 0x7FFF the moon. An unused change has 0xFFFF as its minute. A day's changes come each later than the one before, the unused ones last; a write that breaks this is refused |
 
 ## The window
 
@@ -168,7 +169,7 @@ Item 1, one byte a setting, 206 B; the flash keeps the same bytes, and byte 0 na
   service's UUID, every 80 to 100 ms as ST's fast advertising; the address is the module's own.
 - **The connection idles between frames:** the unit asks the phone, by Bluetooth LE's connection
   parameter update, for a long interval between frames and a short one while they come. The data are
-  small, the whole settings 206 B in 13 frames and their end, so what costs is the idle connection,
+  small, the whole settings 934 B in 55 frames and their end, so what costs is the idle connection,
   not the transfer. The intervals, and whether Chrome on Android and Windows grants them, are
   **open**.
 

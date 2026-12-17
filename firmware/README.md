@@ -69,24 +69,24 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
 ## What is filled
 
 - **Filled:** the settings' layout, their values as they come and their ranges; the ten programs, P1
-  to P4 as Watts 760's, U1 to U4 by their half hours, Z and T by their changes, the set temperature
-  following the program until it next changes; the clock, its time zone, summer time by the EU's
-  rule, the moon while it is lost; the heating: the hysteresis even about the set temperature, the
-  relay reset at a start, the output off by hand, the open window, the daily test pulse, what runs
-  for a time counted in the unit's own seconds, not by the clock; the sensor's fault, the last
-  reading kept once and the output off after three; cooling, the heating turned over; the cells: the
-  test at a start, their states, the relay reset while empty cells still can, their own values taken
-  anew after every opening of the cover, every pulse's dip, the headroom as a share of their own,
-  the values that are open held as figures that only let the logic run; the events' log, its records
-  in the flash's ring and its text for the phone; the settings' copies in the flash with the
-  password's key; the phone's frames, their reads, the signed writes and the window; the display,
-  its screens and the menu, the buttons' holds and repeats, the frost's heat when off, the front
-  light and the blink, the function button's raise, the fonts made by `tools/font.py` from DejaVu
-  Sans; the alarms, the clock's alarm A at the nearer, the ring stopped by a press or after 10
-  minutes; the network's items, the gateway's writes and the reports, Z and its copy; a Bluetooth
-  listener's advertisement in BTHome v2, once a minute and at once where the set temperature, the
-  output or the cells' low changed, sent three times by each port; DCF77, its
-  hours and its decoding; the reset button's hold, with the front off too; joining a network and
+  to P4 as Watts 760's, P5 to P8 by their changes on half hours, Z and T by theirs, every one in the
+  same record, the set temperature following the program until it next changes; the clock, its time
+  zone, summer time by the EU's rule, the moon while it is lost; the heating: the hysteresis even
+  about the set temperature, the relay reset at a start, the output off by hand, the open window,
+  the daily test pulse, what runs for a time counted in the unit's own seconds, not by the clock;
+  the sensor's fault, the last reading kept once and the output off after three; cooling, the
+  heating turned over; the cells: the test at a start, their states, the relay reset while empty
+  cells still can, their own values taken anew after every opening of the cover, every pulse's dip,
+  the headroom as a share of their own, the values that are open held as figures that only let the
+  logic run; the events' log, its records in the flash's ring and its text for the phone; the
+  settings' copies in the flash with the password's key; the phone's frames, their reads, the signed
+  writes and the window; the display, its screens and the menu, the buttons' holds and repeats, the
+  frost's heat when off, the front light and the blink, the function button's raise, the fonts made
+  by `tools/font.py` from DejaVu Sans; the alarms, the clock's alarm A at the nearer, the ring
+  stopped by a press or after 10 minutes; the network's items, the gateway's writes and the reports,
+  Z and its copy; a Bluetooth listener's advertisement in BTHome v2, once a minute and at once where
+  the set temperature, the output or the cells' low changed, sent three times by each port; DCF77,
+  its hours and its decoding; the reset button's hold, with the front off too; joining a network and
   leaving it; the WB5MMG's port, the processor's side and its radio; the WBA5MMG's port, the
   processor's side and its radio; on both, a flash word left unreadable by a cut write, read on
   through the NMI; on the WB5MMG, ST's errata's ways round a missed reset of the backup domain and

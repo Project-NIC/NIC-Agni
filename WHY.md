@@ -271,8 +271,12 @@ own LCD controller.
 
 ## The program and the settings
 
-- **A program of times and temperatures, by 10 minutes** — a grid of half hours, each the sun or
-  the moon, is read at a glance; two temperatures serve.
+- **A program of times and temperatures, by 10 minutes** — a change on a half hour, to the sun or
+  to the moon, is set in a few presses and its day is read at a glance; two temperatures serve.
+- **One's own programs as a grid of 48 half hours, a tick turned under a cursor** — every program
+  is one record now, a time and what it sets, as the gateway's schedule comes, so one code runs
+  them all; a change is set by its hour, its half hour and its sun or moon, and the day's bar still
+  shows it.
 - **Frost protection as a step of the grid** — a building lowered to frost for a night must be
   heated through again; the snowflake is a mode, all day.
 - **An emergency temperature while the clock is not set** — a normal thermostat has none; the

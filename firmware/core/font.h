@@ -18,7 +18,7 @@ typedef struct {
     const uint8_t *bits;
 } font_t;
 
-extern const font_t font_room, font_room2, font_time, font_row, font_text;
+extern const font_t font_room, font_room2, font_time, font_change, font_row, font_text;
 
 enum symbol {
     SYM_SUN, SYM_MOON, SYM_SNOW, SYM_FLAME, SYM_WINDOW, SYM_LOCK, SYM_ZIGBEE, SYM_BLUETOOTH,

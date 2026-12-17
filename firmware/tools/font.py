@@ -20,6 +20,7 @@ FONTS = [  # name, file, size, characters
     ("room", "DejaVuSans-Bold.ttf", 86, " -.%0123456789EFO" + DEG),   # the room's temperature
     ("room2", "DejaVuSans-Bold.ttf", 68, " -.%0123456789EFO" + DEG),  # the humidity; a wider room
     ("time", "DejaVuSans-Bold.ttf", 24, " -:0123456789"),            # the time, by the date
+    ("change", "DejaVuSans-Bold.ttf", 36, " -:0123456789P"),          # a program's change
     ("row", "DejaVuSans-Bold.ttf", 26, "".join(chr(c) for c in range(32, 127)) + DEG),
     ("text", "DejaVuSans.ttf", 24, "".join(chr(c) for c in range(32, 127)) + DEG + PM + OHM),
 ]

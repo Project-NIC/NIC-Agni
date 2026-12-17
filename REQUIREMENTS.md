@@ -68,11 +68,11 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   a bar of symbols; the set temperature at a press of an arrow; and the menus where the buttons are
   allowed. Readable in daylight without light of its own; a front light may be fitted, lit at each
   press or only in a dark room, its brightness set.
-- **The programs, as common thermostats have them:** four fixed and four of one's own, each day 48
-  half hours of the sun or the moon; one from the gateway, Zigbee's or Matter's, with its own
-  times and temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the
-  program, the sun, the moon, or the snowflake against frost. The hysteresis is set to the
-  heating, ±0.1 to ±5 °C.
+- **The programs, as common thermostats have them:** four fixed and four of one's own, each day up
+  to 8 changes on half hours, to the sun or to the moon; one from the gateway, Zigbee's or
+  Matter's, with its own times and temperatures; the sun at 21 °C and the moon at 17 °C as it
+  comes; the mode holds the program, the sun, the moon, or the snowflake against frost. The
+  hysteresis is set to the heating, ±0.1 to ±5 °C.
 - **A factory reset:** from the menu where the buttons are free, from the phone, or by a button
   behind the cells' cover, which works with the front off; it clears the program, the settings and
   the password, and takes the unit off its network.
@@ -123,7 +123,7 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
 - **The settings from the gateway** are those the table marks so
   ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)): the clock, the program running, the snowflake's
   temperature, the limits and the buttons' rights among them; the mode, the hysteresis, the sun's
-  and the moon's temperatures, the programs U1 to U4, the alarms, the display and the network are
+  and the moon's temperatures, the programs P5 to P8, the alarms, the display and the network are
   set only at the unit and from the phone. The gateway's own program is Z, on Thread T; its writes
   reach the unit when it next asks its parent in the network.
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: it

@@ -9,7 +9,6 @@
 /* As it comes (PRINCIPLE.md, The settings). Temperatures by 0.5 C: 42 is 21 C. */
 void settings_defaults(uint8_t s[SETTINGS_SIZE])
 {
-    static const uint8_t day[U_DAY_BYTES] = {0x00, 0xF0, 0xFF, 0xFF, 0xFF, 0x0F}; /* sun 6-22 */
     memset(s, 0, SETTINGS_SIZE);
     s[S_LAYOUT] = SETTINGS_LAYOUT;
     s[S_MODE] = MODE_PROGRAM;
@@ -30,11 +29,9 @@ void settings_defaults(uint8_t s[SETTINGS_SIZE])
     s[S_ALARM2_DAYS] = 0x60;  /* Saturday and Sunday */
     s[S_ALARM2_HOUR] = 8;
     s[S_VOLUME] = 4;
-    s[S_PROGRAM] = PROGRAM_U1;
+    s[S_PROGRAM] = PROGRAM_P5;
     s[S_WHEN_OFF] = 1;        /* the snowflake against frost while the output is off */
-    for (unsigned u = 0; u < 4; u++)
-        for (unsigned d = 0; d < 7; d++)
-            memcpy(&s[S_U1 + u * U_BYTES + d * U_DAY_BYTES], day, U_DAY_BYTES);
+    programs_own_defaults(s);
 }
 
 static int out(uint8_t v, uint8_t lo, uint8_t hi) { return v < lo || v > hi; }
@@ -66,18 +63,19 @@ int settings_check(const uint8_t s[SETTINGS_SIZE])
         return S_MODE;  /* the snowflake's mode is not offered while cooling */
     if (s[S_BRIGHT] != 0 && out(s[S_BRIGHT], 1, 10))  /* 0 while its value is open */
         return S_BRIGHT;
-    return -1;
+    return programs_own_check(s);
 }
 
-/* A copy, little-endian: 0-3 its number, from 1; 4-209 the settings; 210-241 the key; 242-257
- * the salt; 258 what the port found; 259-267 zero; 268-271 CRC-32 of 0-267: 272 B, a multiple of
- * 16, the least the WBA5MMG's flash writes. 15 copies a page of 4 kB, two pages. */
-#define COPY 272u
+/* A copy, little-endian: 0-3 its number, from 1; 4-937 the settings; 938-969 the key; 970-985
+ * the salt; 986 what the port found; 987 zero; 988-991 CRC-32 of 0-987: 992 B, a multiple of 16,
+ * the least the WBA5MMG's flash writes. 4 copies a page of 4 kB, two pages. */
+#define COPY 992u
 #define PER_PAGE (4096u / COPY)
 #define COPIES (2u * PER_PAGE)
 
 static uint32_t number;  /* the next copy's */
 static unsigned at;      /* the next place */
+static uint8_t b[COPY];  /* a copy read or to be written: too large for the stack */
 
 static uint32_t place(unsigned i) { return i / PER_PAGE * 4096u + i % PER_PAGE * COPY; }
 
@@ -95,7 +93,6 @@ static void p32(uint8_t *p, uint32_t v)
 bool settings_from_flash(uint8_t s[SETTINGS_SIZE], uint8_t key[32], uint8_t salt[16],
                          uint8_t *found)
 {
-    uint8_t b[COPY];
     bool any = false;
     unsigned newest = 0;
 
@@ -120,21 +117,21 @@ bool settings_from_flash(uint8_t s[SETTINGS_SIZE], uint8_t key[32], uint8_t salt
 
 static bool erased(unsigned i)
 {
-    uint8_t b[COPY];
+    uint8_t part[16];
 
-    if (!port_flash_read(REGION_SETTINGS, place(i), b, COPY))
-        return false;
-    for (unsigned k = 0; k < COPY; k++)
-        if (b[k] != 0xFFu)
+    for (unsigned k = 0; k < COPY; k += sizeof part) {
+        if (!port_flash_read(REGION_SETTINGS, place(i) + k, part, sizeof part))
             return false;
+        for (unsigned j = 0; j < sizeof part; j++)
+            if (part[j] != 0xFFu)
+                return false;
+    }
     return true;
 }
 
 void settings_to_flash(const uint8_t s[SETTINGS_SIZE], const uint8_t key[32],
                        const uint8_t salt[16], uint8_t found)
 {
-    uint8_t b[COPY];
-
     memset(b, 0, sizeof b);
     p32(b, number);
     memcpy(b + 4, s, SETTINGS_SIZE);

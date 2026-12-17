@@ -265,8 +265,8 @@ in the RRAM and swapped by MCUboot at a change of network.
   SDK's `zcl.json` and `app-templates.json` for `zap-generated/`, once with its default templates
   for `agni.matter`. Its Time Synchronization is built with the client of a trusted time source,
   which wants Matter's read client: it is on, as in Nordic's thermostat and light switch.
-- **The size,** as the linker gives it: Zigbee's program 418 kB and 86 kB of RAM, Thread's with
-  Matter 711 kB and 185 kB of RAM, of the 908 kB a slot leaves after MCUboot's header and trailer
+- **The size,** as the linker gives it: Zigbee's program 424 kB and 95 kB of RAM, Thread's with
+  Matter 716 kB and 194 kB of RAM, of the 908 kB a slot leaves after MCUboot's header and trailer
   and the RAM's 511 kB; MCUboot 39 kB of its 40 kB. The RAM not used is powered down by Nordic's
   library (`ram_pwrdn`). Nordic gives its own Matter thermostat on this DK 590 kB and 162 kB of RAM
   in release (`doc/nrf/protocols/matter/getting_started/data/memory_usage.yaml`).

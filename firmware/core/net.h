@@ -43,7 +43,7 @@ void net_left(void);
  * the chosen network's is offered (PRINCIPLE.md, The settings). */
 uint8_t net_program(void);
 void net_keep(void);      /* Z's copy now, where Z changed since the last */
-const gw_program_t *net_z(void);
+const program_t *net_z(void);
 bool net_z_runs(void);
 
 /* Called by the port when the gateway writes; false where the item may not be written or the
@@ -51,7 +51,7 @@ bool net_z_runs(void);
 bool net_write(net_item_t item, int32_t value);
 /* A schedule received for the days (bit 0 Monday): up to 48 changes a day, in time order; it is
  * only stored, and changes no program. */
-bool net_schedule(uint8_t days, uint8_t n, const gw_change_t *changes);
+bool net_schedule(uint8_t days, uint8_t n, const change_t *changes);
 void net_schedule_clear(void);
 
 #endif

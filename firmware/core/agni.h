@@ -33,7 +33,7 @@ void agni_set_by_gateway(int16_t centi);  /* in Z or T, until it next changes */
 void agni_step(int dir);  /* by 0.5 C up (1) or down (-1), within the buttons' rights */
 void agni_raise(void);
 bool agni_raised(void);
-const struct gw_program *agni_gateway(void);  /* Z or T, for the program's screen */
+const struct program_table *agni_gateway(void);  /* Z or T, for the program's screen */
 
 /* What the phone's frames read and write (FRAMES.md). */
 #define AGNI_STATE_SIZE 17u

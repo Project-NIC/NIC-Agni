@@ -985,7 +985,7 @@ static void programs_check(void)
         return;  /* the other program only once this one's network is left */
     if (other && boot_request_upgrade(BOOT_UPGRADE_PERMANENT) == 0)
         sys_reboot(SYS_REBOOT_WARM);
-    uint8_t s[SETTINGS_SIZE];
+    static uint8_t s[SETTINGS_SIZE];  /* too large for the stack */
     memcpy(s, agni_settings(), SETTINGS_SIZE);
     s[S_NETWORK] = CARRIES_THREAD ? NETWORK_THREAD : NETWORK_NONE;
     (void)agni_settings_write(s);

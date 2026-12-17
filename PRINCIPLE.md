@@ -406,15 +406,23 @@ room's humidity; a line, and the bar of symbols at the foot.
   buttons lie. Without a press for 30 s the screen goes back to the main one, and a value being
   changed is not kept. An arrow held down repeats, faster after a while: after 0.5 s, 5 times a
   second, and 20 times a second after 2 s.
-- **The program's screen:** a day as 48 ticks across the display, 6 dots each, high for the sun and
-  low for the moon; for U1 to U4 the arrows move along the day, OK turns the tick under the cursor
-  between the sun and the moon, Esc keeps the day, Menu and the 30 s leave it unkept; a day is
-  copied by the row *Copy*, to another day, to Monday–Friday, to Saturday–Sunday or to all; P1 to P4
-  are only shown. Z, with its own times and temperatures, shows a day as a list of its changes, a
-  row each with its time and its temperature, as the menu's rows: the arrows scroll, OK goes to the
+- **The program's screen:** on top the seven days, `1` to `7` from Monday, the day shown in a
+  frame; below them, large, its digits 26 dots high, the program, the number of the change in that
+  day, its time and its sun or moon, as `P5-1 06:00` with the sun; at the bottom the day as 48
+  ticks across the display, 6 dots each, under the hours 0, 6, 12, 18 and 24: a column from each
+  half hour the sun holds, a dash from each the moon does, and a mark under the half hour of the
+  change shown. OK goes to the next part and the arrows change it: the day, the change, 1 to 8,
+  and in P5 to P8 the change's hour, its half hour and its sun or moon, or none, which leaves the
+  change unused, shown as `--:--`; an unused change starts at 0:00. Esc keeps the program, each
+  day's changes put in time order, of two at one time the one with the higher number; Menu and the
+  30 s leave it unkept. A day of P5 to P8 is copied by the row *Copy*, to another day, to
+  Monday–Friday, to Saturday–Sunday or to all; P1 to P4 are only shown. With the clock by 12 hours
+  the change's time carries AM or PM, as the clock's does, and the day's hours read 12, 6AM, 12PM,
+  6PM and 12. Z, with its own times and temperatures, shows a day as a list of its changes, a row
+  each with its time and its temperature, as the menu's rows: the arrows scroll, OK goes to the
   next day, Esc back; it is only shown, as P1 to P4 are. An empty Z shows `Z empty`; T the same.
 - **The main menu:** the mode (the program, the sun, the moon, the snowflake; no snowflake while it
-  cools); the program (which runs, P1 to P4, U1 to U4, Z or T; U1 to U4 edited); the temperatures
+  cools); the program (which runs, P1 to P4, P5 to P8, Z or T; P5 to P8 edited); the temperatures
   (the sun's, the moon's, the snowflake's, the hysteresis, the sensor's offset); the clock (the
   time, the date, 12 or 24 hours, the time zone, summer time, DCF77 where it is found); the alarms
   (their days and times, the sound, the volume); the display (the temperature's step, °C or °F, the
@@ -427,7 +435,7 @@ room's humidity; a line, and the bar of symbols at the foot.
 
 | menu | its rows |
 |---|---|
-| the program | *Runs*, P1 to T; then P1 to T, each opening its days, U1 to U4 with *Copy*; Z and T open their lists |
+| the program | *Runs*, P1 to T; then P1 to T: P1 to P4 open the program's screen, P5 to P8 their *Days*, which is that screen, and *Copy*, Z and T their lists |
 | the temperatures | the sun, the moon and the snowflake by their symbols, by 0.5 °C; the hysteresis, ± by 0.1 °C; the sensor's offset, by 0.1 °C |
 | the clock | the time and the date, by their fields; 24 or 12 hours; the zone, as UTC+1; summer time, off or auto; DCF77 where it is found |
 | the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; the sound, 1 to 4; the volume, 1 to 4 |
@@ -612,8 +620,8 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | no |
 | the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | no |
 | the snowflake | a temperature against frost, 5 to 17 °C, by 0.5 °C | 7 °C | yes | yes |
-| the program running | P1 to P4, fixed; U1 to U4, one's own; Z, from the Zigbee gateway; on Thread T in Z's place, Matter's ([`BM20E.md`](BM20E.md#the-radio)) | U1 | yes | yes |
-| U1 to U4 | each a week, each day 48 half hours, each the sun or the moon | each the sun from 6:00 to 22:00 | yes | no |
+| the program running | P1 to P4, fixed; P5 to P8, one's own; Z, from the Zigbee gateway; on Thread T in Z's place, Matter's ([`BM20E.md`](BM20E.md#the-radio)) | P5 | yes | yes |
+| P5 to P8 | each a week, each day up to 8 changes, each on a half hour, to the sun or to the moon | each the sun from 6:00, the moon from 22:00 | yes | no |
 | Z | the Zigbee gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
 | the set temperature | the sun's or the moon's, or Z's own; the arrows change it until the program next changes, and in Z the gateway too; in the sun's, the moon's or the snowflake's mode, which no program changes, until the mode is changed | from the program | yes; within limits too | in Z |
 | the hysteresis | ± about the set temperature, ±0.1 to ±5 °C by 0.1 °C, as the heating wants | ±0.2 °C | yes | no |
@@ -651,16 +659,22 @@ on Zigbee, every 7.5 s.
   Thread takes Z's place (Watts 760, its guide
   N304/R04, page 4; Fenix's TFT, its guide n735); one runs, and the heating follows its temperature
   with the hysteresis ([The display](#the-display) shows a day).
+  - **Every program is a week of changes, kept in one record:** a change is its minute of the day
+    and what it sets, 4 B, up to 48 a day from Monday. What it sets is a temperature by 0.01 °C,
+    or the sun or the moon, which stand for the two set temperatures. A change holds until the
+    next one, through midnight and through the days that have none.
   - **P1 to P4, fixed,** Watts 760's first four, the sun in the hours given and the moon in the
     rest: P1 Monday to Friday 7–9 and 18–23, Saturday and Sunday 8–23; P2 Monday to Friday 7–9,
     12–14 and 18–23, Saturday and Sunday 8–23; P3 Monday to Friday 7–19, the weekend the moon; P4
     from Friday 13:00 to Monday 7:00.
-  - **U1 to U4, one's own,** each a grid of half hours, the unit's own way: 48 a day from Monday,
-    each the sun or the moon, so a day holds up to 48 changes in 6 B. The thermostats read allow
-    fewer: Danfoss's TP5000 Si 2, 4 or 6 a day (its guide, option 40), Salus's RT510 six (its
-    manual, the programmes), Computherm's Q7 one fixed and six free (its manual, 1), Watts 760 up
-    to 12 (its guide N304/R04, page 1). They are set at the unit and from the phone, as the sun's
-    and the moon's temperatures are, and by no gateway.
+  - **P5 to P8, one's own,** each day up to 8 changes, each on a half hour, to the sun or to the
+    moon; as they come, the sun from 6:00 and the moon from 22:00 every day; one with no change at
+    all holds the moon. The thermostats read allow 2 to 12 changes a day: Danfoss's TP5000 Si 2,
+    4 or 6 (its guide, option 40), Salus's RT510 six (its manual, the programmes), Computherm's Q7
+    one fixed and six free (its manual, 1), Watts 760 up to 12 (its guide N304/R04, page 1). The
+    half hour as the step and the day drawn as a bar are the unit's own: no thermostat read has
+    them. P5 to P8 are set at the unit and from the phone, as the sun's and the moon's
+    temperatures are, and by no gateway.
   - **Z from the Zigbee gateway,** a week of its own times and temperatures, kept as it comes and
     run by the unit while the gateway is away: up to 48 changes a day, each a time to the minute
     and a temperature by 0.01 °C, a day's changes in time order, the temperatures within 5 to
@@ -737,8 +751,8 @@ on Zigbee, every 7.5 s.
   and a lower limit as *within limits* does; the snowflake 5 to 17 °C, as the frost temperature of
   Salus's RT510 (its manual, parameter d03); the sensor's offset ±3 °C, as the RT510 and
   Computherm's Q7 (its manual, technical data).
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 206 B, U1 to
-  U4 168 B of it, the password's key and its salt 48 B more; Z, 1344 B, lives in RAM with its copy
+- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 934 B, P5 to
+  P8 896 B of it, the password's key and its salt 48 B more; Z, 1344 B, lives in RAM with its copy
   of the day ([The flash](#the-flash)). A unit on Zigbee then has its programs at once after a
   change of cells, Z as of its last copy, and keeps them while its gateway is away.
 - **The unit keeps a week:** a calendar of months or holidays is the gateway's, which changes the
@@ -763,11 +777,11 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 - **The flash is written 64 bits at a time,** each double word once until its page of 4 kB is
   erased; a write takes at most 90.8 µs, an erase at most 24.5 ms, at some 3.4 mA (DS11929
   table 65); a page takes 10 000 erases (table 66).
-- **The settings:** each change writes a whole new copy of 272 B, with the
+- **The settings:** each change writes a whole new copy of 992 B, with the
   password's key and salt, what the unit found (the function button, DCF77 and its polarity), its
   number and a check, and the newest whole copy counts; when a page is full, the other is erased and
-  takes the next copy, the newest staying in the full page until then. A page holds 15 copies and is
-  erased once in 30 changes, so its 10 000 erases take some 300 000 changes, 40 years at 20 a day.
+  takes the next copy, the newest staying in the full page until then. A page holds 4 copies and is
+  erased once in 8 changes, so its 10 000 erases take some 80 000 changes, 11 years at 20 a day.
 - **The network stack's data:** ST's Zigbee stack hands its data to the application to keep
   (ZbPersistGet and ZbStartupPersist, ST's zigbee.h); the unit keeps a whole copy of at most
   4 080 B, as ST's examples keep 4 kB, with a header of its number, length and check written after
@@ -983,8 +997,8 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 - **One network at a time:** Zigbee, a Bluetooth listener or, on the BM20E, Thread, never two;
   Bluetooth beside Zigbee or Thread serves only the phone's window and Matter's joining.
 - **The program's room:** 480 kB ([The flash](#the-flash)); a build of the WB5MMG's firmware, with
-  its menus, its fonts and ST's Zigbee library, takes some 121 kB. Of the 192 kB of RAM the
-  program has, the larger part of the processor's 256 kB, it takes some 140 kB,
+  its menus, its fonts and ST's Zigbee library, takes some 118 kB. Of the 192 kB of RAM the
+  program has, the larger part of the processor's 256 kB, it takes some 148 kB,
   100 kB of them the heap ST's Zigbee library allocates from, as in ST's
   examples.
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.

@@ -146,7 +146,7 @@ static zb_uint8_t batt_voltage = 0xFF, batt_pct = 0xFF, batt_quantity = 2,
                   batt_size = ZB_ZCL_POWER_CONFIG_BATTERY_SIZE_AA;
 static zb_uint32_t batt_alarm;
 static zb_uint8_t system_mode = SYS_MODE_HEAT, prog_mode;
-static zb_uint8_t weekly_transitions = 254, daily_transitions = GW_PER_DAY;  /* PRINCIPLE.md */
+static zb_uint8_t weekly_transitions = 254, daily_transitions = PER_DAY;  /* PRINCIPLE.md */
 static zb_uint16_t running_state;
 static zb_uint8_t display_mode, keypad_lockout;
 static zb_int16_t temp_value = INT16_NONE, temp_min = -4000, temp_max = 12500;
@@ -521,11 +521,11 @@ static zb_uint8_t set_weekly(zb_bufid_t buf)
     if (n > ZB_ZCL_THERMOSTAT_WEEKLY_SCHEDULE_MAX_NUM_OF_TRANSITIONS || !(heat || cool)
         || len < 3u + n * each)
         return ZB_ZCL_STATUS_INVALID_FIELD;
-    gw_change_t ch[ZB_ZCL_THERMOSTAT_WEEKLY_SCHEDULE_MAX_NUM_OF_TRANSITIONS];
+    change_t ch[ZB_ZCL_THERMOSTAT_WEEKLY_SCHEDULE_MAX_NUM_OF_TRANSITIONS];
     for (unsigned k = 0; k < n; k++) {
         const uint8_t *t = &p[3u + k * each];
         ch[k].minute = le16(t);
-        ch[k].centi = (int16_t)le16(&t[2]);  /* the heating one where it comes, else the cooling */
+        ch[k].value = (int16_t)le16(&t[2]);  /* the heating one where it comes, else the cooling */
     }
     radio_core(true);
     const bool ok = net_schedule(to_core(days), n, ch);
@@ -561,7 +561,7 @@ static void get_weekly(zb_bufid_t buf, const zb_zcl_parsed_hdr_t *h)
         return;
     const uint8_t days = p[0];
     radio_core(true);
-    const gw_program_t *z = net_z();
+    const program_t *z = net_z();
     const bool cool = cooling();
     const zb_uint8_t mode = cool ? ZB_ZCL_THERMOSTAT_WEEKLY_SCHEDULE_MODE_FOR_SEQ_COOL
                                  : ZB_ZCL_THERMOSTAT_WEEKLY_SCHEDULE_MODE_FOR_SEQ_HEAT;
@@ -572,7 +572,7 @@ static void get_weekly(zb_bufid_t buf, const zb_zcl_parsed_hdr_t *h)
         unsigned k = 0;
         do {
             unsigned n = 0;
-            while (k + n < GW_PER_DAY && z->day[d][k + n].minute != GW_NONE
+            while (k + n < PER_DAY && z->day[d][k + n].minute != CHANGE_NONE
                    && n < ZB_ZCL_THERMOSTAT_WEEKLY_SCHEDULE_MAX_NUM_OF_TRANSITIONS)
                 n++;
             const zb_bufid_t out = zb_buf_get_out();
@@ -583,13 +583,13 @@ static void get_weekly(zb_bufid_t buf, const zb_zcl_parsed_hdr_t *h)
                                                             (zb_uint8_t)(1u << zd), mode);
             for (unsigned j = 0; j < n; j++, k++)
                 ZB_ZCL_THERMOSTAT_ADD_VALUE_WEEKLY_SCHEDULE(ptr, mode, z->day[d][k].minute,
-                                                           z->day[d][k].centi,
-                                                           z->day[d][k].centi);
+                                                           z->day[d][k].value,
+                                                           z->day[d][k].value);
             ZB_ZCL_THERMOSTAT_SEND_GET_WEEKLY_SCHEDULE_RESP(
                 out, ptr, ZB_ZCL_PARSED_HDR_SHORT_DATA(h).source.u.short_addr,
                 ZB_APS_ADDR_MODE_16_ENDP_PRESENT, ZB_ZCL_PARSED_HDR_SHORT_DATA(h).src_endpoint,
                 ZB_ZCL_PARSED_HDR_SHORT_DATA(h).dst_endpoint, h->profile_id, NULL);
-        } while (k < GW_PER_DAY && z->day[d][k].minute != GW_NONE);
+        } while (k < PER_DAY && z->day[d][k].minute != CHANGE_NONE);
     }
     radio_core(false);
 }

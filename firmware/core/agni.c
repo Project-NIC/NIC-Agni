@@ -225,14 +225,14 @@ void agni_raise(void)
         raised_until = clock_run_s() + 7200u;
 }
 
-const gw_program_t *agni_gateway(void) { return net_z(); }
+const program_t *agni_gateway(void) { return net_z(); }
 const uint8_t *agni_settings(void) { return settings; }
 const uint8_t *agni_key(void) { return key; }
 const uint8_t *agni_salt(void) { return salt; }
 
 bool agni_settings_write(const uint8_t *given)
 {
-    uint8_t s[SETTINGS_SIZE];
+    static uint8_t s[SETTINGS_SIZE];  /* too large for the stack */
     const bool network = given[S_NETWORK] != settings[S_NETWORK];
     memcpy(s, given, SETTINGS_SIZE);
     if (settings_check(s) >= 0)
@@ -253,7 +253,7 @@ bool agni_settings_write(const uint8_t *given)
     /* a new mode, program or temperature sets the set temperature; the rest leaves it */
     if (s[S_MODE] != settings[S_MODE] || s[S_PROGRAM] != settings[S_PROGRAM]
         || memcmp(&s[S_SUN], &settings[S_SUN], 3)
-        || memcmp(&s[S_U1], &settings[S_U1], 4 * U_BYTES))
+        || memcmp(&s[S_P5], &settings[S_P5], 4 * OWN_BYTES))
         period = 0xFFFFFFFFu;
     memcpy(settings, s, SETTINGS_SIZE);
     settings_to_flash(settings, key, salt, found);

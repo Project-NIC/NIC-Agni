@@ -1,12 +1,13 @@
-/* The settings: one byte each, 206 B, the same bytes in the flash (FRAMES.md, The settings). */
+/* The settings: 934 B, a byte each and the programs P5 to P8, the same bytes in the flash
+ * (FRAMES.md, The settings). */
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
-#define SETTINGS_SIZE 206u
-#define SETTINGS_LAYOUT 3u
+#define SETTINGS_SIZE 934u
+#define SETTINGS_LAYOUT 4u
 
 /* The byte of each setting, in the order of FRAMES.md; tests/check_layout.py holds them to it. */
 enum settings_byte {
@@ -16,11 +17,11 @@ enum settings_byte {
     S_LIGHT_S = 19, S_BLINK = 20, S_WINDOW = 21, S_FUNCTION = 22, S_OUTPUT = 23, S_NETWORK = 24,
     S_DCF77 = 25, S_ALARM1 = 26, S_ALARM1_DAYS = 27, S_ALARM1_HOUR = 28, S_ALARM1_MIN = 29,
     S_ALARM2 = 30, S_ALARM2_DAYS = 31, S_ALARM2_HOUR = 32, S_ALARM2_MIN = 33, S_SOUND = 34,
-    S_VOLUME = 35, S_PROGRAM = 36, S_U1 = 37, S_WHEN_OFF = 205
+    S_VOLUME = 35, S_PROGRAM = 36, S_WHEN_OFF = 37, S_P5 = 38
 };
 
-#define U_DAY_BYTES 6u    /* 48 half hours, bit n the half hour from n x 30 min: 1 the sun */
-#define U_BYTES 42u       /* a week from Monday */
+#define OWN_DAY_BYTES 32u  /* a day of P5 to P8: 8 changes of 4 B (programs.h) */
+#define OWN_BYTES 224u     /* a week from Monday */
 
 enum mode { MODE_PROGRAM = 0, MODE_SUN = 1, MODE_MOON = 2, MODE_SNOWFLAKE = 3 };
 enum rights { RIGHTS_FREE = 0, RIGHTS_LIMITS = 1, RIGHTS_LOCKED = 2 };

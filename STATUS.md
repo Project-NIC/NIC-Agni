@@ -23,7 +23,7 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   the processor's day and the open window, the display always showing with its screen, its blink and
   its menu, the sensor, the relay, its bridge and its daily test pulse, heating or cooling on its
   one contact, the five buttons in a cross and their rights, the settings, one byte each, ten
-  programs: four fixed, four of one's own in half hours of the sun and the moon, one from the Zigbee
+  programs: four fixed, four of one's own by changes to the sun and the moon, one from the Zigbee
   gateway and one from Thread's, with their own temperatures, in RAM with a copy of the day, the
   snowflake against frost a mode, the safeguards against tricks, the phone and its password, the
   network, one at a time, what goes over the air, Zigbee's own reports; the cells: their reading, a

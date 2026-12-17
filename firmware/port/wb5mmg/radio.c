@@ -581,11 +581,11 @@ static enum ZclStatusCodeT set_weekly(struct ZbZclClusterT *c, void *arg,
         || !(req->mode_for_seq & (ZCL_THERM_MODE_HEAT_SETPOINT_PRESENT
                                   | ZCL_THERM_MODE_COOL_SETPOINT_PRESENT)))
         return ZCL_STATUS_INVALID_VALUE;
-    gw_change_t ch[ZCL_THERM_NUM_TRANSITIONS_MAX];
+    change_t ch[ZCL_THERM_NUM_TRANSITIONS_MAX];
     for (unsigned k = 0; k < req->num_transitions; k++) {
         ch[k].minute = req->transitions[k].transition_time;
         const struct ZbZclThermTransitionsT *t = &req->transitions[k];
-        ch[k].centi = heat ? t->heat_set_point : t->cool_set_point;
+        ch[k].value = heat ? t->heat_set_point : t->cool_set_point;
     }
     return net_schedule(to_core(req->day_of_week_seq), req->num_transitions, ch)
                ? ZCL_STATUS_SUCCESS : ZCL_STATUS_INVALID_VALUE;
@@ -597,7 +597,7 @@ static enum ZclStatusCodeT get_weekly(struct ZbZclClusterT *c, void *arg,
                                       struct ZbZclAddrInfoT *src)
 {
     (void)arg;
-    const gw_program_t *z = net_z();
+    const program_t *z = net_z();
     const bool cooling = held_any[NET_OUTPUT] && held[NET_OUTPUT] == OUTPUT_COOLING;
     for (unsigned zd = 0; zd < 7; zd++) {
         if (!(req->days_to_return >> zd & 1u))
@@ -610,16 +610,16 @@ static enum ZclStatusCodeT get_weekly(struct ZbZclClusterT *c, void *arg,
             r.day_of_week_seq = (uint8_t)(1u << zd);
             r.mode_for_seq = cooling ? ZCL_THERM_MODE_COOL_SETPOINT_PRESENT
                                      : ZCL_THERM_MODE_HEAT_SETPOINT_PRESENT;
-            while (k < GW_PER_DAY && z->day[d][k].minute != GW_NONE
+            while (k < PER_DAY && z->day[d][k].minute != CHANGE_NONE
                    && r.num_transitions < ZCL_THERM_NUM_TRANSITIONS_MAX) {
                 struct ZbZclThermTransitionsT *t = &r.transitions[r.num_transitions++];
                 t->transition_time = z->day[d][k].minute;
-                t->heat_set_point = cooling ? 0 : z->day[d][k].centi;
-                t->cool_set_point = cooling ? z->day[d][k].centi : 0;
+                t->heat_set_point = cooling ? 0 : z->day[d][k].value;
+                t->cool_set_point = cooling ? z->day[d][k].value : 0;
                 k++;
             }
             (void)ZbZclThermServerGetWeeklySchedRsp(c, src, &r);
-        } while (k < GW_PER_DAY && z->day[d][k].minute != GW_NONE);
+        } while (k < PER_DAY && z->day[d][k].minute != CHANGE_NONE);
     }
     return ZCL_STATUS_SUCCESS_NO_DEFAULT_RESPONSE;
 }
@@ -849,7 +849,7 @@ static bool zigbee_start(void)
     /* heating and cooling both, the output choosing; the week from Monday */
     attr(therm, ZCL_THERM_SVR_ATTR_CONTROL_SEQ_OPER, ZCL_THERM_CONTROL_OPERCOOL_HEAT);
     attr(therm, ZCL_THERM_SVR_ATTR_START_OF_WEEK, 1);
-    attr(therm, ZCL_THERM_SVR_ATTR_NUM_DAILY_TRANSITIONS, GW_PER_DAY);
+    attr(therm, ZCL_THERM_SVR_ATTR_NUM_DAILY_TRANSITIONS, PER_DAY);
     attr(therm, ZCL_THERM_SVR_ATTR_NUM_WEEKLY_TRANSITIONS, 254);  /* PRINCIPLE.md, The counts */
     for (unsigned k = 0; k < NET_ITEMS; k++)
         if (held_any[k])
