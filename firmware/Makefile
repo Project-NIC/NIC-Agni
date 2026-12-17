@@ -14,7 +14,7 @@ WPAN ?=
 WBA ?=
 CORE = $(wildcard core/*.c)
 
-.PHONY: test ports wb5mmg wba5mmg image image-wba image-bm20e image-bm20e-matter clean
+.PHONY: test test-page ports wb5mmg wba5mmg image image-wba image-bm20e image-bm20e-matter clean
 
 test: build/test_core ports
 	./build/test_core
@@ -23,6 +23,15 @@ test: build/test_core ports
 build/test_core: $(CORE) port/host/port_host.c tests/test_core.c core/*.h port/*.h port/host/*.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ $(CORE) port/host/port_host.c tests/test_core.c
+
+# The simulated unit that the page's tests speak to, and those tests (../page/test), which want
+# Node 20 or newer.
+build/unit_host: $(CORE) port/host/port_host.c tests/unit_host.c core/*.h port/*.h port/host/*.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -o $@ $(CORE) port/host/port_host.c tests/unit_host.c
+
+test-page: build/unit_host
+	node --test ../page/test/frames.test.mjs
 
 ports:
 	if [ -n "$(ST)" ]; then $(MAKE) wb5mmg wba5mmg; fi

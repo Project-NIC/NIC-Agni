@@ -76,10 +76,13 @@ The page reads the greeting first. It leaves by disconnecting.
 
 ## The signature
 
-- **The key** is PBKDF2 with HMAC-SHA-256 of the password and the salt, worked out by the page,
-  whose browser has it (Web Crypto; written from memory, **to read**); the count of its rounds is
-  **open**. The unit keeps the key and the salt alone, never the password, and works out nothing
-  slow.
+- **The key** is PBKDF2 with HMAC-SHA-256 of the password and the salt, 600 000 rounds, 32 B, worked
+  out by the page, whose browser has it (Web Crypto, run in Chromium by the page's test). The
+  password goes in as UTF-8 in Unicode's NFC form and has at least 8 characters. The unit keeps the
+  key and the salt alone, never the password, and works out nothing slow. The rounds are OWASP's
+  figure for PBKDF2 with HMAC-SHA-256 (its Password Storage Cheat Sheet); how long they take on a
+  slow phone is **open**. The 8 characters are the least NIST's SP 800-63B allows a password
+  (revision 4, which asks 15 of one that stands alone; here the hold at the unit stands beside it).
 - **Each write's end** carries the first 16 B of HMAC-SHA-256 keyed by the key, over the
   challenge, a counter, the item's number, its length and its bytes. The challenge comes with the
   greeting; the counter, u32, starts at 0 with each greeting and rises with each write taken, so
@@ -91,8 +94,15 @@ The page reads the greeting first. It leaves by disconnecting.
 - **A wrong signature is a wrong try;** after three the window locks for 10 minutes, and every
   frame meanwhile is answered by error 3.
 - **What is read is no secret:** someone listening hears it.
-- **A new password** is item 2 written, signed with the old key. How the first password is set is
-  **open**.
+- **A unit without a password,** as it comes and after a factory reset, has a key and a salt of
+  zeros: the greeting's salt of zeros says so, and the page signs with the key of zeros. Whoever
+  opens the window at the unit can then set it, and its first password.
+- **A new password** is item 2 written, signed with the key before it, the first one with the key of
+  zeros. A key and a salt of zeros written take the password off.
+- **Whoever listens while a password is set or changed hears the new key,** which goes in item 2 as
+  it is, and can sign with it afterwards; the reset button behind the cells' cover clears it
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)). Keeping it from a listener wants a key agreed over
+  the air or Bluetooth's pairing, and the unit has neither.
 
 ## The state
 
@@ -221,4 +231,4 @@ n=43 utc=2026-12-15T06:20:00Z event=output_off
 
 ## Open
 
-- the count of PBKDF2's rounds; how the first password is set.
+- how long PBKDF2's 600 000 rounds take on a slow phone.

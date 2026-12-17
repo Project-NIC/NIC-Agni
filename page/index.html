@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#20262e">
+<title>NIC-Agni</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<header>
+  <h1>NIC-Agni</h1>
+  <button id="connect" type="button">Connect</button>
+</header>
+<p id="status" role="status">Hold Menu on the unit for 5 s, until the Bluetooth sign shows, then
+  press Connect.</p>
+
+<main id="main" hidden>
+  <section id="state-section">
+    <h2>Now</h2>
+    <dl id="state"></dl>
+    <p class="row">
+      <button id="read" type="button">Read again</button>
+      <button id="clock" type="button">Set the clock from this device</button>
+      <button id="output-on" type="button" hidden>Output back on</button>
+    </p>
+  </section>
+
+  <section id="key-section" hidden>
+    <label>This unit's password <input id="key" type="password" autocomplete="off"></label>
+  </section>
+
+  <form id="settings" autocomplete="off">
+    <h2>Settings</h2>
+    <div id="sections"></div>
+    <p class="row save">
+      <button id="save" type="submit" disabled>Save to the unit</button>
+      <button id="undo" type="button" disabled>Back to the unit's</button>
+    </p>
+  </form>
+
+  <details id="password-section">
+    <summary>Password</summary>
+    <p id="password-note"></p>
+    <label>New password <input id="new1" type="password" autocomplete="new-password"></label>
+    <label>Once more <input id="new2" type="password" autocomplete="new-password"></label>
+    <p class="row">
+      <button id="set-password" type="button">Set the password</button>
+      <button id="no-password" type="button" hidden>Take the password off</button>
+    </p>
+  </details>
+
+  <details id="information">
+    <summary>Information</summary>
+    <dl id="versions"></dl>
+    <p class="row">
+      <button id="events" type="button">Events</button>
+      <button id="dips" type="button">Cells' dips</button>
+      <button id="bootlog" type="button">Boot log</button>
+    </p>
+    <pre id="log" hidden></pre>
+    <p class="row"><a id="download" hidden>Save as a file</a></p>
+  </details>
+
+  <details id="unit-section">
+    <summary>Factory reset</summary>
+    <p>Clears the settings, the programs and the password, and takes the unit off its network.
+      The clock and the logs stay.</p>
+    <p class="row"><button id="factory" type="button" class="danger">Factory reset</button></p>
+  </details>
+</main>
+</body>
+</html>

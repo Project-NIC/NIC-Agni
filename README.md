@@ -20,8 +20,9 @@ them, and no code to find on the internet unlocks them.
 </div>
 
 > ⚠️ **Concept 0.3:** the requirements, the principle and the parts are chosen, and the firmware is
-> written for the three versions of the module and compiles; no board is drawn, the phone's page is
-> not written, no unit is made and the firmware has run on none.
+> written for the three versions of the module and compiles; the phone's page is written and tested
+> on a computer against the firmware; no board is drawn, no unit is made, and neither the firmware
+> nor the page has run on one.
 
 ## What it is
 
@@ -84,6 +85,7 @@ The pages are in English.
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
 | [`WBA5MMG.md`](WBA5MMG.md), [`BM20E.md`](BM20E.md) | the second and the third version: what differs on their modules, the pins, the sleep, the port and the radio |
 | [`FRAMES.md`](FRAMES.md) | what goes between the phone's page and the unit, byte by byte |
+| [`page/`](page/) | the phone's page: plain HTML and JavaScript using Web Bluetooth; what it does and how it is tested in its [`README.md`](page/README.md) |
 | [`firmware/`](firmware/) | the firmware of the three versions: the core in C and a port for each module; how it is built and tested in its [`README.md`](firmware/README.md) |
 | [`WHY.md`](WHY.md) | what was weighed and left, and why |
 | [`NAMES.md`](NAMES.md) | the name, and what it comes from |

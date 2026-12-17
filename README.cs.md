@@ -20,8 +20,9 @@ z internetu je neodemkne.
 </div>
 
 > ⚠️ **Koncept 0.3:** požadavky, princip a součástky jsou vybrané a firmware je napsaný pro tři
-> verze modulu a dá se přeložit; žádná deska není nakreslená, stránka pro telefon není napsaná,
-> žádné zařízení není postavené a firmware na žádném neběžel.
+> verze modulu a dá se přeložit; stránka pro telefon je napsaná a na počítači vyzkoušená proti
+> firmwaru; žádná deska není nakreslená, žádné zařízení není postavené a firmware ani stránka na
+> žádném neběžely.
 
 ## Co to je
 
@@ -82,6 +83,7 @@ Stránky jsou v angličtině.
 | [`PARTS.md`](PARTS.md) | součástky proti požadavkům, které splňují |
 | [`WBA5MMG.md`](WBA5MMG.md), [`BM20E.md`](BM20E.md) | druhá a třetí verze: co se na jejich modulech liší, vývody, spánek, port a rádio |
 | [`FRAMES.md`](FRAMES.md) | co jde mezi stránkou v telefonu a jednotkou, bajt po bajtu |
+| [`page/`](page/) | stránka pro telefon: prosté HTML a JavaScript s Web Bluetooth; co umí a jak se zkouší, je v jejím [`README.md`](page/README.md) |
 | [`firmware/`](firmware/) | firmware tří verzí: jádro v C a port pro každý modul; jak se překládá a zkouší, v jeho [`README.md`](firmware/README.md) |
 | [`WHY.md`](WHY.md) | co se zvažovalo a opustilo, a proč |
 | [`NAMES.md`](NAMES.md) | jméno a odkud pochází |

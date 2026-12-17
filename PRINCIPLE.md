@@ -1005,11 +1005,13 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 
 - **A web page using Web Bluetooth,** in Chrome or Edge, installed as an app: after it is installed
   once, it works without the internet; only the data go over the air. A QR code on the box leads to
-  the page.
+  the page. The page is in [`page/`](page/README.md); where it is served from is **open**.
 - **The password is never sent:** each write carries a signature, an HMAC keyed by a key the page
   works out from the password, over a random number the unit gave and the data; the unit checks it.
-  Someone listening hears the program but cannot change it. Phones with Bluetooth 4.0 serve; no
-  pairing is needed.
+  Someone listening hears the program but cannot change it, unless they listened while the password
+  was set ([`FRAMES.md`](FRAMES.md#the-signature)). A unit as it comes has none: whoever opens the
+  window at the unit sets it, and its first password. Phones with Bluetooth 4.0 serve; no pairing is
+  needed.
 - **Three wrong tries lock the window** for 10 minutes.
 - **The page asks only when the person acts,** opening a screen or saving; it never refreshes by
   itself, so a page left lying goes quiet and the unit ends the connection

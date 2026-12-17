@@ -3,8 +3,9 @@
 # Status
 
 **Concept 0.3:** the requirements, the principle and the parts are chosen, and the firmware is
-written for the three versions of the module and compiles; no board is drawn, the phone's page is
-not written, no unit is made and the firmware has run on none.
+written for the three versions of the module and compiles; the phone's page is written and tested on
+a computer against the firmware; no board is drawn, no unit is made, and neither the firmware nor
+the page has run on one.
 
 ↑ [NIC-Agni](README.md)
 
@@ -14,7 +15,8 @@ not written, no unit is made and the firmware has run on none.
 
 Nothing is built and nothing has run on hardware, and the board is not drawn. How the unit works
 is in [`PRINCIPLE.md`](PRINCIPLE.md); the firmware compiles for each version, and its core is
-tested on a computer ([`firmware/`](firmware/README.md)).
+tested on a computer ([`firmware/`](firmware/README.md)), the phone's page against it
+([`page/`](page/README.md)).
 
 ## What is closed
 
@@ -118,9 +120,9 @@ tested on a computer ([`firmware/`](firmware/README.md)).
 - **the screen and the menu:** the menus below the main one; the open window's fall and time,
   fixed in the firmware,
 - **the settings:** the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
-- **the frames** ([`FRAMES.md`](FRAMES.md)): the count of PBKDF2's rounds, how the first password is
-  set; the connection's intervals, idle and while frames come, and whether Chrome on Android and
-  Windows grants them,
+- **the frames** ([`FRAMES.md`](FRAMES.md)): how long PBKDF2's rounds take on a slow phone; the
+  connection's intervals, idle and while frames come, and whether Chrome on Android and Windows
+  grants them,
 - **the firmware on a unit:** it has run on none; what each port leaves open is in
   [`WBA5MMG.md`](WBA5MMG.md#open) and [`BM20E.md`](BM20E.md#open),
 - **the BM20E:** which antennas its certifications cover, the antenna's gain and the cable's loss,
@@ -128,7 +130,9 @@ tested on a computer ([`firmware/`](firmware/README.md)).
   Matter's SDK does not keep; which gateways set the time and write a binding; Matter's
   certification, the unit carrying the test certificates and the test setup code of Nordic's
   thermostat until then; MCUboot's signing key, its own key for debugging in the builds,
-- **the phone's page,** not written,
+- **the phone's page** ([`page/`](page/README.md)): it has spoken to no unit and through no phone's
+  Bluetooth; where it is served from, and so where the box's QR code leads; the firmware's update
+  through it, not written,
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
   box closed tight wants the sensor at the board's edge behind a membrane.
 
