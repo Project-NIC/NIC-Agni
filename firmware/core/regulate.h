@@ -13,7 +13,7 @@
 void regulate_start(uint32_t now);
 /* The cover taken off: the relay reset while the cells are still in, and off until it is back. */
 void regulate_lid(uint32_t now);
-/* The hysteresis is even about the set temperature, by 0.05 C: the heating starts at the set
+/* The hysteresis is even about the set temperature, by 0.1 C: the heating starts at the set
  * temperature less it or below, stops at the set temperature plus it or above. may_switch is
  * false for a thermometer; window_on where the open window is switched on. */
 #define NO_FROST INT16_MIN  /* the output off by hand heats for nothing */

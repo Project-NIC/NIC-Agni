@@ -16,7 +16,7 @@ void settings_defaults(uint8_t s[SETTINGS_SIZE])
     s[S_SUN] = 42;
     s[S_MOON] = 34;
     s[S_SNOW] = 14;
-    s[S_HYST] = 5;            /* +-0.25 C by 0.05; +-0.1 to +-5 C */
+    s[S_HYST] = 2;            /* +-0.2 C by 0.1; +-0.1 to +-5 C */
     s[S_LOWEST] = 10;
     s[S_HIGHEST] = 60;
     s[S_ZONE] = 1;            /* +1 Prague */
@@ -43,7 +43,7 @@ int settings_check(const uint8_t s[SETTINGS_SIZE])
 {
     static const struct { uint8_t at, lo, hi; } range[] = {
         {S_LAYOUT, SETTINGS_LAYOUT, SETTINGS_LAYOUT}, {S_MODE, 0, 3}, {S_SUN, 10, 60},
-        {S_MOON, 10, 60}, {S_SNOW, 10, 34}, {S_HYST, 2, 100}, {S_LOWEST, 10, 60},
+        {S_MOON, 10, 60}, {S_SNOW, 10, 34}, {S_HYST, 1, 50}, {S_LOWEST, 10, 60},
         {S_HIGHEST, 10, 60},
         {S_RIGHTS, 0, 2}, {S_SHOWN, 0, 3}, {S_UNITS, 0, 1}, {S_HOURS, 0, 1}, {S_SUMMER, 0, 1},
         {S_LIGHT, 0, 2}, {S_DYNAMIC, 0, 1}, {S_BLINK, 0, 1}, {S_WINDOW, 0, 1},

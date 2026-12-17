@@ -101,7 +101,7 @@ static const row_t temps_rows[] = {
     {SUN, K_TEMP, S_SUN, 10, 60, NULL, 0},
     {MOON, K_TEMP, S_MOON, 10, 60, NULL, 0},
     {SNOW, K_TEMP, S_SNOW, 10, 34, NULL, 0},
-    {"Hysteresis", K_HYST, S_HYST, 2, 100, NULL, 0},
+    {"Hysteresis", K_HYST, S_HYST, 1, 50, NULL, 0},
     {"Offset", K_OFFSET, S_OFFSET, -30, 30, NULL, 0},
 };
 static const row_t clock_rows[] = {
@@ -459,7 +459,9 @@ static void value(const row_t *r, const int16_t *v, text_t *t)
             ts(t, v[0] >= 0 && v[0] <= r->hi ? ((const char *const *)r->more)[v[0]] : "?");
         break;
     case K_TEMP: temp(t, v[0] * 50); break;
-    case K_HYST: ts(t, PM); fixed(t, in_unit(v[0] * 5, true), 2, false); ts(t, DEG); break;
+    case K_HYST:
+        ts(t, PM); fixed(t, round_to(in_unit(v[0] * 10, true), 10), 1, false); ts(t, DEG);
+        break;
     case K_OFFSET: fixed(t, round_to(in_unit(v[0] * 10, true), 10), 1, true); unit(t); break;
     case K_NUMBER: tu(t, (uint16_t)v[0], 1); ts(t, r->more); break;
     case K_PERCENT: tu(t, (uint16_t)v[0] * 10u, 1); tc(t, '%'); break;

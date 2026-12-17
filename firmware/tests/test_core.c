@@ -255,37 +255,37 @@ int main(void)
     CHECK(now.centi == 1800);
     CHECK(programs_now(s, &gw, false, 0, 7 * 60).centi == SET_HOLD);  /* stopped: holds */
 
-    /* the hysteresis, even about the set temperature: 21 C at +-0.25 C */
+    /* the hysteresis, even about the set temperature: 21 C at +-0.2 C */
     regulate_start(at(0));
     CHECK(!host.relay && !regulate_heating());
-    regulate_tick(2076, 2100, NO_FROST, 5, true, false, at(0));
+    regulate_tick(2081, 2100, NO_FROST, 2, true, false, at(0));
     CHECK(!regulate_heating());
-    regulate_tick(2075, 2100, NO_FROST, 5, true, false, at(0));
+    regulate_tick(2080, 2100, NO_FROST, 2, true, false, at(0));
     CHECK(regulate_heating() && host.relay);
-    regulate_tick(2124, 2100, NO_FROST, 5, true, false, at(0));
+    regulate_tick(2119, 2100, NO_FROST, 2, true, false, at(0));
     CHECK(regulate_heating());
-    regulate_tick(2125, 2100, NO_FROST, 5, true, false, at(0));
+    regulate_tick(2120, 2100, NO_FROST, 2, true, false, at(0));
     CHECK(!regulate_heating() && !host.relay);
-    regulate_tick(2000, 2100, NO_FROST, 20, true, false, at(0));  /* at +-1 C it starts at 20 C */
+    regulate_tick(2000, 2100, NO_FROST, 10, true, false, at(0));  /* at +-1 C it starts at 20 C */
     CHECK(regulate_heating());
-    regulate_tick(2000, 2100, NO_FROST, 20, false, false, at(0)); /* a thermometer: off */
+    regulate_tick(2000, 2100, NO_FROST, 10, false, false, at(0)); /* a thermometer: off */
     CHECK(!regulate_heating());
-    regulate_tick(2000, 2100, NO_FROST, 20, true, false, at(0));
+    regulate_tick(2000, 2100, NO_FROST, 10, true, false, at(0));
     regulate_off(true);                   /* the output off by hand */
-    regulate_tick(2000, 2100, NO_FROST, 20, true, false, at(0));
+    regulate_tick(2000, 2100, NO_FROST, 10, true, false, at(0));
     CHECK(!regulate_heating() && !host.relay);
     regulate_off(false);
-    regulate_tick(2000, 2100, NO_FROST, 20, true, false, at(0));
+    regulate_tick(2000, 2100, NO_FROST, 10, true, false, at(0));
     CHECK(regulate_heating());
 
     /* the open window: 2 C in a minute stops it for 20 min, or until the room is back */
     regulate_start(at(1000));
     for (uint32_t t = 1000; t <= 1060; t += 10)
-        regulate_tick(t < 1060 ? 2000 : 1800, 2100, NO_FROST, 5, true, true, at(t));
+        regulate_tick(t < 1060 ? 2000 : 1800, 2100, NO_FROST, 2, true, true, at(t));
     CHECK(regulate_window() && !regulate_heating());
-    regulate_tick(1800, 2100, NO_FROST, 5, true, true, at(1000 + 60 + 20 * 60 - 10));
+    regulate_tick(1800, 2100, NO_FROST, 2, true, true, at(1000 + 60 + 20 * 60 - 10));
     CHECK(regulate_window());
-    regulate_tick(1800, 2100, NO_FROST, 5, true, true, at(1000 + 60 + 20 * 60));
+    regulate_tick(1800, 2100, NO_FROST, 2, true, true, at(1000 + 60 + 20 * 60));
     CHECK(!regulate_window() && regulate_heating());
 
     /* the test pulse: only where the relay has not switched for 24 hours */
@@ -300,26 +300,26 @@ int main(void)
     regulate_test(at(5000 + 2 * 86400));
     CHECK(host.pulses == pulses + 2);
 
-    /* cooling, the heating turned over: 21 C at +-0.25 C cools from 21.25 C to 20.75 C */
+    /* cooling, the heating turned over: 21 C at +-0.2 C cools from 21.2 C to 20.8 C */
     settings_defaults(s);
     s[S_OUTPUT] = OUTPUT_COOLING;
     CHECK(settings_check(s) == -1);
     s[S_MODE] = MODE_SNOWFLAKE;
     CHECK(settings_check(s) == S_MODE);
     regulate_start(at(0));
-    regulate_tick(-2124, -2100, NO_FROST, 5, true, false, at(0));
+    regulate_tick(-2119, -2100, NO_FROST, 2, true, false, at(0));
     CHECK(!regulate_heating());
-    regulate_tick(-2125, -2100, NO_FROST, 5, true, false, at(0));
+    regulate_tick(-2120, -2100, NO_FROST, 2, true, false, at(0));
     CHECK(regulate_heating() && host.relay);
-    regulate_tick(-2075, -2100, NO_FROST, 5, true, false, at(0));
+    regulate_tick(-2080, -2100, NO_FROST, 2, true, false, at(0));
     CHECK(!regulate_heating() && !host.relay);
     settings_defaults(s);
 
-    s[S_HYST] = 1;                        /* +-0.1 to +-5 C: 2 to 100 */
+    s[S_HYST] = 0;                        /* +-0.1 to +-5 C: 1 to 50 */
     CHECK(settings_check(s) == S_HYST);
-    s[S_HYST] = 101;
+    s[S_HYST] = 51;
     CHECK(settings_check(s) == S_HYST);
-    s[S_HYST] = 100;
+    s[S_HYST] = 50;
     CHECK(settings_check(s) == -1);
     settings_defaults(s);
 
@@ -379,21 +379,21 @@ int main(void)
     new_cells();
     regulate_start(at(0));
     host.pulse_mv = 2050;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(10));
+    regulate_tick(2000, 2100, NO_FROST, 2, true, false, at(10));
     CHECK(cells_state() == CELLS_EMPTY && cells_spent() && !host.relay && !regulate_heating());
     host.pulse_mv = 3100;                 /* a cut switching: a reset once a minute */
     new_cells();
     regulate_start(at(0));
     host.cut = true;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(10));
+    regulate_tick(2000, 2100, NO_FROST, 2, true, false, at(10));
     CHECK(cells_state() == CELLS_EMPTY && !cells_spent());
     pulses = host.pulses;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(60));
+    regulate_tick(2000, 2100, NO_FROST, 2, true, false, at(60));
     CHECK(host.pulses == pulses);
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(70));
+    regulate_tick(2000, 2100, NO_FROST, 2, true, false, at(70));
     CHECK(host.pulses == pulses + 1 && !cells_spent());
     host.cut = false;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(130));
+    regulate_tick(2000, 2100, NO_FROST, 2, true, false, at(130));
     CHECK(host.pulses == pulses + 2 && !host.relay && cells_spent());
     new_cells();                          /* a cut test pulse finds it reset already */
     regulate_start(at(0));
@@ -407,7 +407,7 @@ int main(void)
     new_cells();
     regulate_start(at(0));
     host.pulse_mv = 2900;
-    regulate_tick(2000, 2100, NO_FROST, 5, true, false, at(10));
+    regulate_tick(2000, 2100, NO_FROST, 2, true, false, at(10));
     cells_room(2000);
     cells_tick();
     cells_tick();
@@ -423,7 +423,7 @@ int main(void)
     CHECK(!host.relay);                   /* 20 C under the moon's 17 C */
     clock_set(850543200u);
     agni_wake(AGNI_TICK);
-    CHECK(agni_set() == 2100 && host.relay);  /* 20 C under the sun's 21 C less 0.25 C */
+    CHECK(agni_set() == 2100 && host.relay);  /* 20 C under the sun's 21 C less 0.2 C */
     for (unsigned i = 0; i < 86400 / AGNI_TICK_S; i++) {  /* a day of wakes runs through */
         go(AGNI_TICK_S);
         agni_wake(AGNI_TICK);

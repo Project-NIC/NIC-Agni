@@ -120,7 +120,7 @@ static void watch_window(int16_t room, bool on)
 void regulate_tick(int16_t room_centi, int16_t set_centi, int16_t frost_centi, uint8_t hyst,
                    bool may_switch, bool window_on, uint32_t now)
 {
-    const int16_t h = (int16_t)(hyst * 5);
+    const int16_t h = (int16_t)(hyst * 10);
     bool want = heating;
 
     if (spent()) {

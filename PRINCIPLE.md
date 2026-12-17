@@ -428,7 +428,7 @@ room's humidity; a line, and the bar of symbols at the foot.
 | menu | its rows |
 |---|---|
 | the program | *Runs*, P1 to T; then P1 to T, each opening its days, U1 to U4 with *Copy*; Z and T open their lists |
-| the temperatures | the sun, the moon and the snowflake by their symbols, by 0.5 °C; the hysteresis, ± by 0.05 °C; the sensor's offset, by 0.1 °C |
+| the temperatures | the sun, the moon and the snowflake by their symbols, by 0.5 °C; the hysteresis, ± by 0.1 °C; the sensor's offset, by 0.1 °C |
 | the clock | the time and the date, by their fields; 24 or 12 hours; the zone, as UTC+1; summer time, off or auto; DCF77 where it is found |
 | the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; the sound, 1 to 4; the volume, 1 to 4 |
 | the display | the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
@@ -616,7 +616,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | U1 to U4 | each a week, each day 48 half hours, each the sun or the moon | each the sun from 6:00 to 22:00 | yes | no |
 | Z | the Zigbee gateway's weekly schedule, as it sends it: up to 48 changes a day, each a time to the minute and a temperature | empty | no | yes |
 | the set temperature | the sun's or the moon's, or Z's own; the arrows change it until the program next changes, and in Z the gateway too; in the sun's, the moon's or the snowflake's mode, which no program changes, until the mode is changed | from the program | yes; within limits too | in Z |
-| the hysteresis | ± about the set temperature, ±0.1 to ±5 °C by 0.05 °C, as the heating wants | ±0.25 °C | yes | no |
+| the hysteresis | ± about the set temperature, ±0.1 to ±5 °C by 0.1 °C, as the heating wants | ±0.2 °C | yes | no |
 | the sensor's offset | ±3 °C, by 0.1 °C | 0 | yes | no |
 | the lowest and the highest temperature | the range of *within limits*, by 0.5 °C | the whole range, 5 to 30 °C | no | yes |
 | the buttons' rights | free, within limits, locked | free | no | yes |
@@ -686,10 +686,12 @@ on Zigbee, every 7.5 s.
   Sunday of October (Directive 2000/84/EC, articles 2 and 3); off holds winter time, should summer
   time be dropped.
 - **The hysteresis is even about the set temperature,** as Computherm's Q7 has it (its manual,
-  1 and 3.4: ±0.1, ±0.2 or ±0.3 °C) and Salus's RT510 (its installation manual, the DIP switches:
-  ±0.5 or ±0.25 °C): the heating starts at the set temperature less the hysteresis or below and
-  stops at the set temperature plus it or above, and between them stays as it is. At 21 °C and
-  ±0.25 °C it starts at 20.75 °C and stops at 21.25 °C.
+  1 and 3.4: ±0.1, ±0.2 as it comes, or ±0.3 °C) and Salus's RT510 (its installation manual, the
+  DIP switches: ±0.5 or ±0.25 °C): the heating starts at the set temperature less the hysteresis
+  or below and stops at the set temperature plus it or above, and between them stays as it is. At
+  21 °C and ±0.2 °C it starts at 20.8 °C and stops at 21.2 °C. It is set by 0.1 °C and no finer:
+  the sensor's readings at medium repeatability scatter by 0.07 °C (SHT4x datasheet V7.3,
+  table 2).
 - **Cooling is the heating turned over,** as Computherm's Q7 has both on the same contact (its
   manual, 3.3): the unit turns the room's and the set temperature over and regulates as it heats,
   so the contact closes at the set temperature plus the hysteresis or above and opens at the set

@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #define SETTINGS_SIZE 206u
-#define SETTINGS_LAYOUT 2u
+#define SETTINGS_LAYOUT 3u
 
 /* The byte of each setting, in the order of FRAMES.md; tests/check_layout.py holds them to it. */
 enum settings_byte {
