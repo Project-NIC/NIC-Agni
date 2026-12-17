@@ -655,9 +655,12 @@ on Zigbee, every 7.5 s.
     rest: P1 Monday to Friday 7–9 and 18–23, Saturday and Sunday 8–23; P2 Monday to Friday 7–9,
     12–14 and 18–23, Saturday and Sunday 8–23; P3 Monday to Friday 7–19, the weekend the moon; P4
     from Friday 13:00 to Monday 7:00.
-  - **U1 to U4, one's own,** each a grid of half hours, as a cheap thermostat has it: 48 a day from
-    Monday, each the sun or the moon; set at the unit and from the phone, as the sun's and the
-    moon's temperatures are, and by no gateway.
+  - **U1 to U4, one's own,** each a grid of half hours, the unit's own way: 48 a day from Monday,
+    each the sun or the moon, so a day holds up to 48 changes in 6 B. The thermostats read allow
+    fewer: Danfoss's TP5000 Si 2, 4 or 6 a day (its guide, option 40), Salus's RT510 six (its
+    manual, the programmes), Computherm's Q7 one fixed and six free (its manual, 1), Watts 760 up
+    to 12 (its guide N304/R04, page 1). They are set at the unit and from the phone, as the sun's
+    and the moon's temperatures are, and by no gateway.
   - **Z from the Zigbee gateway,** a week of its own times and temperatures, kept as it comes and
     run by the unit while the gateway is away: up to 48 changes a day, each a time to the minute
     and a temperature by 0.01 °C, a day's changes in time order, the temperatures within 5 to

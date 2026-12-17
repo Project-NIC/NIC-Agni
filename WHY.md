@@ -272,7 +272,7 @@ own LCD controller.
 ## The program and the settings
 
 - **A program of times and temperatures, by 10 minutes** — a grid of half hours, each the sun or
-  the moon, as a cheap thermostat has it, is read at a glance; two temperatures serve.
+  the moon, is read at a glance; two temperatures serve.
 - **Frost protection as a step of the grid** — a building lowered to frost for a night must be
   heated through again; the snowflake is a mode, all day.
 - **An emergency temperature while the clock is not set** — a normal thermostat has none; the
