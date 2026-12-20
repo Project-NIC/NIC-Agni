@@ -3,8 +3,8 @@
 # Status
 
 **Concept 0.3:** the requirements, the principle and the parts are chosen, and the firmware is
-written for the three versions of the module and compiles; the phone's page is written and tested on
-a computer against the firmware; no board is drawn, no unit is made, and neither the firmware nor
+written for Fanstel's BM20E and compiles; the phone's page is written and tested on a computer
+against the firmware; no board is drawn, no unit is made, and neither the firmware nor
 the page has run on one.
 
 ↑ [NIC-Agni](README.md)
@@ -14,7 +14,7 @@ the page has run on one.
 ---
 
 Nothing is built and nothing has run on hardware, and the board is not drawn. How the unit works
-is in [`PRINCIPLE.md`](PRINCIPLE.md); the firmware compiles for each version, and its core is
+is in [`PRINCIPLE.md`](PRINCIPLE.md); the firmware compiles, and its core is
 tested on a computer ([`firmware/`](firmware/README.md)), the phone's page against it
 ([`page/`](page/README.md)).
 
@@ -34,26 +34,24 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
   at every pulse against their own values when put in, and a pulse cut before the converter stops;
   one board, the cells at its edge, one lid switch as a changeover, the rail held through a change
   of cells, the terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a
-  box of ABS; the pins, VCOM from the low-power timer, the clock kept on VBAT, three cases at a
-  start, a factory reset, with the front off too, the sensor's fault, joining a network and leaving
-  it, two alarms on a piezo, the clock by DCF77 optional; the flash: the program's room, the
-  settings kept always, the logs in rings, updates over Bluetooth, the radio's core's through FUS;
+  box of ABS; the pins, VCOM from the processor's timer, the clock kept through a change of cells,
+  three cases at a start, a factory reset, with the front off too, the sensor's fault, joining a
+  network and leaving it, two alarms on a piezo, the clock by DCF77 optional; the flash: the
+  program's room, the settings kept always, the logs in rings, updates by MCUboot over Bluetooth;
   the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
-- its parts: the processor in ST's module, its radio stack, the modules of the other versions, the
-  converter, the polarity guard, the relay, the relay's bridge, the sensor with its membrane, the
-  light sensor, the display and its switch, the cells' divider and its switch, the converter's
-  inductor and capacitors, the rail's capacitors, the module's capacitors, the terminals, the
-  buttons, the lid switch, the alarm's piezo ([`PARTS.md`](PARTS.md)),
+- its parts: the processor in Fanstel's module BM20E, its antenna, its radio stacks, the converter,
+  the polarity guard, the relay, the relay's bridge, the sensor with its membrane, the light sensor,
+  the display and its switch, the cells' divider and its switch, the converter's inductor and
+  capacitors, the rail's capacitors, the terminals, the buttons, the lid switch, the alarm's piezo
+  and its bridge, the USB connector, its diode and its guards against static
+  ([`PARTS.md`](PARTS.md)),
 - the operating range, −20 to +40 °C, and lithium cells alone below −18 °C
   ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
-- the module: its step-down converter running with the radio and its 4.7 µF, its pads, ST's errata
-  on the crystal ([`PRINCIPLE.md`](PRINCIPLE.md)),
-- three versions, the board the same but for the module: ST's STM32WB5MMG and STM32WBA5MMG with
-  Bluetooth and Zigbee, Fanstel's BM20E with Nordic's nRF54LM20A and Bluetooth, and Zigbee or Thread
-  with Matter, its antenna on a u.FL cable; their pins, their sleep, their ports and their radios
-  ([`WBA5MMG.md`](WBA5MMG.md), [`BM20E.md`](BM20E.md)),
+- the module, Fanstel's BM20E with Nordic's nRF54LM20A: Bluetooth, and Zigbee or Thread with
+  Matter, its antenna on a u.FL cable; its pads, its pins, its sleep, its port and its radio
+  ([`BM20E.md`](BM20E.md)),
 - the firmware: the core in plain C, with the menu, Identify, the setup code as a QR code and On or
-  Off to bound devices, and a port for each version on its chip maker's stacks; on the BM20E two
+  Off to bound devices, and the BM20E's port on Nordic's nRF Connect SDK, two
   programs, Zigbee's and Thread's with Matter, swapped by MCUboot
   ([`firmware/`](firmware/README.md)),
 - the sums: the current drawn, switching most, the peak and the relay's coil
@@ -63,7 +61,8 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
 
 - **the parts still open** in [`PARTS.md`](PARTS.md): the front light, not fitted: the light
   itself, measured on a piece, its resistance and its MOSFET's leakage,
-- **the alarm's piezo:** its sound at 6.6 V from peak to peak and its volumes by ear,
+- **the alarm's piezo:** its sound at 6.6 V from peak to peak, its volumes and its tones below
+  4.25 kHz, by ear ([`PRINCIPLE.md`](PRINCIPLE.md#the-sensor)),
 - **the rail through a change of cells:** whether the converter draws from its output with its
   input gone (a question to TI), and what the rail's capacitors leak at 3.3 V (a question to
   Samsung),
@@ -76,7 +75,8 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
   it meets at 77.5 kHz,
 - **the light sensor:** the threshold as it comes, how the brightness rises from it to the dark,
   its window in the box, and how much of the front light's own light reaches it,
-- **the maxima outside 25 °C:** the processor in Stop 2 at 40 °C (DS11929 table 43 gives none) and
+- **the maxima:** the processor's currents, which Nordic gives as typical at 25 °C alone
+  (datasheet v1.0, 11.2.1), and
   the display's currents at −20 and +40 °C,
 - **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
   for 20 ms, the coil, the radio and the front light kept apart, the converter's input limited to
@@ -88,29 +88,22 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
   (23 °C taken),
 - **the test pulse:** whether it is heard, and whether TE's sheet says anything of a pulse the way
   the relay stands,
-- **the module:** which revision of the chip a bought module carries, Y or X: ST's errata of the
-  module names both variants and no more (ES0525 Rev 3, table 1); on Y the firmware leaves the
-  processor's converter in bypass, and the unit on a network then draws some 55 µA instead of
-  45 µA,
-- **the radio's core's loader:** which version of it a bought module carries, and the size of
-  the data section that a stack of ST's newer format keeps below itself (AN5185 Rev 15, 2.1,
-  2.2),
-- **the rail's ripple at the module:** ST's limits on VDD, 15 mV from peak to peak up to 50 kHz
-  and less above (AN5165 Rev 11, 6.1.1, table 7), against the converter's 15–40 mV with 22 µF
-  (TI SLVSET3D, figures 8-14, 8-15), which the rail's 72–90 µF lower by an amount TI does not
-  give; ST's remedy is 2.2 Ω before 10 µF at the module,
-- **the radio's most when sending:** ST gives 12.7 mA at +6 dBm as typical alone, and the sums
-  take it,
+- **the module's idle current:** Fanstel's 6.39 and 6.94 µA, its state not given, against
+  Nordic's 4.3 µA asleep that the sums take ([`BM20E.md`](BM20E.md#open)),
+- **the rail's ripple at the module:** Nordic's limit on VDD, not read, against the converter's
+  15–40 mV with 22 µF (TI SLVSET3D, figures 8-14, 8-15), which the rail's 72–90 µF lower by an
+  amount TI does not give,
+- **the radio's most when sending:** Nordic gives 10.9 mA at +8 dBm as typical alone (datasheet
+  v1.0, 11.2.1.6), and the sums take it,
 - **the network:** how a weekly schedule of more than 10 changes a day comes over several commands,
   which the ZCL leaves unsaid ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)); what the gateway is to
-  see of a holiday, for which the ZCL's Thermostat has no attribute; whether ST's stack polls by
+  see of a holiday, for which the ZCL's Thermostat has no attribute; whether ZBOSS polls by
   itself; whether the frame counter lets the unit back on after an unexpected reset; how long one
-  wake to the parent takes, from ST's figures (10 ms assumed in the sums); the parent's timeout of
+  wake to the parent takes (10 ms assumed in the sums); the parent's timeout of
   the gateway used; how the gateway's settings are secured; how the gateway takes back a unit silent
-  for days after its cells are changed; which address ST's stack names when a gateway removes the
+  for days after its cells are changed; which address ZBOSS names when a gateway removes the
   unit; whether a Bluetooth listener that listens only part of the time hears the unit's three
-  advertisements a minute, and whether on ST's stack the first of the three already carries the
-  values,
+  advertisements a minute, and whether the first of the three already carries the values,
 - **direct binding** to a radiator valve, an electric heater or a relay: which devices take the
   unit's On and Off, and on Thread which gateways write the binding,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
@@ -123,8 +116,8 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
 - **the frames** ([`FRAMES.md`](FRAMES.md)): how long PBKDF2's rounds take on a slow phone; the
   connection's intervals, idle and while frames come, and whether Chrome on Android and Windows
   grants them,
-- **the firmware on a unit:** it has run on none; what each port leaves open is in
-  [`WBA5MMG.md`](WBA5MMG.md#open) and [`BM20E.md`](BM20E.md#open),
+- **the firmware on a unit:** it has run on none; what its port leaves open is in
+  [`BM20E.md`](BM20E.md#open),
 - **the BM20E:** which antennas its certifications cover, the antenna's gain and the cable's loss,
   and where it is sold in small quantities, asked of Fanstel; the schedule T over Matter, which
   Matter's SDK does not keep; which gateways set the time and write a binding; Matter's
@@ -133,6 +126,9 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
 - **the phone's page** ([`page/`](page/README.md)): it has spoken to no unit and through no phone's
   Bluetooth; where it is served from, and so where the box's QR code leads; the firmware's update
   through it, not written,
+- **the USB connector:** D1's reverse current at the cells' 3.6 V, measured on the first unit, and
+  what reaches VBUS, 6.0 V at most, behind the SMF5.0A in a strike, which neither sheet gives;
+  MCUboot's recovery over USB, not built,
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
   box closed tight wants the sensor at the board's edge behind a membrane.
 
@@ -145,7 +141,7 @@ What only a built unit can tell:
   whether the cut at 1.8 V comes in time,
 - what the cells' divider leaks at the cells' voltage, the sums taking 1 µA for each MOSFET,
 - the capacitors' leakage at their voltage, after hours under voltage,
-- the processor asleep in a warm room, and on a Zigbee network with ST's dynamic stack,
+- the processor asleep in a warm room, and on a Zigbee network with ZBOSS,
 - what the radio draws sending, and what the converter takes from the cells at the radio's and the
   front light's peaks, against its limit of 100 mA,
 - the sensor's place in the box and the offset it needs,

@@ -64,7 +64,7 @@ test('a unit as it comes: read, set and read back', async () => {
   await assert.rejects(link.read(ITEM.GREETING), /does not answer/);  // no window yet
   await unit.line('open');
   const g = await link.greet();
-  assert.deepEqual([g.protocol, g.firmware, g.layout, g.password], [1, '0.3.0', 5, false]);
+  assert.deepEqual([g.protocol, g.firmware, g.layout, g.password], [1, '0.3.0', 6, false]);
 
   let state = await link.state();
   assert.deepEqual([state.room, state.humidity, state.set, state.clock], [20.5, 45, 17, 0]);

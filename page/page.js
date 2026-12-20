@@ -47,6 +47,8 @@ const number = (lo, hi, step, perUnit, unit = '', isSigned = false) =>
   ({kind: 'number', lo, hi, step, perUnit, unit, isSigned});
 const degrees = (lo, hi) => number(lo / 2, hi / 2, 0.5, 2, '°C');
 const choice = (...words) => ({kind: 'choice', words});
+const valued = (...pairs) =>  // a choice whose bytes are not 0, 1, 2 ...
+  ({kind: 'choice', words: pairs.map((p) => p[1]), values: pairs.map((p) => p[0])});
 const onOff = choice('off', 'on');
 
 const SECTIONS = [
@@ -70,8 +72,10 @@ const SECTIONS = [
     ['Alarm 2', S.ALARM2, onOff],
     ['Days', S.ALARM2_DAYS, {kind: 'days'}],
     ['Time', S.ALARM2_HOUR, {kind: 'time'}],
-    ['Sound', S.SOUND, choice('1', '2', '3', '4')],
-    ['Volume', S.VOLUME, number(1, 4, 1, 1)],
+    ['Sound', S.SOUND, choice('1', '2', '3', '4', '5', '6', '7', '8')],
+    ['Volume', S.VOLUME, valued([1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, 'rising'])],
+    ['Light while ringing', S.RING_LIGHT, choice('off', 'blinks', 'lit')],
+    ['Snooze', S.SNOOZE, valued([0, 'off'], [5, '5 min'], [10, '10 min'], [15, '15 min'])],
   ]],
   ['Display', [
     ['Step', S.SHOWN, choice('0.1 °C', '0.25 °C', '0.5 °C', '1 °C')],
@@ -111,9 +115,9 @@ function changed() {
   showHoliday();
 }
 
-function select(words, get, set) {
+function select(words, get, set, values) {
   const e = el('select');
-  words.forEach((w, i) => e.append(el('option', {value: i, textContent: w})));
+  words.forEach((w, i) => e.append(el('option', {value: values ? values[i] : i, textContent: w})));
   e.addEventListener('change', () => {
     set(Number(e.value));
     fill();
@@ -128,7 +132,7 @@ function control(at, kind) {
   if (kind.kind === 'choice') {
     return select(kind.words, () => settings[at], (v) => {
       settings[at] = v;
-    });
+    }, kind.values);
   }
   if (kind.kind === 'number') {
     const e = el('input', {type: 'number', min: kind.lo, max: kind.hi, step: kind.step});

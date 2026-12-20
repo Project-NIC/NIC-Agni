@@ -2,7 +2,7 @@
 
 # The BM20E
 
-**The third version: Fanstel's BM20E, its pads, its pins and its sleep.**
+**The module: Fanstel's BM20E, its pads, its pins, its sleep, its port and its radio.**
 
 ↑ [NIC-Agni](README.md)
 
@@ -10,12 +10,10 @@
 
 ---
 
-The unit is described on the WB5MMG in [`PRINCIPLE.md`](PRINCIPLE.md); this page holds what
-differs on Fanstel's BM20E, the module of the third version. The rest of the board stays: the
-supply with the rail's capacitors, the display and its switch, the sensor, the relay and its
-bridge, the buttons, the lid switch as a changeover, the piezo. Nordic's sheet is the nRF54LM20A/B
-Datasheet v1.0 (4539_001), its sections given alone below; Fanstel's is the BM20C Product
-Specifications v1.00, which covers the BM20E.
+The unit is described in [`PRINCIPLE.md`](PRINCIPLE.md); this page holds its module, Fanstel's
+BM20E with Nordic's nRF54LM20A: its pads and pins, its sleep, the firmware's port to it and its
+radio. Nordic's sheet is the nRF54LM20A/B Datasheet v1.0 (4539_001), its sections given alone
+below; Fanstel's is the BM20C Product Specifications v1.00, which covers the BM20E.
 
 ## The module
 
@@ -25,7 +23,7 @@ Specifications v1.00, which covers the BM20E.
 - **Both crystals are inside,** 32 MHz and 32.768 kHz (Fanstel's first page); the 32 kHz crystal's
   accuracy is not given.
 - **No VBAT pad:** the clock is kept through a change of cells by the rail's capacitors alone
-  (below), as on the WBA5MMG.
+  (below).
 - **The pads** are a grid of ten columns, A to K, by nine rows, 0.9 mm apart, of 0.4 mm; row 9 is
   cut at the module's bottom edge, and row 1's pads are ground (Fanstel p. 7, pp. 10–12).
 - **The antenna is on a short cable inside the case,** where no metal is near it: the cells, the
@@ -57,8 +55,9 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
 | J5 | P1.30 | the front light, found by its resistance | input with its pull-down at a start, then disconnected |
 | K7 | P3.09 | the cells' divider, on | output |
 | J7 | P1.00 | the cells' divider, its middle | SAADC, AIN0 |
-| K8, J8 | P1.06, P1.27 | the alarm's piezo | PWM22, channels 0 and 1 |
-| K3, J3 | SWDCLK, SWDIO | programming | — |
+| K8, J8 | P1.06, P1.27 | the piezo's bridge, its two inputs | PWM22, channels 0 and 1 |
+| K3, J3 | SWDCLK, SWDIO | programming, on Tag-Connect's pads with G2, the reset | — |
+| H7, G6, G7 | VBUS, USB's two data lines | the USB connector: its 5 V, ahead of D1, and D+ and D− | USBHS |
 | G9, H9, J9, K9, G8 | P1.19, P1.09, P1.26, P1.31, P1.08 | the five buttons of the front | inputs, their pull-ups, GPIOTE20 |
 | D8 | P3.06 | the display's VCOM | GPIOTE20's task, from GRTC by DPPI |
 | E8 | P1.25 | the display's SCS | output |
@@ -74,7 +73,7 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
 | A8 | P1.02 | the sensors' supply and their I²C pull-ups | output, NFC's second pad as a pin |
 
 - **Each side serves one part of the board:** the relay's bridge, the DCF77 receiver, the front
-  light, the cells' divider and the piezo on the right, each pair side by side, beside the
+  light, the cells' divider and the piezo's bridge on the right, each pair side by side, beside the
   programming pads; the display at the bottom left, its six lines one block of two by three
   (D8–F8, D9–F9), and the five buttons of the front beside it; the sensors, the lid switch, the
   function button and the reset button on the left; the antenna's connector at the top.
@@ -89,18 +88,18 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
 - **NFC's two pads as pins** (8.13.3): P1.02 is the sensors' supply; P1.01, on the inner pad C4,
   is not brought out and is driven to P1.02's level, as the two pads leak into each other when
   their levels differ, by an amount not given.
-- **The processor's pulls** are of 12–16 kΩ up and 12–18 kΩ down (11.7.1), against some 40 kΩ on
-  ST's: a button held draws some 0.25 mA.
+- **The processor's pulls** are of 12–16 kΩ up and 12–18 kΩ down (11.7.1): a button held draws
+  some 0.25 mA.
 - **Left free:** B2–B6 (P2.01, P2.00, P2.03, P2.04, P2.05), J6 and K6 (P2.09, P2.08), A4 with no
   pin, and row 2's middle, C2, D2, E2, F2 and H2 (P0.04, P0.01, P2.02, P1.15, P3.05), whose tracks
-  would run toward the top, where the BM20C's antenna lies. G2 is the reset pin, G6 and G7 USB's
-  data, H7 VBUS.
+  would run toward the top, where the BM20C's antenna lies. G2 is the reset pin; H7, G6 and G7 are
+  USB's (above).
 
 ## The sleep
 
 - **Asleep it is in System ON,** Zephyr's idle, the kernel's timer on GRTC and all the RAM kept:
   4.3 µA typical with GRTC on the 32 kHz crystal and 512 KB kept, 1.1 µA with 32 KB kept and no
-  GRTC, no maximum given (11.2.1.1); Stop 2 on the WB5MMG draws 4.4 µA. VCOM runs from GRTC by
+  GRTC, no maximum given (11.2.1.1). VCOM runs from GRTC by
   DPPI with no processor (below); what GRTC's waking twice a second for it costs is not given.
 - **With the front off** the display is off and no VCOM is needed: the processor is in System OFF,
   the SYSCOUNTER alone running on the 32 kHz crystal, 1.0 µA typical, 0.7 µA without it (11.2.1.1),
@@ -138,8 +137,8 @@ the folder's overlays and configurations, together with the radio (below).
   the SYSCOUNTER, goes to a ring of 256 records of 16 B in the RRAM, the port's own, and a mark to
   GPREGRET[1], which only a power-on, a brown-out or a glitch clears. At a start the clock is kept
   where the mark is there, a record is whole, and RESETREAS shows a wake from System OFF or a soft
-  reset alone (5.8.11.1). A reset by the watchdog or the reset pin loses it, where the WB5MMG's
-  clock runs on; the core then asks for the time as after a change of cells. Zephyr's reboot would
+  reset alone (5.8.11.1). A reset by the watchdog or the reset pin loses it; the core then asks
+  for the time as after a change of cells. Zephyr's reboot would
   stop and clear the SYSCOUNTER before a soft reset; `prj.conf` keeps it running
   (`NRF_GRTC_TIMER_STOP_AT_UNINIT`, `NRF_GRTC_TIMER_CLEAR_AT_UNINIT`). Before `main`, only a reset
   by the pin clears RESETREAS's other bits (the MDK's `system_nrf54l.c`); ZBOSS reads and clears it
@@ -152,8 +151,7 @@ the folder's overlays and configurations, together with the radio (below).
   735 kΩ (11.18.1, a typical figure) loads the divider's lower 10 kΩ: the cells are 2.0136 times
   the input. Its offset is calibrated each time it starts.
 - **The relay:** PWM20 at 32 kHz, one input held at 100 %, the other's duty worked out again after
-  each sample of the cells, and the pulse cut by the program below 1.8 V at the next sample, where
-  ST's ADC cuts it by its analog watchdog.
+  each sample of the cells, and the pulse cut by the program below 1.8 V at the next sample.
 - **The display:** SPIM20 at 1 MHz, its core clock of 16 MHz divided by 16 (3.3; 8.19.8.23), SCS,
   RST and the supply by pins. VCOM is GRTC's CC[0], the one channel that repeats by itself
   (8.11.2), toggling the pin through a GPIOTE20 task over DPPI, all in the peripheral domain, its
@@ -166,14 +164,19 @@ the folder's overlays and configurations, together with the radio (below).
   EasyDMA reads no other memory.
 - **The RRAM:** written by words of 128 bits and needing no erase; the core's erase of a page of
   4 kB writes 0xFF over each word not already so. A word takes at least 10 000 writes (11.17.1),
-  and each round of a page costs its words two, the write and its erase: 5 000 rounds, half the
-  WB5MMG's 10 000 erases. So the settings take some 150 000 changes, 20 years at 20 a day; Z's
+  and each round of a page costs its words two, the write and its erase: 5 000 rounds. So the
+  settings take some 150 000 changes, 20 years at 20 a day; Z's
   copy some 13 years even if Z changes every day; the clock's ring some 1.3 million settings.
   Zephyr's driver commits the RRAM's write-buffer at the end of each write (COMMITWRITEBUF,
   `soc_flash_nrf_rram.c`), before the processor can sleep. The unit's area is 48 kB at 0x1E6000,
   below the Zigbee add-on's partitions (below): the core's 44 kB, then the clock's ring.
 - **Random bytes** from Zephyr's secure generator; **the loader** is MCUboot (below); the asking
-  is a soft reset, which keeps the clock. A program taken from the phone is not written.
+  is a soft reset, which keeps the clock. A program taken from the phone is not written. MCUboot
+  takes a program over the USB cable by its serial recovery, waiting for one at a start only with
+  the cable there, as NIC-SDK's VBUS gate has it
+  ([`NRF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/NRF.md)); not built yet. The
+  firmware knows the cable by the USB regulator's events, VBUS detected and removed (datasheet
+  v1.0, 5.9.1.1); VBUS powers only USB's lines, never the processor (5.9.1; table 91, its note).
 
 ## The radio
 
@@ -209,20 +212,20 @@ in the RRAM and swapped by MCUboot at a change of network.
   Each program declares only its own data (`boards/`). MCUboot swaps by moving
   (`SB_CONFIG_MCUBOOT_MODE_SWAP_USING_MOVE`), so that the program swapped out stays whole in the
   second slot, where Nordic's layout overwrites it (`sysbuild_internal.conf`).
-- **Bluetooth** serves the phone's window in both, as on the WB5MMG (`window.c`): one link, the
+- **Bluetooth** serves the phone's window in both (`window.c`): one link, the
   service with its two characteristics, the name Agni, no pairing; the page's link is the one that
   writes to the unit first, as Matter's own links come and go beside it. Its events are queued
   for the main loop; two notifications at most are in flight, of the host's three buffers.
 - **Zigbee's program** (`radio.c`): Bluetooth's host on Nordic's SoftDevice Controller and ZBOSS,
   the add-on's stack, sharing the radio through Nordic's MPSL, as the add-on's light switch runs
-  them with its `overlay-multiprotocol_ble.conf` on the nRF54LM20 DK (its `sample.yaml`); its
-  timer and its memory's sizes for an end device. The stacks run in threads of their own and
-  Zephyr's idle sleeps when none has work, so the port asks for no window (`radio.h`). Zigbee is a
-  sleepy end device with the thermostat's clusters, as on the WB5MMG; its parent polled every
-  7.5 s, its timeout 256 minutes. The weekly schedule's commands are taken by the endpoint's
-  handler before ZBOSS's own table; a gateway's write is checked by the core in ZBOSS's thread,
-  which takes the core from the main loop while it naps; Identify's start, with its time, and
-  its stop go to the core by ZBOSS's notification (`ZB_AF_SET_IDENTIFY_NOTIFICATION_HANDLER`).
+  them with its `overlay-multiprotocol_ble.conf` on the nRF54LM20 DK (its `sample.yaml`); its timer
+  and its memory's sizes for an end device. The stacks run in threads of their own and Zephyr's idle
+  sleeps when none has work, so the port asks for no window (`radio.h`). Zigbee is a sleepy end
+  device with the thermostat's clusters ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)); its parent
+  polled every 7.5 s, its timeout 256 minutes. The weekly schedule's commands are taken by the
+  endpoint's handler before ZBOSS's own table; a gateway's write is checked by the core in ZBOSS's
+  thread, which takes the core from the main loop while it naps; Identify's start, with its time,
+  and its stop go to the core by ZBOSS's notification (`ZB_AF_SET_IDENTIFY_NOTIFICATION_HANDLER`).
   ZBOSS keeps its own data in its partitions, so the port's pages of the network are not used. A
   network kept and lost is looked for by the add-on's rejoin, then once an hour.
 - **Thread's program with Matter** (`radio_matter.cpp`): Matter over a sleepy Thread device, an
@@ -282,6 +285,10 @@ in the RRAM and swapped by MCUboot at a change of network.
 ## Open
 
 - The nRF54LM20A's errata, and the revision the modules carry.
+- MCUboot's recovery over USB, not built: NIC-SDK's patch for MCUboot is made against the nRF
+  Connect SDK v3.4.0 and the unit builds on v3.4.2; and which slot a program from the cable
+  takes, both holding one.
+- What Fanstel asks at the module's VBUS, D+ and D−: not read.
 - The 32 kHz crystal's accuracy, for the clock's calibration and the radio's sleep clock.
 - The sleep currents' maxima: the sheet gives typical figures alone; and what the RAM powered down
   saves, between the figures for 512 KB and 32 KB kept (11.2.1.1).
@@ -297,7 +304,10 @@ in the RRAM and swapped by MCUboot at a change of network.
 - ZBOSS's writes to its 32 kB, how often, for the RRAM's 10 000 writes a word.
 - The leak between NFC's two pads, not given (8.13.3).
 - A pin's input leakage, not given (Nordic's datasheet v1.0): the 1.5 MΩ at the gate of the
-  display's switch are sized on ST's figures.
+  display's switch hold it off against the gate's 100 nA alone.
+- Fanstel's idle current of the BM20E, 6.39 and 6.94 µA on two pieces, its state not given
+  (BM20C Product Specifications v1.00, *Power Consumption*), against Nordic's 4.3 µA asleep that
+  the sums take ([`PRINCIPLE.md`](PRINCIPLE.md#the-supply)).
 - The SAADC's input resistance, 735 kΩ typical, with no spread given.
 - A board of the unit's own in place of the DK's board files.
 - "Close to the clock pin" (10.1.2), read as a neighbouring ball.

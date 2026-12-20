@@ -12,7 +12,7 @@ struct host {
     bool clock_kept, lid, relay, window, cut, asleep;  /* cut: the next pulses are cut */
     int16_t room_centi;
     uint16_t room_rh, lux, cells_mv, radio_mv, pulse_mv;
-    uint8_t buttons, fitted, light, volume, sound;
+    uint8_t buttons, fitted, light, volume, sound, ring_light;  /* light: as it shines */
     unsigned pulses, lcd_writes, lcd_lines, frames, reports;
     unsigned left;                   /* the network's leavings */
     int32_t report[24];              /* the last value reported of each network item */

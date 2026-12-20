@@ -311,7 +311,7 @@ bool agni_settings_write(const uint8_t *given)
     if (settings_check(s) >= 0)
         return false;
     if (s[S_NETWORK] == NETWORK_THREAD && !(port_fitted() & FITTED_THREAD))
-        return false;  /* Thread on the versions that carry it */
+        return false;  /* Thread where the port carries it */
     /* the gateway's program is Z, and T on Thread: with the network it goes over to the other,
      * and the other network's is refused */
     const uint8_t gw = s[S_NETWORK] == NETWORK_THREAD ? RUNS_T : RUNS_Z;

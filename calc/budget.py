@@ -22,20 +22,15 @@ V_BAT_MAX = 3.6         # V, ASSUMPTION: two fresh lithium cells, 1.8 V each, op
 #                         Energizer L91 sheet gives it only as a chart (L91GL0618)
 
 # --- asleep, on the rail -----------------------------------------------------------------------
-I_STOP2_RTC_UA = 4.40   # uA, Stop 2, RTC on the 32 kHz crystal at low drive, 25 C, at most, the
-#                         3.6 V column (ST DS11929 Rev 18, table 43); no maximum at 40 C is given
-I_LSE_DRIVE_UA = 0.25   # uA, the module's crystal wants the medium-high drive (ST DS13252 Rev 8,
-#                         3.3): 500 nA against 250 nA at low drive (DS11929 table 57)
-I_LPTIM_UA = 0.1        # uA, the low-power timer 1 giving the display's VCOM in Stop 2, worked
-#                         out: 2.1-3.4 uA/MHz at 32.8 kHz, typical, given for Run alone (DS11929
-#                         Rev 18, table 50); no figure for Stop 2 is given
+I_SLEEP_UA = 4.3        # uA, System ON, woken by a pin and by GRTC on the 32 kHz crystal, 512 KB
+#                         of RAM kept: typical, no maximum given (Nordic nRF54LM20A datasheet
+#                         v1.0, 11.2.1.1); the display's VCOM from GRTC by DPPI, its cost not given
 
 # --- each wake: the temperature read -----------------------------------------------------------
 T_WAKE_S = 10.0         # s, a reading every 10 s
 T_AWAKE_S = 0.002       # s, ASSUMPTION: awake 2 ms a reading
-I_RUN_MA = 4.25         # mA, Run, range 1, 32 MHz from the crystal, from flash, at most at 25 C,
-#                         the step-down converter in bypass; 3.15 typical with it on, no maximum
-#                         given (DS11929 Rev 18, table 37)
+I_RUN_MA = 2.4          # mA, the processor running CoreMark at 128 MHz from the RRAM, its cache
+#                         on: typical, no maximum given (11.2.1.4)
 I_SHT_UP_UA = 50.0      # uA, Sensirion SHT45 powering up (SHT4x datasheet V7.3, table 4)
 T_SHT_UP_S = 0.001      # s, its power-up time at most (same, table 5)
 I_SHT_MEAS_UA = 500.0   # uA, measuring, at most (table 4)
@@ -66,8 +61,8 @@ N_PRESS_DAY = 2         # ASSUMPTION: short presses a day
 
 # --- the phone window --------------------------------------------------------------------------
 T_BLE_S = 120.0         # s, the window opened by the button
-I_BLE_MA = 4.5          # mA, receiving, the module's SMPS on, 3.3 V (DS11929 table 30): typical,
-#                         ST gives no maximum for the radio
+I_BLE_MA = 3.3          # mA, the radio receiving, Bluetooth LE at 1 Mbps, on the 32 MHz crystal:
+#                         typical, no maximum given (11.2.1.6)
 N_BLE_YEAR = 12         # ASSUMPTION: windows a year
 T_BLE_MOST_S = 600.0    # s, the window's ceiling, whatever comes (FRAMES.md, The window)
 N_BLE_MOST_DAY = 1      # ASSUMPTION: a unit played with, a window at its ceiling every day
@@ -81,7 +76,13 @@ T_COIL_REF_C = 23.0     # C, ASSUMPTION: the temperature the coil's figures are 
 ALPHA_CU = 0.00393      # 1/K, copper's temperature coefficient (IEC 60028)
 R_DRV = 1.05            # ohm, DRV8210 high side + low side, the larger of its packages (SLVSFY8B)
 I_DRV_SLEEP_UA = 0.055  # uA, DRV8210 in SOT563 (DRL) asleep, at most, VM 5 V, 27 C (SLVSFY8B, 7.5)
-I_DRV_ON_MA = 3.6       # mA, DRV8210 driving, at most (same)
+I_DRV_ON_MA = 3.6       # mA, DRV8210 driving, at most (same); the piezo has a DRV8210 of its own,
+#                         on the rail
+I_PIEZO_MA = 12.0       # mA, the piezo ringing, at most, given at 10 V p-p; it gets 6.6 V p-p
+#                         (Same Sky CPT-1495CI-300 rev 1.03)
+T_RING_DAY_S = 60.0     # s, ASSUMPTION: an alarm rung a minute a day at full volume
+RING_LIGHT_PCT = 10     # %, the front light at most while the piezo sounds (port.h,
+#                         PORT_RING_LIGHT)
 I_GUARD_GATE_UA = 0.1   # uA, the polarity guard's gate, at most, VGS 12 V: its gate sees the
                         # cells' whole voltage (HONGJIACHENG HL2305, Rev 2.0)
 N_PULSES_DAY = 6        # ASSUMPTION: switchings a day
@@ -97,42 +98,36 @@ Q_GATE_P_NC = 10.0      # nC, Hongjiacheng HL3401A, the P-channel on the cells' 
 Q_GATE_N_NC = 7.0       # nC, AOS AO3400A, the N-channel at its gate, at 4.5 V, at most (Rev 3.1)
 I_DIV_FET_OFF_UA = 1.0  # uA, each of the two off, at most, 25 C: HL3401A at VDS 24 V (Rev 2.0),
 #                         AO3400A at 30 V (Rev 3.1); at the cells' voltage the sheets give nothing
-N_SAMPLES = 256         # samples a reading, added up in the ADC to 16 bits (DS11929 3.14)
-F_SAMPLES_HZ = 0.305e6  # samples a second: 92.5 cycles of sampling for the divider's 5 kOhm and
-#                         12.5 of conversion, at 32 MHz (the port's; the sampling time that
-#                         source needs: DS11929, to read)
-I_ADC_UA = 260.0        # uA, the ADC at 1 Msps, at most: 220 from VDDA, 40 from VREF+
-#                         (DS11929 table 77)
+N_SAMPLES = 256         # samples a reading, added up by the SAADC's oversampling (the port)
+F_SAMPLES_HZ = 0.667e6  # samples a second: each acquired 1 us, twice the 0.5 us a source of
+#                         10 kOhm needs, and converted in 0.5 us (11.18.1)
+I_ADC_UA = 1300.0       # uA, the SAADC at 2 Msps on the 32 MHz crystal: typical (11.2.1.8)
 T_DIV_ON_S = 0.001      # s, ASSUMPTION: the divider on for a reading: its settling, the samples
 #                         and the P-channel's turn-off through its 100 k
 V_CUT = 1.8             # V, where a coil pulse is cut
 C_OUT_WORST_UF = 13.6   # uF, the converter's output capacitor at 3.3 V at worst: 17.7 typical,
 #                         less its tolerance and 15 % for the cold (PARTS.md)
-V_DD_MIN = 1.71         # V, the processor's lowest supply (DS11929 table 24)
+V_DD_MIN = 1.7          # V, the processor's lowest supply (table 91)
 
-# --- the clock on VBAT through a change of cells -----------------------------------------------
-N_VBAT_CAPS = 2         # the capacitors at VBAT, each the same part as the converter's output
-#                         capacitor (PARTS.md): 13.6 uF at worst, 17.7 typical, at 3.3 V
-C_VBAT_TYP_UF = 17.7    # uF, each, typical at 3.3 V
-I_VBAT_UA = 0.505       # uA, the clock, its crystal and the backup registers on VBAT, typical at
-#                         3.0 V and 25 C; no maximum is given (DS11929 Rev 18, table 48)
-V_VBAT_MIN = 1.55       # V, down to which they run (DS11929 table 24)
+# --- the clock through a change of cells: the rail's capacitors carry System OFF ---------------
+N_RAIL_CAPS = 2         # the rail's capacitors of 100 uF (PARTS.md)
+C_RAIL_LEAST_UF = 36.0  # uF, each at 3.3 V after DC bias, less 20 % of tolerance (PARTS.md)
+C_RAIL_TYP_UF = 45.0    # uF, each, typical at 3.3 V after DC bias (same)
+I_OFF_UA = 1.0          # uA, System OFF with GRTC on the 32 kHz crystal: typical, no maximum
+#                         given (11.2.1.1); with it the display's and the front light's MOSFETs off
 
 # --- the network: a Zigbee end device, only when the unit is joined to one ---------------------
 T_POLL_S = 7.5          # s, ASSUMPTION: a wake to the parent every 7.5 s, under the 7.68 s a parent
 #                         holds a message (Silicon Labs, Zigbee, End Devices and Polling)
-T_POLL_AWAKE_S = 0.010  # s, ASSUMPTION: awake 10 ms a wake; ST's own figure is to read
-I_POLL_MA = 4.5         # mA, 802.15.4 receiving, the SMPS on, 3.3 V (DS11929 table 33): typical
-I_POLL_BYPASS_MA = 9.2  # mA, the same with the SMPS in bypass (same table), as on the chip's
-#                         revision Y, where the firmware leaves it there (ES0394 Rev 18, 2.2.21)
+T_POLL_AWAKE_S = 0.010  # s, ASSUMPTION: awake 10 ms a wake
+I_POLL_MA = 3.3         # mA, ASSUMPTION: 802.15.4 receiving as Bluetooth LE at 1 Mbps does
+#                         (11.2.1.6): Nordic gives no figure for 802.15.4
 T_ALIVE_S = 3600.0      # s, ASSUMPTION: a unit that only reports, once an hour
 
 # --- the network: a Bluetooth listener, only where the unit is set to one -----------------------
-I_ADV_UA = 13.0         # uA, typical: advertising from Stop 2 every 1.28 s, 31 bytes on three
-#                         channels at 0 dBm, at 3.3 V, averaged over 100 s, both cores and the
-#                         radio in it (ST DS11929 Rev 18, table 23)
-T_ADV_S = 1.28          # s, that period
-I_ADV_STOP2_UA = 1.85   # uA, Stop 2 in the same table: all above it is taken as the advertising's
+I_TX_ADV_MA = 5.0       # mA, the radio sending at 0 dBm on the 32 MHz crystal: typical (11.2.1.6)
+T_ADV_EVENT_S = 0.002   # s, ASSUMPTION: the radio on 2 ms an advertising event: three channels,
+#                         some 0.4 ms each for 31 bytes at 1 Mbps, and their starts
 N_ADV = 3               # advertising events an advertisement: 250 ms at 100 ms (the firmware)
 T_LISTENER_S = 60.0     # s, an advertisement a minute (the firmware)
 N_LISTENER_DAY = 24     # ASSUMPTION: advertisements at once a day, the output or the set
@@ -154,12 +149,8 @@ SELF_LI = 0.0025        # a year: some 95 % kept after 20 years stored (Energize
 #                         Disulfide Handbook and Application Manual, form 12004-A, Shelf Life)
 
 # --- the peak: the coil, the radio sending and the front light, each apart from the others --------
-I_RUN_R1_MA = 4.63       # mA, Run, range 1, 32 MHz from the crystal, from flash, at most at
-#                          85 C, 4.25 at 25 C; Bluetooth LE needs range 1 (DS11929 Rev 18,
-#                          table 37; table 7, note 3)
-I_TX_MAX_MA = 12.7       # mA, the radio sending at +6 dBm, Bluetooth LE, the module's SMPS in
-#                          bypass as after a reset, 3.3 V (DS11929 table 30; 802.15.4 11.7 mA,
-#                          table 33): typical, ST gives no maximum
+I_TX_MAX_MA = 10.9       # mA, the radio sending at +8 dBm on the 32 MHz crystal, the most Nordic
+#                          gives a figure for: typical, no maximum given (11.2.1.6)
 I_CONV_LIM_MA = 100.0    # mA, the converter's average input current limit, set by CFG1 and CFG2;
 #                          typical alone, no tolerance given (SLVSET3D 6.5, 7.3.4, table 7-2)
 V_CONV_STOP = 1.62       # V, the lowest input it runs at: it stops 90-110 mV below its start,
@@ -184,9 +175,8 @@ def main():
     rail = []
 
     # asleep
-    rail.append(("asleep: Stop 2 with the clock, the crystal's drive",
-                 I_STOP2_RTC_UA + I_LSE_DRIVE_UA))
-    rail.append(("asleep: the low-power timer for the display's VCOM", I_LPTIM_UA))
+    rail.append(("asleep: System ON with GRTC on the crystal, all the RAM kept, typical",
+                 I_SLEEP_UA))
 
     # the readings
     rail.append(("a reading every 10 s, awake 2 ms", I_RUN_MA * 1000 * T_AWAKE_S / T_WAKE_S))
@@ -207,6 +197,7 @@ def main():
     # the sensors' pin held on while the light is on; the SHT45 taken at its most measuring
     pin_ua = (I_OPT_UA + I_SHT_MEAS_UA) * (T_OPT_S + T_LIGHT_S) * N_PRESS_DAY / 86400
     rail.append(("the light sensor, its pin on through the light, at most", pin_ua))
+    rail.append(("the piezo's bridge asleep, at most", I_DRV_SLEEP_UA))
     ble_ua = I_BLE_MA * 1000 * T_BLE_S * N_BLE_YEAR / YEAR_S
     rail.append((f"the phone window, {N_BLE_YEAR} a year", ble_ua))
     # the cells read at each reading and watched through each pulse: the ADC and the N-channel's
@@ -250,13 +241,11 @@ def main():
     net = [t + p for t, p in zip(total, poll)]
     alive_rail_ua = I_POLL_MA * 1000 * T_POLL_AWAKE_S / T_ALIVE_S
     # with a Bluetooth listener
-    adv_uc = (I_ADV_UA - I_ADV_STOP2_UA) * T_ADV_S
+    adv_uc = I_TX_ADV_MA * 1000 * T_ADV_EVENT_S
     listen_uc = N_ADV * adv_uc + I_RUN_MA * 1000 * T_LISTENER_AWAKE_S
     listen_rail_ua = listen_uc / T_LISTENER_S + listen_uc * N_LISTENER_DAY / 86400
     listen = [from_cells(listen_rail_ua, v) for v in volts]
     heard = [t + p for t, p in zip(total, listen)]
-    bypass_rail_ua = I_POLL_BYPASS_MA * 1000 * T_POLL_AWAKE_S / T_POLL_S
-    bypass = [t + from_cells(bypass_rail_ua, v) for t, v in zip(total, volts)]
 
     # switching most: each pulse more takes the coil, the bridge and the cells' watch
     n_more = N_PULSES_MOST - N_PULSES_DAY
@@ -280,22 +269,23 @@ def main():
         ("on no network", years(total[0], rail_ua, direct_ua)),
         ("with a Bluetooth listener", years(heard[0], rail_ua + listen_rail_ua, direct_ua)),
         ("on a Zigbee network", years(net[0], rail_ua + poll_rail_ua, direct_ua)),
-        ("on a Zigbee network, the chip's revision Y",
-         years(bypass[0], rail_ua + bypass_rail_ua, direct_ua)),
         (f"on a Zigbee network, {N_PULSES_MOST} pulses a day",
          years(most_net[0], rail_ua + poll_rail_ua + more_rail_ua, direct_ua + more_direct_ua)),
     ]
 
     # the peaks, kept apart: the radio sending, the front light on, the coil pulsed cold with the
-    # processor awake; the cells see the largest
+    # processor awake; the cells see the largest. The alarm ringing is not kept apart from the
+    # radio; while it rings the light gives RING_LIGHT_PCT at most.
     others_ma = (I_SHT_MEAS_UA + I_LCD_OPR_UA + I_OPT_UA) / 1000
-    radio_rail_ma = I_RUN_R1_MA + I_TX_MAX_MA + others_ma
-    light_rail_ma = I_RUN_R1_MA + others_ma + I_LIGHT_MA
-    conv_rail_ma = max(radio_rail_ma, light_rail_ma)
+    ring_ma = I_PIEZO_MA + I_DRV_ON_MA
+    ring_light_ma = I_LIGHT_MA * RING_LIGHT_PCT / 100
+    radio_rail_ma = I_RUN_MA + I_TX_MAX_MA + others_ma
+    light_rail_ma = I_RUN_MA + others_ma + I_LIGHT_MA
+    ring_rail_ma = I_RUN_MA + others_ma + ring_ma + ring_light_ma
+    conv_rail_ma = max(radio_rail_ma, light_rail_ma, ring_rail_ma)
     peak_conv_ma = from_cells(conv_rail_ma, V_BAT_END)
     conv_stop_ma = from_cells(conv_rail_ma, V_CONV_STOP)
-    all_rail_ma = radio_rail_ma + I_LIGHT_MA
-    all_stop_ma = from_cells(all_rail_ma, V_CONV_STOP)
+    all_rail_ma = radio_rail_ma + max(I_LIGHT_MA, ring_ma + ring_light_ma)
     k_cold = 1 + ALPHA_CU * (T_COLD_C - T_COIL_REF_C)
     r_coil_cold_low = R_COIL * 0.9 * k_cold
     i_coil_cold_ma = V_BAT_END / (r_coil_cold_low + R_DRV) * 1000
@@ -328,7 +318,8 @@ def main():
     out.append("")
     out.append("Written by `calc/budget.py`; do not edit by hand. The sources and the assumptions")
     out.append("are named in the script. The maxima are those at 25 °C, the only ones the sheets")
-    out.append("give for the module's sleep and for the display.")
+    out.append("give for the display; Nordic gives the processor's and the radio's currents as")
+    out.append("typical figures alone.")
     out.append("")
     out.append(f"## The {V_RAIL} V rail")
     out.append("")
@@ -358,8 +349,6 @@ def main():
                f"{poll[0]:.2f} | {poll[1]:.2f} |")
     out.append(f"| **total, with the above** | **{net[0]:.1f}** | **{net[1]:.1f}** |")
     out.append(f"| over a year, mAh | {mah_year(net[0]):.0f} | {mah_year(net[1]):.0f} |")
-    out.append(f"| the total on the chip's revision Y, its converter in bypass, the wake at "
-               f"{I_POLL_BYPASS_MA:g} mA | {bypass[0]:.1f} | {bypass[1]:.1f} |")
     out.append(f"| a unit that only reports: a wake every {T_ALIVE_S / 60:.0f} min instead | "
                f"{from_cells(alive_rail_ua, V_BAT_MID):.3f} | "
                f"{from_cells(alive_rail_ua, V_BAT_END):.3f} |")
@@ -418,22 +407,33 @@ def main():
     out.append(f"| the display's blink, once in {T_BLINK_S:g} s, a whole rewrite more | "
                f"{from_cells(blink_rail_ua, V_BAT_MID):.2f} | "
                f"{from_cells(blink_rail_ua, V_BAT_END):.2f} |")
+    ring_day_ua = ring_ma * 1000 * T_RING_DAY_S / 86400
+    out.append(f"| an alarm rung {T_RING_DAY_S:g} s a day at full volume, the piezo and its "
+               f"bridge at their most | {from_cells(ring_day_ua, V_BAT_MID):.2f} | "
+               f"{from_cells(ring_day_ua, V_BAT_END):.2f} |")
     out.append("")
     out.append("## The peak")
     out.append("")
     out.append("| what | value |")
     out.append("|---|---|")
-    out.append(f"| the rail: the processor in range 1 with the radio sending at +6 dBm, the sensor "
+    out.append(f"| the rail: the processor running with the radio sending at +8 dBm, the sensor "
                f"and the display at their most | {radio_rail_ma:.1f} mA |")
-    out.append(f"| the rail: the processor in range 1 with the front light, the sensor and the "
+    out.append(f"| the rail: the processor running with the front light, the sensor and the "
                f"display at their most | {light_rail_ma:.1f} mA |")
+    out.append(f"| the rail: the processor running with the alarm ringing, the piezo and its "
+               f"bridge, the light at {RING_LIGHT_PCT} %, the sensor and the display at their most | "
+               f"{ring_rail_ma:.1f} mA |")
     out.append(f"| the converter's input from the cells, the larger, at {V_BAT_END} V | "
                f"{peak_conv_ma:.0f} mA |")
     out.append(f"| the same at {V_CONV_STOP} V, the lowest input the converter runs at | "
                f"{conv_stop_ma:.0f} mA |")
     out.append(f"| the converter's input limit, typical alone | {I_CONV_LIM_MA:.0f} mA |")
-    out.append(f"| the radio and the light at once at {V_CONV_STOP} V, were they not kept apart | "
-               f"{all_stop_ma:.0f} mA |")
+    out.append(f"| the radio and the light at once at {V_CONV_STOP} V | "
+               f"{from_cells(radio_rail_ma + I_LIGHT_MA, V_CONV_STOP):.0f} mA |")
+    out.append(f"| the radio and the alarm with the light at {RING_LIGHT_PCT} % at once at "
+               f"{V_BAT_END} V | {from_cells(ring_rail_ma + I_TX_MAX_MA, V_BAT_END):.0f} mA |")
+    out.append(f"| the same at {V_CONV_STOP} V | "
+               f"{from_cells(ring_rail_ma + I_TX_MAX_MA, V_CONV_STOP):.0f} mA |")
     out.append(f"| a coil pulse at −{abs(T_COLD_C):.0f} °C, coil −10 %, the bridge and the "
                f"processor awake, from the cells | {peak_coil_ma:.0f} mA |")
     out.append(f"| the peak, the coil, the radio and the light kept apart | "
@@ -455,14 +455,15 @@ def main():
     out.append(f"| a pulse cut at {V_CUT} V, above the converter's highest stop, "
                f"{V_CONV_STOP_MAX} V | {(V_CUT - V_CONV_STOP_MAX) * 1000:.0f} mV over it |")
     out.append("")
-    out.append("## The clock on VBAT")
+    out.append("## The clock through a change of cells")
     out.append("")
     out.append("| what | value |")
     out.append("|---|---|")
-    for c_uf, how in ((C_OUT_WORST_UF, "at their least"), (C_VBAT_TYP_UF, "typical")):
-        vbat_s = N_VBAT_CAPS * c_uf * (V_RAIL - V_VBAT_MIN) / I_VBAT_UA
-        out.append(f"| the clock held by the {N_VBAT_CAPS} capacitors at VBAT, {c_uf} µF each "
-                   f"{how}, from {V_RAIL} to {V_VBAT_MIN} V at {I_VBAT_UA} µA | {vbat_s:.0f} s |")
+    off_ua = I_OFF_UA + 2 * I_FET_OFF_UA
+    for c_uf, how in ((C_RAIL_LEAST_UF, "at their least"), (C_RAIL_TYP_UF, "typical")):
+        hold_s = N_RAIL_CAPS * c_uf * (V_RAIL - V_DD_MIN) / off_ua
+        out.append(f"| System OFF held by the rail's {N_RAIL_CAPS} capacitors, {c_uf:g} µF each "
+                   f"{how}, from {V_RAIL} to {V_DD_MIN} V at {off_ua:g} µA | {hold_s:.0f} s |")
     out.append("")
     out.append("## The relay's coil")
     out.append("")

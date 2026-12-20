@@ -2,7 +2,7 @@
  * Zephyr's host and Nordic's SoftDevice Controller; and the core, one thread's at a time. The
  * advertising is each program's own (radio_advertise): Zephyr's on Zigbee's, Matter's arbiter on
  * Thread's, as Matter's own advertising goes through it. The host's events are queued for the main
- * loop, as on the WBA5MMG. */
+ * loop. */
 
 #include <string.h>
 
@@ -32,7 +32,7 @@ void radio_core(bool held)
 /* --- Bluetooth: the phone's window (FRAMES.md) ---------------------------------------------- */
 
 /* The unit's own service and its two characteristics, d6f3000x-7393-4a87-a84a-d79b32975f20:
- * 1 the service, 2 written to the unit, 3 notified from it; as on the WBA5MMG. */
+ * 1 the service, 2 written to the unit, 3 notified from it. */
 #define AGNI_UUID(x) \
     BT_UUID_128_ENCODE(0xd6f30000u + (x), 0x7393, 0x4a87, 0xa84a, 0xd79b32975f20ull)
 #define FRAME_MAX 20u
@@ -44,7 +44,7 @@ static const struct bt_uuid_128 to_uuid = BT_UUID_INIT_128(AGNI_UUID(2));
 static const struct bt_uuid_128 from_uuid = BT_UUID_INIT_128(AGNI_UUID(3));
 
 /* The host's events that the window takes, kept for the main loop: the host's thread waits while
- * the queue is full, as ST's stack is held back on the WBA5MMG. */
+ * the queue is full. */
 enum { EV_DISCONNECT, EV_WRITE };
 struct event {
     struct bt_conn *conn;
@@ -99,7 +99,7 @@ BT_CONN_CB_DEFINE(conn_callbacks) = {
 };
 
 /* The name Agni and the service in the advertising; the address is the identity Zephyr takes from
- * the processor's FICR, a static random address, where the WBA5MMG has a public one. */
+ * the processor's FICR, a static random address. */
 static const struct bt_data ad[] = {
     BT_DATA_BYTES(BT_DATA_FLAGS, BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR),
     BT_DATA(BT_DATA_NAME_COMPLETE, "Agni", 4),

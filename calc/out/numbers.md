@@ -2,15 +2,15 @@
 
 Written by `calc/budget.py`; do not edit by hand. The sources and the assumptions
 are named in the script. The maxima are those at 25 °C, the only ones the sheets
-give for the module's sleep and for the display.
+give for the display; Nordic gives the processor's and the radio's currents as
+typical figures alone.
 
 ## The 3.3 V rail
 
 | what | average, µA |
 |---|---|
-| asleep: Stop 2 with the clock, the crystal's drive | 4.650 |
-| asleep: the low-power timer for the display's VCOM | 0.100 |
-| a reading every 10 s, awake 2 ms | 0.850 |
+| asleep: System ON with GRTC on the crystal, all the RAM kept, typical | 4.300 |
+| a reading every 10 s, awake 2 ms | 0.480 |
 | the sensor, powered from a pin for one measurement, at most | 0.230 |
 | the sensor's decoupling capacitor, charged at each reading | 0.033 |
 | the display, a whole rewrite every 60 s | 7.842 |
@@ -18,15 +18,16 @@ give for the module's sleep and for the display.
 | the front light, if fitted, 20.0 mA at most, 2 presses a day | 2.315 |
 | the front light's MOSFET off, at most | 1.000 |
 | the light sensor, its pin on through the light, at most | 0.059 |
-| the phone window, 12 a year | 0.205 |
-| the cells read every 10 s and watched through each pulse: the ADC, the N-channel MOSFET's gate | 0.026 |
-| **the rail** | **19.51** |
+| the piezo's bridge asleep, at most | 0.055 |
+| the phone window, 12 a year | 0.151 |
+| the cells read every 10 s and watched through each pulse: the ADC, the N-channel MOSFET's gate | 0.056 |
+| **the rail** | **18.72** |
 
 ## From the cells
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| the rail through the converter, efficiency 85 % | 31.56 | 36.07 |
+| the rail through the converter, efficiency 85 % | 30.28 | 34.61 |
 | the converter's own quiescent current, at most | 1.000 | 1.000 |
 | the relay's coil, 6 pulses a day | 0.139 | 0.139 |
 | the bridge asleep, at most | 0.055 | 0.055 |
@@ -34,26 +35,25 @@ give for the module's sleep and for the display.
 | the bridge driving the pulses, at most | 0.005 | 0.005 |
 | the same: the divider and the P-channel MOSFET's gate, at 3.6 V | 0.023 | 0.023 |
 | the cells' divider off: its two MOSFETs, at most | 2.000 | 2.000 |
-| **total** | **34.9** | **39.4** |
-| over a year, mAh | 306 | 345 |
+| **total** | **33.6** | **37.9** |
+| over a year, mAh | 294 | 332 |
 
 ## On a Zigbee network
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| a wake to the parent every 7.5 s, awake 10 ms, 6.00 µA on the rail | 9.71 | 11.09 |
-| **total, with the above** | **44.6** | **50.5** |
-| over a year, mAh | 391 | 442 |
-| the total on the chip's revision Y, its converter in bypass, the wake at 9.2 mA | 54.7 | 62.1 |
-| a unit that only reports: a wake every 60 min instead | 0.020 | 0.023 |
+| a wake to the parent every 7.5 s, awake 10 ms, 4.40 µA on the rail | 7.12 | 8.13 |
+| **total, with the above** | **40.7** | **46.1** |
+| over a year, mAh | 357 | 404 |
+| a unit that only reports: a wake every 60 min instead | 0.015 | 0.017 |
 
 ## With a Bluetooth listener
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| an advertisement every 60 s and 24 a day at once, each 3 advertising events of 14.3 µC and the processor awake 4 ms, 1.01 µA on the rail | 1.64 | 1.87 |
-| **total, with the above** | **36.5** | **41.3** |
-| over a year, mAh | 320 | 361 |
+| an advertisement every 60 s and 24 a day at once, each 3 advertising events of 10.0 µC and the processor awake 4 ms, 0.67 µA on the rail | 1.09 | 1.24 |
+| **total, with the above** | **34.7** | **39.2** |
+| over a year, mAh | 304 | 343 |
 
 ## How long the cells last
 
@@ -63,64 +63,67 @@ typical figures at 21 °C, read off their curves; no least capacity is given.
 
 | the unit | alkaline, years | lithium, years |
 |---|---|---|
-| on no network | 5.5 | 14.1 |
-| with a Bluetooth listener | 5.3 | 13.5 |
-| on a Zigbee network | 4.4 | 11.2 |
-| on a Zigbee network, the chip's revision Y | 3.7 | 9.2 |
-| on a Zigbee network, 200 pulses a day | 4.1 | 9.8 |
+| on no network | 5.6 | 14.6 |
+| with a Bluetooth listener | 5.5 | 14.1 |
+| on a Zigbee network | 4.8 | 12.2 |
+| on a Zigbee network, 200 pulses a day | 4.4 | 10.6 |
 
 ## Switching most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| 200 pulses a day instead of 6, a unit beside a heater: the total | 39.6 | 44.1 |
-| over a year, mAh | 347 | 386 |
-| the same on a Zigbee network | 49.3 | 55.2 |
-| over a year, mAh | 432 | 483 |
+| 200 pulses a day instead of 6, a unit beside a heater: the total | 38.4 | 42.7 |
+| over a year, mAh | 336 | 374 |
+| the same on a Zigbee network | 45.5 | 50.8 |
+| over a year, mAh | 398 | 445 |
 
 ## The phone window at its most
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
-| a unit played with: a window at its ceiling of 10 min every day instead of 12 a year, the radio receiving throughout: the total | 85.1 | 96.8 |
-| over a year, mAh | 745 | 848 |
+| a unit played with: a window at its ceiling of 10 min every day instead of 12 a year, the radio receiving throughout: the total | 70.4 | 80.0 |
+| over a year, mAh | 617 | 701 |
 
 ## Switched on in the menu
 
 | what | at 2.4 V, µA | at 2.1 V, µA |
 |---|---|---|
 | the display's blink, once in 60 s, a whole rewrite more | 1.36 | 1.56 |
+| an alarm rung 60 s a day at full volume, the piezo and its bridge at their most | 17.52 | 20.03 |
 
 ## The peak
 
 | what | value |
 |---|---|
-| the rail: the processor in range 1 with the radio sending at +6 dBm, the sensor and the display at their most | 17.9 mA |
-| the rail: the processor in range 1 with the front light, the sensor and the display at their most | 25.2 mA |
-| the converter's input from the cells, the larger, at 2.1 V | 47 mA |
-| the same at 1.62 V, the lowest input the converter runs at | 60 mA |
+| the rail: the processor running with the radio sending at +8 dBm, the sensor and the display at their most | 13.9 mA |
+| the rail: the processor running with the front light, the sensor and the display at their most | 23.0 mA |
+| the rail: the processor running with the alarm ringing, the piezo and its bridge, the light at 10 %, the sensor and the display at their most | 20.6 mA |
+| the converter's input from the cells, the larger, at 2.1 V | 42 mA |
+| the same at 1.62 V, the lowest input the converter runs at | 55 mA |
 | the converter's input limit, typical alone | 100 mA |
-| the radio and the light at once at 1.62 V, were they not kept apart | 91 mA |
-| a coil pulse at −20 °C, coil −10 %, the bridge and the processor awake, from the cells | 132 mA |
-| the peak, the coil, the radio and the light kept apart | 132 mA |
-| all at once, were they not kept apart | 194 mA |
+| the radio and the light at once at 1.62 V | 81 mA |
+| the radio and the alarm with the light at 10 % at once at 2.1 V | 58 mA |
+| the same at 1.62 V | 75 mA |
+| a coil pulse at −20 °C, coil −10 %, the bridge and the processor awake, from the cells | 129 mA |
+| the peak, the coil, the radio and the light kept apart | 129 mA |
+| all at once, were they not kept apart | 186 mA |
 
 ## The cells' reading
 
 | what | value |
 |---|---|
-| the divider on for a reading, 256 samples at 0.305 Msps | 1.0 ms |
-| a reading's charge at 3.6 V: the divider, the gates and their resistors, the ADC | 484 nC |
-| the rail held by the converter's output capacitor alone, 13.6 µF, from 3.3 to 1.71 V, the processor awake | 4 ms |
+| the divider on for a reading, 256 samples at 0.667 Msps | 1.0 ms |
+| a reading's charge at 3.6 V: the divider, the gates and their resistors, the ADC | 765 nC |
+| the rail held by the converter's output capacitor alone, 13.6 µF, from 3.3 to 1.7 V, the processor awake | 7 ms |
 | a coil pulse, the shortest | 20 ms |
 | a pulse cut at 1.8 V, above the converter's highest stop, 1.68 V | 120 mV over it |
 
-## The clock on VBAT
+## The clock through a change of cells
 
 | what | value |
 |---|---|
-| the clock held by the 2 capacitors at VBAT, 13.6 µF each at their least, from 3.3 to 1.55 V at 0.505 µA | 94 s |
-| the clock held by the 2 capacitors at VBAT, 17.7 µF each typical, from 3.3 to 1.55 V at 0.505 µA | 123 s |
+| System OFF held by the rail's 2 capacitors, 36 µF each at their least, from 3.3 to 1.7 V at 3 µA | 38 s |
+| System OFF held by the rail's 2 capacitors, 45 µF each typical, from 3.3 to 1.7 V at 3 µA | 48 s |
 
 ## The relay's coil
 

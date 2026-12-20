@@ -11,39 +11,41 @@
 ---
 
 The blocks and the physics of each; the parts chosen are in [`PARTS.md`](PARTS.md), the sums in
-[`calc/out/numbers.md`](calc/out/numbers.md), made by [`calc/budget.py`](calc/budget.py). The unit
-is described on its first version, ST's STM32WB5MMG; what differs on the second, ST's STM32WBA5MMG,
-and on the third, Fanstel's BM20E with Nordic's nRF54LM20A, is in [`WBA5MMG.md`](WBA5MMG.md) and
-[`BM20E.md`](BM20E.md), and the firmware of all three in [`firmware/`](firmware/README.md).
+[`calc/out/numbers.md`](calc/out/numbers.md), made by [`calc/budget.py`](calc/budget.py). The
+processor is Nordic's nRF54LM20A in Fanstel's module BM20E: the module, its pins, its sleep, its
+port and its radio are in [`BM20E.md`](BM20E.md), the firmware in [`firmware/`](firmware/README.md).
+Nordic's sheet is the nRF54LM20A/B Datasheet v1.0 (4539_001).
 
 ## The blocks
 
 | block | what it does | talks to the processor over |
 |---|---|---|
-| the cells | two AA cells, the only supply | an analog input, through a divider that a pin switches on for the reading |
-| the polarity guard | a P-channel MOSFET in the plus line; cells put in the wrong way feed nothing | — |
-| the converter | a buck-boost converter, 3.3 V from the cells for the processor, the sensor and the display | — |
-| the processor | in ST's module, with its radio, antenna and crystals; sleeps, reads, decides, drives the display and the radio | — |
+| the cells | two AA cells, the supply; while a USB cable is in, USB's 5 V in their place | an analog input, through a divider that a pin switches on for the reading |
+| the polarity guard | a P-channel MOSFET in the plus line; cells put in the wrong way feed nothing; USB's 5 V on its gate shuts it, so that nothing flows into the cells | — |
+| the converter | a buck-boost converter, 3.3 V from the cells or from USB for the processor, the sensor and the display | — |
+| the USB connector | a USB-C behind the cells' cover, USB 2.0 alone: a new firmware from a computer or a phone, and 5 V that runs the unit, its cells in or not | the module's two USB lines; the cable known by its 5 V |
+| the programmer's pads | Tag-Connect's TC2030-NL, pads alone: the first firmware, by a programmer | SWD and the reset |
+| the processor | Nordic's nRF54LM20A in Fanstel's module BM20E, with its radio, its crystals and a connector for its antenna; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, lying wide, always showing; its supply switched by a MOSFET | SPI; a line that blanks it; VCOM, a square wave of 1 Hz; a pin on the MOSFET |
 | the front light | optional, not fitted: a light guide over the display, on a connector of two pins, through resistors in parallel, switched by a MOSFET | a timer's PWM on the MOSFET, its duty from the brightness set and the room's light; a pin that finds its resistance fitted |
 | the sensor | the room's temperature and humidity in one part, powered only while it is read | a pin that powers it, I²C |
 | the light sensor | the room's light, beside the front light, fitted with it; powered with the sensor | the sensor's pin, I²C |
-| the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both timer outputs |
+| the relay's bridge | an H-bridge driver for the relay's one coil, fed from the cells | two inputs, both outputs of a PWM, PWM20 |
 | the relay | a bistable relay, one coil; its contact is the output | the bridge |
 | the buttons | five in a cross: Menu in the middle, up and down, Esc on the left, OK on the right, the four around Menu fitted together or not at all; a sixth, the function button, if fitted | a pin each, each wakes it |
 | the lid switch | a lever microswitch, a changeover: to 3.3 V while the front, the cells' cover, is on; to ground as it comes off | a pin that wakes it |
 | the reset button | behind the cells' cover: held, a factory reset | a pin that wakes it |
 | the DCF77 receiver | optional, not fitted: a module with its antenna, the time by radio | a pin to its PON; its pulses to a pin that wakes it |
-| the alarm's piezo | a passive piezo buzzer, driven both ways | a timer's two outputs, TIM16's CH1 and CH1N |
-| the radio | Bluetooth LE and Zigbee, in the processor, one firmware | — |
+| the alarm's piezo | a passive piezo buzzer, driven both ways by a bridge of its own, a second DRV8210, from 3.3 V | the bridge's two inputs, from two outputs of a PWM, PWM22's channels 0 and 1 |
+| the radio | Bluetooth LE with Zigbee, or with Thread and Matter, in the processor: two programs, one running | — |
 | the page | the phone's side: a web page using Web Bluetooth, installed as an app | the radio |
-| the gateway | optional: a Zigbee gateway on a local computer, or a Bluetooth listener | the radio |
+| the gateway | optional: a Zigbee gateway on a local computer, a Matter controller with a Thread border router, or a Bluetooth listener | the radio |
 
 ## The supply
 
 The cells feed a buck-boost converter through the polarity guard; it makes **3.3 V** for the
 processor, the sensor and the display. The relay's coil and its bridge are fed from the cells
-straight.
+straight. A USB cable takes the cells' place, with them in or out (below).
 
 - **Why 3.3 V:** the display wants 3.0–3.6 V and reads a high above 0.75 of its supply (Kyocera
   TQ3C-8EAF0-E1YCA08-00, 6-1); with the processor on the same rail, the lines between them want no
@@ -51,6 +53,33 @@ straight.
 - **The converter** takes 1.8 to 5.5 V, so fresh lithium cells are no matter. It starts above
   1.73–1.77 V and stops 90–110 mV lower, at 1.62–1.68 V; it draws at most 1 µA itself (TI
   TPS63900, SLVSET3D, 6.5).
+- **USB runs the unit, its cells in or not:** a diode, D1, takes USB's 5 V onto the cells' line
+  behind the polarity guard, where the converter and the relay's bridge are fed. USB gives 5.25 V at
+  most (USB 2.0, table 7-7); the converter takes 5.5 V and the bridge 11 V ([`PARTS.md`](PARTS.md)).
+  USB's 5 V goes to the guard's gate too, which 100 kΩ hold at ground in place of a wire: with the
+  cable in, the gate stands above the source by D1's drop, so the guard is off and its body diode
+  reversed, and nothing flows into the cells but the guard's leakage, at most 1 µA; without it the
+  gate is at ground as before, and the 100 kΩ carry nothing. Once the cable is out, the gate falls
+  through the 100 kΩ, the guard's body diode carrying the unit meanwhile. D1 is a silicon rectifier,
+  MDD's M7, the 1N4007 in SMA: its drop, 1.1 V at most at 1 A and some 0.9 V at the 0.25 A of the
+  converter and the coil together, leaves 3.65 V at the least on the line (MDD's M1–M7 sheet, Rev
+  2025A5, the table and figure 3). While the cable is out the cells stand reversed across D1, and
+  its reverse current flows through the 100 kΩ to ground all the time: typically under 0.1 µA at 25
+  °C and under 0.5 µA at 75 °C from 50 V up (figure 2), at most 5 µA at its 1000 V and 25 °C (the
+  table); at the cells' 3.6 V not given, measured on the first unit. Two 5.1 kΩ on CC1 and CC2 make
+  the unit a sink, so that a cable with USB-C at both ends gives its 5 V (USB Type-C specification,
+  Rd); the unit asks for no more. Against static, as Nordic asks for a connector that may meet it
+  (its datasheet v1.0, the reference circuitry): Hongjiacheng's H5VUT2U on D+ and D−, 0.6 pF a
+  line, standing off 5.0 V against the lines' 3.6 V at most (its sheet, ESD-NOV.2023-A1); and its
+  SMF5.0A from VBUS to ground, standing off 5 V and breaking down at 6.4–7 V, above USB's 5.25 V,
+  clamping 9.2 V at 21.7 A (Hongjiacheng's SMF sheet, Rev 2.2). Its 400 µA at 5 V (the same
+  sheet) are USB's, drawn only with the cable in; without it nothing stands across it. What
+  reaches the processor's VBUS, 6.0 V at most (table 93), and the converter in a strike is not
+  given.
+- **The firmware knows the cable** by its 5 V, through the processor's USB regulator
+  ([`BM20E.md`](BM20E.md#the-port)): while it is in, the cells are not judged, and the coil's PWM
+  takes its share from the line the divider reads, USB's 5 V less D1's drop, as it takes it from
+  the cells without the cable.
 - **The cells are called empty at 2.1 V under the coil's load,** which the coil wants, not the
   converter ([The cells](#the-cells)).
 - **The relay's pulse is carried by the cells,** not by a capacitor: 20 ms at some 100 mA with a
@@ -59,52 +88,51 @@ straight.
   unit.
 - **The rail holds through a change of cells:** two capacitors of 100 µF on 3.3 V
   ([`PARTS.md`](PARTS.md)), some 45 µF each after DC bias at 3.3 V and 36 µF with their tolerance
-  (Samsung CL31A107MQHNNN), keep the processor asleep while the cells are out, as the front off
-  puts it ([The board](#the-board)): some 6.4 µA in Stop 2 with the display off
-  ([The cells](#the-cells)), so some 18 s from 3.3 V down to 1.71 V, the least it runs at
-  (DS11929 table 24), and some 22 s at their typical capacitance. A change that quick is no
-  restart at all; a slower one keeps the clock on VBAT ([The pins](#the-pins)), and once that is
-  gone too, the time comes from the gateway, the phone or DCF77. The converter takes any
-  capacitance at its output (SLVSET3D 8.2.2.3); whether it draws from its output while its input
-  is gone is **open**, a question to TI. The capacitors' leakage is not in the sums: Samsung
-  guarantees only 50 MΩ·µF, at the rated 6.3 V after 60–120 s ([`WHY.md`](WHY.md#the-supply)),
-  which would be some 13 µA for the two at 3.3 V, as much as the unit draws asleep; the current at
-  1 min is mostly absorption current, which falls 12 to 90 times by 1 h (Teverovsky, IEEE CPMT
-  2014, NASA NTRS 20140017067, VI and VII). What they leak at 3.3 V is **open**, a question to
-  Samsung. Nothing else of the rail feeds the cells' side once they are out: the bridge's inputs
-  take up to 5.75 V whatever its VM is (SLVSFY8B 7.1) and are low asleep; the cells' divider is
-  off, and on it gives its pin half the cells at most; the N-channel MOSFET at its gate takes the
-  pin on its gate alone.
+  (Samsung CL31A107MQHNNN), keep the processor asleep while the cells are out, as the front off puts
+  it ([The board](#the-board)): in System OFF with its clock, 1.0 µA typical with no maximum given
+  (Nordic's datasheet v1.0, 11.2.1.1), and the display's and the front light's MOSFETs off at 1 µA
+  at most each, some 3 µA, so some 38 s from 3.3 V down to 1.7 V, the least it runs at (table 91),
+  and some 48 s at their typical capacitance ([the
+  sums](calc/out/numbers.md#the-clock-through-a-change-of-cells)). A change that quick keeps the
+  clock; a slower one loses it, and the time comes from the gateway, the phone or DCF77
+  ([`BM20E.md`](BM20E.md#the-port)). The converter takes any capacitance at its output (SLVSET3D
+  8.2.2.3); whether it draws from its output while its input is gone is **open**, a question to TI.
+  The capacitors' leakage is not in the sums: Samsung guarantees only 50 MΩ·µF, at the rated 6.3 V
+  after 60–120 s ([`WHY.md`](WHY.md#the-supply)), which would be some 13 µA for the two at 3.3 V, as
+  much as the unit draws asleep; the current at 1 min is mostly absorption current, which falls 12
+  to 90 times by 1 h (Teverovsky, IEEE CPMT 2014, NASA NTRS 20140017067, VI and VII). What they leak
+  at 3.3 V is **open**, a question to Samsung. Nothing else of the rail feeds the cells' side once
+  they are out: the relay's bridge's inputs take up to 5.75 V whatever its VM is (SLVSFY8B 7.1) and
+  are low asleep; the cells' divider is off, and on it gives its pin half the cells at most; the
+  N-channel MOSFET at its gate takes the pin on its gate alone.
 - **The peak:** the coil, the radio sending and the front light are kept apart, so the cells see the
-  largest of three. On the converter, the processor in range 1 with the radio sending at +6 dBm,
-  12.7 mA typical and no maximum given (DS11929 tables 30, 37), or with the front light, and the
-  sensor and the display at their most, take some 23 mA of the rail at most; from the cells some
-  43 mA at 2.1 V and 56 mA at 1.62 V, the lowest input the converter runs at. Its input is limited
+  largest of three. On the converter, the processor running with the radio sending at +8 dBm, 10.9
+  mA typical and no maximum given (Nordic's datasheet v1.0, 11.2.1.6), or with the front light, and
+  the sensor and the display at their most, take some 23 mA of the rail at most; from the cells some
+  42 mA at 2.1 V and 55 mA at 1.62 V, the lowest input the converter runs at. Its input is limited
   to 100 mA, typical alone, no tolerance given (SLVSET3D 6.5, 7.3.4), which also keeps the cells
-  from a rush at start; the radio and the light at once would take some 87 mA at 1.62 V, too near
-  it. A coil pulse at −20 °C with the processor awake draws some 0.13 A for 20 ms from the cells
-  straight. All at once would be some 0.19 A ([`calc/out/numbers.md`](calc/out/numbers.md)). What
-  the cells' resistance makes of it at −20 °C is **open**: the lithium cell's sheet gives 120–240 mΩ
-  at 21 °C alone (Energizer L91GL0618).
-- **The processor's own step-down converter runs with the radio:** receiving at 3.3 V, the processor
-  draws 4.5 mA with it and 9.2 mA in bypass (DS11929 table 33); it must be in bypass only below 1.95
-  V (table 24, note 2), which the rail never is. In Stop 2 it goes to bypass by itself (table 7,
-  note 9). On the chip's revision Y that change in Stop 2 may upset the whole system, and ST's way
-  out is not to use the converter (ES0394 Rev 18, 2.2.21); revision X is free of it. The firmware
-  reads the chip's revision and on Y leaves the converter in bypass, the radio then receiving at 9.2
-  mA ([the sums](calc/out/numbers.md#on-a-zigbee-network)). Which revision a bought module carries
-  ST does not say: the module's errata names its two variants, Y and X, and no more (ES0525 Rev 3,
-  table 1). Its coil is in the module (DS13252 3.2.1). Fed from a switching converter, not from an
-  LDO as on ST's own board (DS13252 figure 10), the module takes the 4.7 µF that ST wants at the
-  converter's supply (DS13252 3.2; AN5165 Rev 11, 3.3), on pads 17 and 16 ([`PARTS.md`](PARTS.md)),
-  close to them: a long way between the pad and the capacitor may bring a current surge as the
-  converter changes its mode (ES0394 Rev 18, 2.2.24).
-- **The rail's ripple at the module is open:** ST holds the ripple on VDD to 15 mV from peak to
-  peak up to 50 kHz, 10 mV up to 150 kHz and 5 mV above, for the radio's sake (AN5165 Rev 11,
-  6.1.1, table 7). TI's curves give the converter some 15 mV with the cells at 2.0 V and some
-  40 mV at 3.3 V, with 22 µF at its output (SLVSET3D, figures 8-14 and 8-15); the rail's
-  72–90 µF lower it, how far TI does not give, and its frequency neither. Where it is too much,
-  ST's remedy is 2.2 Ω before 10 µF at the module (6.1.1).
+  from a rush at start; the radio and the light at once would take some 81 mA at 1.62 V, too near
+  it. The alarm ringing, the piezo and its bridge at their most, is not kept apart from the radio;
+  while the piezo sounds the light gives 10 % at most ([The settings](#the-settings)), so with the
+  processor some 21 mA of the rail, and with the radio at once some 58 mA at 2.1 V and 75 mA at
+  1.62 V. The light's pulse at 10 %, 20 mA for 0.1 ms each millisecond, the rail's capacitors carry
+  with a dip of some 0.03 V; TI does not say over what time the input limit averages. A coil pulse
+  at −20 °C with the processor awake draws some 0.13 A for 20 ms from the cells straight. All at
+  once would be some 0.19 A ([`calc/out/numbers.md`](calc/out/numbers.md)). What the cells'
+  resistance makes of it at −20 °C is **open**: the lithium cell's sheet gives 120–240 mΩ at 21 °C
+  alone (Energizer L91GL0618).
+- **The processor's own step-down converter, on:** Nordic gives its currents with it on (table 90);
+  Fanstel puts the inductors it wants inside the module and leaves it to the firmware to turn it
+  on (BM20C Product Specifications v1.00, *Power Consumption*), and the nRF54LM20 DK's board files,
+  which the port builds on, turn it on. In the same section Fanstel gives the BM20E's idle current
+  as 6.39 and 6.94 µA, measured on two pieces, without the state it means, against Nordic's 4.3 µA
+  asleep that the sums take: which state that is, is **open**.
+- **The rail's ripple at the module:** what Nordic allows on VDD for the radio is **not read**.
+  TI's curves give the converter some 15 mV with the cells at 2.0 V and some 40 mV at 3.3 V, with
+  22 µF at its output (SLVSET3D, figures 8-14 and 8-15); the rail's 72–90 µF lower it, how far TI
+  does not give, and its frequency neither. Fanstel wants the supply free of ripple, and for a
+  noisy one a ferrite in series and 47 µF or more straight at the module (*Design Notes*, 2): the
+  rail's capacitors stand at the module.
 
 ## The cells
 
@@ -114,21 +142,21 @@ put in, whatever their kind.
 
 - **The voltage is read through a divider switched on for the reading:** fresh lithium cells stand
   at some 3.6 V, above the processor's 3.3 V, so no pin sees them straight. A P-channel MOSFET on
-  the cells' plus feeds a divider of 10 kΩ and 10 kΩ to an analog input; its gate is held off by
-  100 kΩ to the cells and pulled low by an N-channel MOSFET, which a pin drives and 100 kΩ to ground
-  holds off. The input sees half the cells' voltage, at most some 1.8 V, and nothing while the
-  divider is off.
+  the cells' line behind the polarity guard feeds a divider of 10 kΩ and 10 kΩ to an analog input;
+  its gate is held off by 100 kΩ to that line and pulled low by an N-channel MOSFET, which a pin
+  drives and 100 kΩ to ground holds off. The input sees half the cells' voltage, at most some
+  1.8 V, with the guard's drop, 17 mV at most at the coil's peak ([`PARTS.md`](PARTS.md)); with a
+  USB cable in, half USB's line, 2.63 V at most; and nothing while the divider is off.
 - **When:** at every reading, every 10 s, at rest; through every coil pulse, under load; and under
-  the radio's load at each start (below). A reading takes 256 samples, which the ADC adds up to
-  16 bits (DS11929 3.14): a step of some 0.1 mV at the cells, and less of the converter's noise. The
-  accuracy stays that of the resistors, 1 % each, and of the reference, VREFINT, measured for each
-  part by ST (3.14.2).
-- **What it costs:** the divider is on some 1 ms a reading, some 480 nC with the gates and the
-  ADC: some 50 nA at a reading every 10 s. Its two 10 kΩ give the ADC a source of 5 kΩ, which
-  wants 526 ns of sampling at 12 bits (DS11929 Rev 18, table 78); the firmware gives each sample
-  2.9 µs. Off, the two MOSFETs leak at most 1 µA each, a figure given at 24 V and at 30 V alone
-  (Hongjiacheng HL3401A Rev 2.0, AOS AO3400A Rev 3.1), and the sums take it
-  ([`calc/out/numbers.md`](calc/out/numbers.md)).
+  the radio's load at each start (below). A reading takes 256 samples of 14 bits, which the SAADC
+  averages: a step of some 0.3 mV at the cells, and less of the converter's noise. The accuracy
+  stays that of the resistors, 1 % each, and of the SAADC's gain, ±1.2 %, its offset calibrated at
+  each start (Nordic's datasheet v1.0, 11.18.1; [`BM20E.md`](BM20E.md#the-port)).
+- **What it costs:** the divider is on some 1 ms a reading, some 770 nC with the gates and the
+  SAADC: some 80 nA at a reading every 10 s. Its two 10 kΩ give the SAADC a source of 5 kΩ, which
+  wants 0.5 µs of acquisition (11.18.1); the firmware gives each sample 1 µs. Off, the two MOSFETs
+  leak at most 1 µA each, a figure given at 24 V and at 30 V alone (Hongjiacheng HL3401A Rev 2.0,
+  AOS AO3400A Rev 3.1), and the sums take it ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 **The two limits set by the hardware:**
 
@@ -136,8 +164,8 @@ put in, whatever their kind.
   ([The relay](#the-relay)). The relay is reset while it still can, and the cells are shown empty.
   The load is met at every pulse, a test pulse each day included, so empty cells are found within
   a day even when the heating does not switch.
-- **A pulse is cut at 1.8 V:** through every pulse an analog watchdog of the ADC watches the cells
-  in hardware (DS11929 3.14), and the processor ends the pulse when they reach 1.8 V, 0.12 V above
+- **A pulse is cut at 1.8 V:** through every pulse the SAADC samples the cells, and the processor
+  ends the pulse at the first sample at 1.8 V or below, 0.12 V above
   the highest input the converter stops at, 1.68 V (SLVSET3D 6.5). Were the converter to stop, its
   output capacitor alone would hold the rail some 7 ms with the processor awake, against a pulse of
   20 ms: the processor would restart and lose its RAM. A cut pulse counts the cells as empty. A
@@ -148,10 +176,11 @@ put in, whatever their kind.
 **The test at each start,** before the relay is touched: cells sold old, frozen or poor read well
 on a meter, without a load, and fail under one. The test finds them by their resistance:
 
-- **At rest, then under a light load,** the radio sending: some 20 mA from the cells, worked out
-  from 12.7 mA at the rail at +6 dBm, typical (DS11929 table 30), through the converter at some
-  85 % from 2.4 V. If the cells fall to 2.1 V they are bad, and no pulse follows: a heavier load
-  would only bring them down.
+- **At rest, then under a light load,** the radio sending: some 21 mA from the cells, worked out
+  from 10.9 mA at the rail at +8 dBm and the processor's 2.4 mA, typical (Nordic's datasheet v1.0,
+  11.2.1.6, 11.2.1.4), through the converter at some 85 % from 2.4 V; the carrier it wants is
+  **open** on this processor ([`BM20E.md`](BM20E.md#open)). If the cells fall to 2.1 V they are bad,
+  and no pulse follows: a heavier load would only bring them down.
 - **Then under the coil,** some 100 mA, in the start's reset pulse, watched and cut as every pulse.
 - **From the two dips follows the cells' resistance,** roughly: the radio's current is typical
   alone, the coil's resistance ±10 %. Above *most resistance* the cells are bad, whatever their
@@ -178,11 +207,11 @@ above, bad from the test at the start.
 - **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
   event, sends one last report, which says the cells are empty and the unit sleeps until they are
   changed ([The network](#the-network)), clears the screen, switches the display off
-  ([The display](#the-display)) and sleeps in Stop 2, woken by the lid switch alone: no readings,
-  no radio, no pulses; the clock still wakes it every 20 s for some microseconds, only to refresh
-  the watchdog, which runs in Stop 2. The rail then draws some 6.4 µA: the processor's 4.4 µA in
-  Stop 2 and the two MOSFETs, the front light's and the display's, off at 1 µA at most each, given
-  at 30 V and at 24 V alone ([The processor's day](#the-processors-day)).
+  ([The display](#the-display)) and sleeps in System OFF, woken by the lid switch alone: no
+  readings, no radio, no pulses, and the watchdog stopped (8.29.2). The rail then draws some 3 µA:
+  the processor's 1.0 µA typical with its clock, no maximum given (11.2.1.1), and the two MOSFETs,
+  the front light's and the display's, off at 1 µA at most each, given at 30 V and at 24 V alone
+  ([`BM20E.md`](BM20E.md#the-sleep)).
   The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
   and the converter start again, the start finds the state in the events' log (below) and sleeps
   again.
@@ -199,7 +228,7 @@ above, bad from the test at the start.
   and takes new values, whichever cells are in.
 - **Whatever the pulse:** the start's reset or a switching, the coil's load is the same.
 
-**The dips,** kept in the RAM, which Stop 2 keeps:
+**The dips,** kept in the RAM, which the processor's sleep keeps:
 
 - **Every pulse leaves a dip:** the lowest voltage under the coil, then the voltage the cells
   recover to once it holds or falls only slowly, with the temperature and the time.
@@ -207,8 +236,8 @@ above, bad from the test at the start.
   resistance, ±10 %, and its temperature make it rough.
 - **The last 32 are kept,** some 10 B each, shown in the menu's information and on the phone
   beside the cells' own values, so their voltage and their resistance are seen moving since they
-  were put in. They are never written to the flash; a change of cells clears them, as the
-  processor loses its supply.
+  were put in. They are never written to the flash; a change of cells clears them, as the front
+  off puts the processor in System OFF, which keeps no RAM.
 
 **What outlives a restart:**
 
@@ -255,13 +284,14 @@ above, bad from the test at the start.
 
 ## The processor's day
 
-The processor sleeps in **Stop 2**: the RAM kept, the clock running on the module's 32 kHz crystal.
+The processor sleeps in **System ON**, Zephyr's idle: the RAM kept, the clock running on GRTC and
+the module's 32 kHz crystal ([`BM20E.md`](BM20E.md#the-sleep)).
 
 - **Every 10 s** the clock wakes it for some milliseconds: it powers the sensor, reads it, compares
   the temperature with the program and the hysteresis, pulses the relay if the state must change,
-  refreshes the watchdog and sleeps again. The firmware runs the processor from the module's
-  32 MHz crystal, in its upper voltage range, 4.25 mA at most at 25 °C (DS11929 Rev 18,
-  table 37), which the sums count. How long a reading takes is tried on a built unit.
+  refreshes the watchdog and sleeps again. The processor runs at 128 MHz, 2.4 mA typical with no
+  maximum given (Nordic's datasheet v1.0, 11.2.1.4), which the sums count. How long a reading takes
+  is tried on a built unit.
 - **The sensor's fault:** a reading that fails keeps the last temperature and shows `E1`; after
   three in a row, or with none since the start, the output is off until a reading comes, as common
   thermostats stop on a sensor's fault.
@@ -269,34 +299,28 @@ The processor sleeps in **Stop 2**: the RAM kept, the clock running on the modul
   minute in a small room, stops the heating for a time, such as 20 minutes, or until the
   temperature rises again; the window shows in the bar. The fall, the time, and how well the sensor
   in its box feels the cold air are **open**.
-- **The radio runs in the phone's window,** and on a network at its own wakes, in the processor's
-  upper voltage range, where the radio can run; then the processor goes back to sleep.
-- **The independent watchdog** runs in Stop 2 too, at most some 32 s, refreshed at each reading.
-- **The module's 32 kHz crystal runs at 32.774 kHz,** 183 ppm above 32.768 kHz, and wants the
-  medium-high drive (DS13252 3.3). The clock's digital calibration, in steps of 0.95 ppm (DS11929
-  3.21), takes the difference out: 192 steps of the 511 it allows (ST's `stm32wbxx_ll_rtc.h`,
-  `LL_RTC_CAL_SetMinus`). ST's Bluetooth stack, which wakes by the same crystal, is told that it
-  runs on this module, by the flag its settings have for it (ES0525 Rev 3, 2.1.1; ST's `shci.h`,
-  `LsSource`); the Zigbee stack has no such setting (STM32_WPAN v1.25.0).
-- **ST's errata** (ES0394 Rev 18, 2.2.2, 2.2.6, 2.2.15, 2.2.16): the clock security on the
-  crystal is not used, as it runs on LSI1, which may become unstable after a short drop of the
-  supply; PC13, PH3 and PA2 carry nothing that toggles, as that disturbs the crystal. The 32 MHz
-  crystal may start at once as Stop 2 ends, with no way round it (2.2.18); what that adds to a
-  wake is not given.
-- **Asleep the rail draws some 15 µA at most at 25 °C,** the display 7 µA of it, the resistor at
-  its switch's gate 2.2 µA, the processor in Stop 2 4.4 µA, its timer for the display's VCOM some
-  0.1 µA and the front light's MOSFET 1 µA. With the readings, the phone, the relay, a whole
-  rewrite of the display a minute and the front light, as assumed in
-  [`calc/budget.py`](calc/budget.py), the cells give some 35 µA at 2.4 V and 39 µA at 2.1 V: some
-  310–350 mAh a year. On a Zigbee network, asking its parent every 7.5 s and awake an assumed
-  10 ms each time, some 45–51 µA: some 390–440 mAh a year. With a Bluetooth listener, an
-  advertisement a minute, some 37–41 µA: some 320–360 mAh a year
+- **The radio runs in the phone's window,** and on a network at its own wakes; then the processor
+  goes back to sleep.
+- **The watchdog,** WDT31, runs through the sleep in System ON, 32 s, refreshed at each wake; it
+  stops in System OFF (8.29.2).
+- **The module's 32 kHz crystal's accuracy** Fanstel does not give: what the clock gains or loses,
+  and so its calibration, is **open** ([`BM20E.md`](BM20E.md#open)).
+- **Nordic's errata** for the nRF54LM20A, and the revision the modules carry, are **to read**.
+- **Asleep the rail draws some 14.5 µA at 25 °C,** the display 7 µA of it at most, the resistor
+  at its switch's gate 2.2 µA, the processor 4.3 µA typical with no maximum given (11.2.1.1) and
+  the front light's MOSFET 1 µA; what GRTC's toggling of VCOM adds is not given. With the
+  readings, the phone, the relay, a whole rewrite of the display a minute and the front light, as
+  assumed in [`calc/budget.py`](calc/budget.py), the cells give some 34 µA at 2.4 V and 38 µA at
+  2.1 V: some 290–330 mAh a year. On a Zigbee network, asking its parent every 7.5 s and awake an
+  assumed 10 ms each time, receiving as Bluetooth does, 3.3 mA, as Nordic gives no figure for
+  802.15.4, some 41–46 µA: some 360–400 mAh a year. With a Bluetooth listener, an advertisement a
+  minute, some 35–39 µA: some 300–340 mAh a year
   ([`calc/out/numbers.md`](calc/out/numbers.md)). Switching 200 times a day, beside a heater, adds
-  some 5 µA: some 350–390 mAh a year, some 430–480 on a Zigbee network. The sheets give these
-  maxima at 25 °C alone; at 40 °C, for the processor asleep and for the display, they are
+  some 5 µA: some 335–375 mAh a year, some 400–445 on a Zigbee network. The display's maxima are
+  given at 25 °C alone and the processor's figures as typical alone; at 40 °C both are
   **open**.
-- **A set of alkaline cells then lasts some 5 years, some 4 on a Zigbee network; a set of
-  lithium cells some 14, some 11 on a Zigbee network,** where two years and three are asked
+- **A set of alkaline cells then lasts some 5.7 years, some 4.8 on a Zigbee network; a set of
+  lithium cells some 14.6, some 12.2 on a Zigbee network,** where two years and three are asked
   ([`REQUIREMENTS.md`](REQUIREMENTS.md#the-power)). An alkaline cell is taken at 2000 mAh, what it
   gives down to 1.2 V at 10 mA, less the 3 % a year it loses by itself (Energizer E91, EBC-1102Q;
   Energizer's alkaline handbook, 2018); the unit ends lower, at 1.05 V a cell under the relay's
@@ -321,19 +345,17 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
   low while RST is high.
 - **At power-on** the panel's memory holds black and white at random (6-2): RST holds it black
   until the firmware has written the whole screen.
-- **VCOM comes from the low-power timer 1,** which runs in Stop 2 while the other timers stop
-  (DS11929 3.20.3, table 7), so that the processor is not woken for it: its 16-bit counter on the 32
-  kHz crystal gives 1 s and 50 % exactly. It leaves on PB2 ([The pins](#the-pins)), which carries
-  the clock's own output too (table 18), so the choice stays in the firmware; for that output at 1
-  Hz RM0434 gives no duty (Rev 16, 34.4.14). The timer draws some 0.1 µA, worked out from table 50.
+- **VCOM comes from GRTC,** the clock's counter, which runs while the processor sleeps: its channel
+  CC[0] repeats by itself and toggles the pin through a GPIOTE task over DPPI, so that the
+  processor is not woken for it ([`BM20E.md`](BM20E.md#the-port)); what it costs is not given.
 - **It draws** at most 7.0 µA with a still picture and 57.5 µA rewritten whole every second, at
   25 °C (6-1); the sums take a whole rewrite a minute at most.
-- **Its supply is switched** by a P-channel MOSFET, Hongjiacheng HL3401A, its gate on PA3
+- **Its supply is switched** by a P-channel MOSFET, Hongjiacheng HL3401A, its gate on P0.05
   ([`PARTS.md`](PARTS.md)): off while the front is off and once the cells are spent, so that the
   panel draws nothing then. While the processor is held in reset, is being programmed or runs
-  ST's loader, the pin floats, and 1.5 MΩ from the gate to 3.3 V hold the switch off: the pin
-  leaks up to 100 nA (DS11929 Rev 18, table 72) and the gate up to 100 nA (HL3401A Rev 2.0),
-  0.3 V across the resistor against the MOSFET's lowest threshold, 0.7 V. The pin holds the
+  MCUboot, the pin floats, and 1.5 MΩ from the gate to 3.3 V hold the switch off: the gate leaks
+  up to 100 nA (HL3401A Rev 2.0), 0.15 V across the resistor against the MOSFET's lowest
+  threshold, 0.7 V; the pin's own leakage Nordic does not give, **open**. The pin holds the
   gate low against the resistor all the time the display is on, 2.2 µA from the rail
   ([the sums](calc/out/numbers.md)). It goes off as the
   panel's sheet wants (TQ3C-8EAF0-E1YCA08-00, 6-2):
@@ -348,7 +370,7 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
   its resistance, a MOSFET on the low side driven by a timer's PWM, and the light sensor. Any such
   light serves, as every one found brings its LEDs out on two leads ([`PARTS.md`](PARTS.md)).
   While the radio sends, it is off. 100 kΩ from the MOSFET's gate to ground hold the light off
-  while the pin floats, in a reset, in programming and in ST's loader; they draw 33 µA only
+  while the pin floats, in a reset, in programming and in MCUboot; they draw 33 µA only
   while the light is on.
 - **Its resistance** is made of resistors in parallel, to the value the light fitted wants.
 - **How it lights,** set in the menu or from the phone ([The settings](#the-settings)):
@@ -359,10 +381,10 @@ is a row of the picture: a menu's row, changed, rewrites only its own lines.
     near the threshold, up to the brightness set in the dark.
   - **The brightness** is one number, 10 to 100 % in steps of 10 %, chosen with the arrows; the
     light stays on for the time set, 5 s as it comes.
-- **Found by a pin:** PA9 joins the connector's plus, behind the resistance ([The pins](#the-pins)).
-  At each start the processor pulls it down through its own resistor for a moment and reads it:
-  high, the resistance is fitted, and the front light's settings show in the menu; low, they stay
-  hidden. The pin is then left an analog input, which draws nothing.
+- **Found by a pin:** P1.30 joins the connector's plus, behind the resistance ([The
+  pins](#the-pins)). At each start the processor pulls it down through its own resistor for a moment
+  and reads it: high, the resistance is fitted, and the front light's settings show in the menu;
+  low, they stay hidden. The pin is then disconnected, its input off, and draws nothing.
 - **Without the light sensor,** found at no address of the bus, the front light lights only off or
   at each press, at the brightness set; its resistance holds the current.
 - **The sums take it fitted:** 20 mA at full duty, for 5 s twice a day, and the MOSFET's 1 µA all
@@ -431,9 +453,9 @@ room's humidity; a line, and the bar of symbols at the foot.
   (their days and times, the sound, the volume); the display (the temperature's step, °C or °F, the
   blink; the front light, where it is fitted); the open window; the function button, where it is
   found (off or on, its raise and its hours); the output and what it does when off; the network
-  (none, Zigbee or Bluetooth, and joining); the information (the firmware, the cells' state and
-  dips, the events); the factory reset. The password, the buttons' rights and their limits are set
-  only from the phone ([the settings](#the-settings)).
+  (none, Zigbee, Thread or Bluetooth, and joining); the information (the firmware, the cells' state
+  and dips, the events); the factory reset. The password, the buttons' rights and their limits are
+  set only from the phone ([the settings](#the-settings)).
 - **The menus below the main one,** as the firmware builds them, a value on a row's right:
 
 | menu | its rows |
@@ -442,11 +464,11 @@ room's humidity; a line, and the bar of symbols at the foot.
 | the program | *Runs*: the week, or Z, on Thread T; *Week*, the week's screen; *Z*, on Thread *T*, its list |
 | the temperatures | the sun, the moon and the snowflake by their symbols, by 0.5 °C; the hysteresis, ± by 0.1 °C; the sensor's offset, by 0.1 °C |
 | the clock | the time and the date, by their fields; 24 or 12 hours; the zone, as UTC+1; summer time, off or auto; DCF77 where it is found |
-| the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; the sound, 1 to 4; the volume, 1 to 4 |
+| the alarms | *Alarm 1* and *Alarm 2*, each on or off, its days as `MTWTFSS` and its time; for both, the sound, 1 to 8, the volume, 1 to 4 or rising, the light while ringing and the snooze; a sound or a volume being chosen plays for 2 s |
 | the display | the step, the units, the blink; where the front light is fitted, how it lights (off, at a press, in the dark), its brightness, *dynamic* and the threshold in lux with the light sensor, and how long it lights |
 | the function button | *Button*, off or on; *Raise by*, 0.5 to 5 °C by 0.5 °C; *For*, 1 to 24 hours |
 | the output | *Use*: heating, thermometer or cooling; *When off*: the snowflake or nothing |
-| the network | none, Zigbee or Bluetooth, and Thread on the versions that carry it; *Join*, which on Thread shows Matter's setup code, its QR code and its eleven digits, until the unit is joined |
+| the network | none, Zigbee, Thread or Bluetooth; *Join*, which on Thread shows Matter's setup code, its QR code and its eleven digits, until the unit is joined |
 | the information | the firmware's version; the cells: their state, their own values, their rest now, the headroom, the dips; the events, the newest first, the chosen one's date in the title |
 | the factory reset | OK twice, the row asking *yes?* |
 
@@ -492,11 +514,11 @@ with its ADDR to its own supply (0x44, ADDR to ground, is the SHT45's) (SBOS681C
 77.5 kHz alone, on four pads soldered by hand: VCC, ground, T and PON. Any module with these four
 leads serves.
 
-- **Its supply** is the 3.3 V. PON, from PB15, high holds it asleep and low wakes it; T, its pulses
-  of the time, goes to PD1, a wake line ([The pins](#the-pins)). Modules differ in T's polarity
-  (Espruino, *DCF77*; a module's sheet on Parallax's forum); MAS6180B's own output is low while the
-  carrier is whole and high during its drops, gives 5 µA and is pulled low asleep (MAS,
-  DA6180B.003, pad notes 2 to 4).
+- **Its supply** is the 3.3 V. PON, from P1.10, high holds it asleep and low wakes it; T, its pulses
+  of the time, goes to P1.12, which wakes the processor by its level ([The pins](#the-pins)).
+  Modules differ in T's polarity (Espruino, *DCF77*; a module's sheet on Parallax's forum);
+  MAS6180B's own output is low while the carrier is whole and high during its drops, gives 5 µA and
+  is pulled low asleep (MAS, DA6180B.003, pad notes 2 to 4).
 - **Found by its pulses,** as T's level alone does not tell a module from none: at each start the
   processor wakes it for 3 minutes and reads T with no pull. Five seconds in a row, one level for
   0.1 or 0.2 s and the other for the rest of the second, find it, and the short level is taken as
@@ -520,20 +542,41 @@ leads serves.
   converter's noise at 77.5 kHz, tried on the first unit. A hall of steel takes no signal.
 
 **The alarm's piezo,** a passive piezo transducer sealed to IP67, Same Sky CPT-1495CI-300
-([`PARTS.md`](PARTS.md)), lies between PB8 and PB6, TIM16's CH1 and its complementary CH1N, AF14
-(DS11929 Rev 18, tables 17 and 18). The timer drives it both ways at 4.25 kHz, its own, by itself,
-6.6 V from peak to peak; the processor only starts and stops it.
+([`PARTS.md`](PARTS.md)), lies between the outputs of a bridge of its own, a second DRV8210 as the
+relay's, fed from 3.3 V. The bridge's inputs are P1.06 and P1.27, PWM22's channels 0 and 1, the
+second the first turned over ([The pins](#the-pins)): one high and the other low, the bridge drives
+the piezo one way or the other, never coasting or braking while it rings (TI SLVSFY8B, table 8-3).
+The PWM drives it both ways at 4.25 kHz, its own, or at a tone below it, by itself, 6.6 V from peak
+to peak; the processor sets the tones of a sound.
 
-- **Four volumes by the duty:** the tone's strength follows sin(π × duty): 50 % full, 25 % some
-  −3 dB, 10 % some −10 dB, 5 % some −16 dB. What the ear hears is tried on the first unit.
-- **Four sounds,** patterns of beeps, fixed in the firmware.
-- **What it draws:** nothing at rest; ringing, at most 12 mA at 10 V from peak to peak, less at
-  6.6 V (Same Sky CPT-1495CI-300 rev 1.03); its sound at 6.6 V is **to read**. A piezo is a
-  capacitor to the pins that drive it, and each edge of 6.6 V charges its 20 nF at once, where
-  a pin may give 20 mA at most (DS11929 Rev 18, table 21; 6.3.17). A resistor in series holds
-  the edge: 330 Ω to 20 mA, 470 Ω to 14 mA at the cost of 3 % of the voltage at 4 250 Hz. It
-  is 470 Ω ([`PARTS.md`](PARTS.md)); with the piezo at its most, 26 nF, it takes some 5 mW of
-  the 62.5 mW it is rated for.
+- **Four volumes by the duty, and a fifth rising:** the tone's strength follows sin(π × duty):
+  50 % full, 20 % some −4.6 dB, 10 % some −10 dB, 5 % some −16 dB. What the ear hears is tried on
+  the first unit. The bridge's dead time, 500 ns typical alone (7.5), takes little of the shortest
+  pulse, 11.8 µs at 5 %. Rising starts at 1 and goes up a step each 20 s, full within a minute.
+- **Eight sounds,** fixed in the firmware: four short beeps and a pause; two tones in turn without
+  a pause; fast short beeps; three beeps rising; a trill of two near tones; beeps coming faster;
+  a double beep; a tone gliding up and down. The top tone is the piezo's own, 4.25 kHz; the others
+  lie below it, 3.4 to 4.1 kHz, on the slope of its response, so they sound weaker: some 91 dB at
+  its peak near 4.2 kHz, some 72 dB at 3 kHz (Same Sky CPT-1495CI-300 rev 1.03, the frequency
+  response). One sound and one volume serve both alarms.
+- **The front light rings too,** where it is fitted and the cells are not weak: as set, blinking
+  by itself 0.5 s lit and 0.5 s dark, lit, or dark, at 10 %, some 2 mA of the most it may take.
+  While a sound being chosen plays, the light gives 10 % at most, so the piezo never draws with
+  the light at its full ([The supply](#the-supply)).
+- **The bridge, not the pins, drives it:** the pins give the bridge's inputs 50 µA at most each at
+  3.3 V (SLVSFY8B 7.5), against the 4 mA Nordic gives a pin of P1 at high drive (Nordic's datasheet
+  v1.0, 11.7.1); the bridge gives the piezo's edges, up to 1.76 A (7.3). With both inputs low,
+  between the beeps and at rest, it coasts and sleeps by itself within 0.9–2.6 ms, at most 55 nA
+  (VM 5 V, 27 °C); it wakes within 100 µs, a little of each beep's start (7.5). It is the relay's
+  type, so the board carries no new one.
+- **What it draws:** at rest the bridge asleep alone; ringing, the piezo at most 12 mA at 10 V from
+  peak to peak, less at 6.6 V (Same Sky CPT-1495CI-300 rev 1.03), and the bridge at most 3.6 mA
+  (7.5): an alarm rung a minute a day at full volume costs some 17.5 µA from the cells by these
+  maxima ([`calc/out/numbers.md`](calc/out/numbers.md#switched-on-in-the-menu)). Its sound at
+  6.6 V is **to read**. A piezo is a capacitor, and each edge of 6.6 V charges its 20 nF at once. A
+  resistor in series holds the edge: 470 Ω to 14 mA, at the cost of 3 % of the voltage at 4 250 Hz
+  ([`PARTS.md`](PARTS.md)); with the piezo at its most, 26 nF, it takes some 5 mW of the 62.5 mW it
+  is rated for.
 
 ## The relay
 
@@ -620,8 +663,8 @@ they enter the temperature itself, and the raise by an amount is the unit's own.
 - a new mode, a new program or a new temperature in the settings ends the raise;
 - every press kept in the events with its time.
 
-Any pin wakes the processor from Stop 2, but a pin number has one wake line, shared by the ports, so
-no two buttons share a number, nor the lid switch ([The pins](#the-pins)).
+Every button's pin and the lid switch's wake the processor by sensing their level, on P0, P1 and
+P3, as P2 cannot wake it ([The pins](#the-pins)).
 
 ## The settings
 
@@ -630,7 +673,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 
 | setting | values | as it comes | at the unit | from the gateway |
 |---|---|---|---|---|
-| the clock | the date and the time, kept through a change of cells ([The pins](#the-pins)) | not set, the clock sign shows | yes | yes |
+| the clock | the date and the time, kept through a quick change of cells ([The supply](#the-supply)) | not set, the clock sign shows | yes | yes |
 | the mode | the program; the sun all the time; the moon all the time; the snowflake, against frost, all the time; a holiday, to its end | the program | yes | no |
 | the sun | a temperature, 5 to 30 °C, by 0.5 °C | 21 °C | yes | no |
 | the moon | a temperature, 5 to 30 °C, by 0.5 °C | 17 °C | yes | no |
@@ -651,8 +694,10 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the time zone | by whole hours from UTC, −12 to +14, shown as `UTC+1` | +1 | yes | yes |
 | summer time | auto, by the EU's rule; off, winter time all year | auto | yes | no |
 | the alarms | two, each on or off, with its days of the week and its time to the minute | off; the first Monday to Friday at 6:00, the second Saturday and Sunday at 8:00 | yes | no |
-| the alarm's sound | one of four | the first | yes | no |
-| its volume | 1 to 4 | 4 | yes | no |
+| the alarms' sound | one of eight, for both | the first | yes | no |
+| its volume | 1 to 4, or rising from 1 to 4 within a minute | 4 | yes | no |
+| the light while an alarm rings | blinking, lit or dark, at 10 %; where the light is fitted | blinking | yes | no |
+| the snooze | off, 5, 10 or 15 minutes | 10 minutes | yes | no |
 | the front light | off, at each press, below the threshold; where it is fitted | below the threshold | yes | no |
 | its brightness | 10 to 100 %, by 10 % | **open** | yes | no |
 | *dynamic* | on, off: below the threshold the brightness follows the room's light | off | yes | no |
@@ -663,7 +708,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | the function button | off, on; its raise, 0.5 to 5 °C, by 0.5 °C; its hours, 1 to 24; where it is found | off; 2 °C for 2 hours | yes | the hours |
 | the output | heating, cooling, or locked as a thermometer; cooling chosen in the snowflake's mode puts the moon in its place | heating | yes | yes |
 | when off | the output switched off by hand: the snowflake, heating below its temperature against frost; or nothing, all off; heating only | the snowflake | yes | no |
-| the network | none, Zigbee 3.0, a Bluetooth listener, on the BM20E Thread too; one at a time; a change leaves the network the unit was on | none | yes; joining is started only at the unit | no |
+| the network | none, Zigbee 3.0, Thread with Matter, a Bluetooth listener; one at a time; a change leaves the network the unit was on | none | yes; joining is started only at the unit | no |
 | DCF77 | off, on; where it is found | off | yes | no |
 | the password | 8 to 16 characters | **open** | no | no |
 
@@ -742,19 +787,22 @@ on Zigbee, every 7.5 s.
   - **a new unit:** the moon, as a mode, and the clock's sign; a factory reset keeps the clock,
     as it clears what was set and not what the unit knows;
   - **the clock kept through a change of cells:** the program runs on; the processor knows it by a
-    mark in a backup register, which VBAT keeps (DS11929 Rev 18, 3.8), found at the start;
+    mark in a register that only a power-on clears and a whole record of the clock in the RRAM,
+    found at the start ([`BM20E.md`](BM20E.md#the-port));
   - **the clock lost, the program kept in the flash:** the moon until the time is set and
     confirmed, or comes from the phone, the gateway or DCF77; in the menu the time set leads
     straight on to the date, and OK at the date's end confirms both; the program may be changed
     meanwhile, and runs once the time is confirmed. A mode that needs no
     clock, the sun, the moon or the snowflake, holds on.
-- **Two alarms,** as on a phone but two: each rings on its days at its local time until a button
-  is pressed, at most 10 minutes; one for the working week and one for the weekend, say. More would
-  come with the firmware. The press that stops a ring does nothing else; none rings while the clock
-  is lost, nor once the cells are empty; no repeat after a pause. The clock's alarm A holds the
-  nearer of them, so the processor wakes at that minute (DS11929 Rev 18, 3.21: two programmable
-  alarms); it is planned again at every reading, so a change of the alarms, the clock, the zone or
-  summer time holds within 10 s.
+- **Two alarms,** as on a phone but two: each rings on its days at its local time until a button is
+  pressed, at most 10 minutes; one for the working week and one for the weekend, say. More would
+  come with the firmware. With the snooze set, a short press of any button silences the ring, and it
+  rings again so many minutes on; any button held 2 s stops it, the snooze too. With the snooze off,
+  a press stops it. The press does nothing else; a ring unanswered stops after 10 minutes, with no
+  snooze. None rings while the clock is lost, nor once the cells are empty. A kernel timer, at most
+  an hour ahead, holds the nearer of the alarms and the snooze, so the processor wakes at that
+  minute ([`BM20E.md`](BM20E.md#the-port)); it is planned again at every reading, so a change of the
+  alarms, the clock, the zone or summer time holds within 10 s.
 - **A factory reset** clears the program, the settings and the password, and takes the unit off
   its network, whose keys it erases; the clock, the events' log and what the unit found fitted
   stay, and the log keeps the reset. It is made from the menu, where the buttons are free; from
@@ -771,7 +819,7 @@ on Zigbee, every 7.5 s.
   and a lower limit as *within limits* does; the snowflake 5 to 17 °C, as the frost temperature of
   Salus's RT510 (its manual, parameter d03); the sensor's offset ±3 °C, as the RT510 and
   Computherm's Q7 (its manual, technical data).
-- **Kept always, in the processor's own flash** ([The flash](#the-flash)): the table is 180 B, P5 to
+- **Kept always, in the processor's own RRAM** ([The flash](#the-flash)): the table is 182 B, P5 to
   P8 128 B of it, the password's key and its salt 48 B more; Z, 1344 B, lives in RAM with its copy
   of the day ([The flash](#the-flash)). A unit on Zigbee then has its programs at once after a
   change of cells, Z as of its last copy, and keeps them while its gateway is away.
@@ -789,43 +837,42 @@ on Zigbee, every 7.5 s.
 
 ## The flash
 
-The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 464 kB
-([The network](#the-network)); the 560 kB below are the unit's.
+The module's memory is RRAM, 2036 KB, which the firmware calls the flash; MCUboot and both programs
+lay it out the same ([`BM20E.md`](BM20E.md#the-radio)).
 
 | from | size | what |
 |---|---|---|
-| 0x08000000 | 28 kB | ST's loader for updates over Bluetooth, BLE_Ota |
-| 0x08007000 | 480 kB | the program's room; the program takes what a build shows |
-| 0x0807F000 | 8 kB | the network stack's data |
-| 0x08081000 | 4 kB | Z's copy of the day |
-| 0x08082000 | 8 kB | the settings |
-| 0x08084000 | 16 kB | the events' log |
-| 0x08088000 | 16 kB | the boot log |
-| 0x0808C000 | 464 kB | ST's wireless stack, the radio's core's |
+| 0x000000 | 40 kB | MCUboot, the loader |
+| 0x00A000 | 924 kB | the first slot: the program running, Zigbee's or Thread's with Matter |
+| 0x0F1000 | 924 kB | the second slot: the other program |
+| 0x1D8000 | 4 kB | not used |
+| 0x1D9000 | 4 kB | Matter's factory data |
+| 0x1DA000 | 48 kB | Matter's settings |
+| 0x1E6000 | 4 kB | the unit's: Z's copy of the day |
+| 0x1E7000 | 8 kB | the settings |
+| 0x1E9000 | 16 kB | the events' log |
+| 0x1ED000 | 16 kB | the boot log |
+| 0x1F1000 | 4 kB | the clock's ring |
+| 0x1F2000 | 44 kB | the Zigbee add-on's storage, ZBOSS's data and its product configuration, to the end |
 
-- **The flash is written 64 bits at a time,** each double word once until its page of 4 kB is
-  erased; a write takes at most 90.8 µs, an erase at most 24.5 ms, at some 3.4 mA (DS11929
-  table 65); a page takes 10 000 erases (table 66).
-- **The settings:** each change writes a whole new copy of 240 B, with the
-  password's key and salt, what the unit found (the function button, DCF77 and its polarity), its
-  number and a check, and the newest whole copy counts; when a page is full, the other is erased and
-  takes the next copy, the newest staying in the full page until then. A page holds 17 copies and is
-  erased once in 34 changes, so its 10 000 erases take some 340 000 changes, 46 years at 20 a day.
-- **The network stack's data:** ST's Zigbee stack hands its data to the application to keep
-  (ZbPersistGet and ZbStartupPersist, ST's zigbee.h); the unit keeps a whole copy of at most
-  4 080 B, as ST's examples keep 4 kB, with a header of its number, length and check written after
-  it, two pages in turn, the newest whole copy counting. A copy is written when the unit joins and,
-  where the stack says its data changed, with Z's copy (below), so that the unit rejoins after a
-  change of cells without pairing; a page is erased once in two copies, 10 000 times, some 55 years
-  at a copy a day. ST gives no size for the data: the stack hands them over with their length, and
-  ST's example keeps 16 pages for its own store of them (AN5492 Rev 1, 6.2, 6.4); what an end
-  device's data come to is tried on a unit. **To read** is whether the frame counter, kept only with
-  the copy, lets the unit back on after an unexpected reset.
+- **The RRAM is written by words of 128 bits** and needs no erase; the core's erase of a page of
+  4 kB writes 0xFF over each word not already so. A word takes at least 10 000 writes (Nordic's
+  datasheet v1.0, 11.17.1), and each round of a page costs its words two, the write and its
+  erase: 5 000 rounds. Zephyr's driver commits the RRAM's write-buffer at the end of each write,
+  before the processor can sleep ([`BM20E.md`](BM20E.md#the-port)).
+- **The settings:** each change writes a whole new copy of 240 B, with the password's key and
+  salt, what the unit found (the function button, DCF77 and its polarity), its number and a
+  check, and the newest whole copy counts; when a page is full, the other is erased and takes the
+  next copy, the newest staying in the full page until then. A page holds 17 copies, so the
+  settings take some 150 000 changes, 20 years at 20 a day.
+- **The network's data** are the stacks' own: ZBOSS keeps its keys and its data in its part of
+  the RRAM and Matter its settings in theirs, so that the unit rejoins after a change of cells
+  without pairing ([`BM20E.md`](BM20E.md#the-radio)).
 - **Z's copy of the day:** Z lives in RAM, as on Danfoss's Ally; where Z changed, it is written when
   the day closes (below), when the cells' cover comes off and when the cells turn weak, while they
   still erase a page safely, with its check and the gateway's choice whether it runs to its own
-  page; a page takes 10 000 erases (table 66), some 27 years even if Z changes every day. T, on the
-  versions with Thread, is kept the same way; over Matter it is not filled yet
+  page, some 13 years even if Z changes every day ([`BM20E.md`](BM20E.md#the-port)). T, on Thread,
+  is kept the same way; over Matter it is not filled yet
   ([`BM20E.md`](BM20E.md#open)). After a change of cells or an update Z is read back; where its
   copy is broken, the moon holds until the gateway sends Z again.
 - **The logs are rings:** lines and records are only added, and a full ring erases its oldest page.
@@ -836,39 +883,14 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
   again as the start goes takes a new place, the newest copy counting, so 16 kB hold the last 64
   starts written up to three times each.
 - **A write cut by a power loss** fails its check and is passed over. No write runs during a coil
-  pulse. While the radio's core runs, each double word and each erase waits for the cores'
-  semaphores, and an erase is announced to the radio's core, as ST has it (AN5289 Rev 18,
-  4.7.1). With the radio running, an erase waits for 25 ms free of the radio (4.7.3): the
-  phone's connection and the parent's poll must leave them.
-- **A word that a cut write left unreadable** raises the processor's NMI when it is read
-  (RM0434 Rev 16, the flash's ECC; ES0394 Rev 18, 2.2.13): the firmware clears it and reads on,
-  the record failing its check, and the page is erased as its ring comes round.
-- **Updates come over Bluetooth from the phone's page:** ST's loader writes the new program over
-  the old, so the room is not halved, and a cut update leaves the loader, which takes it again.
-  Zigbee's own updates are not used: they keep the whole new image beside the running one. The
-  program asks the loader at the start of its RAM for an update and names the pages it may erase,
-  from page 7, the program's room, 120 pages, 480 kB, and no page of the unit's own data above
-  it; the loader keeps the 7 pages below, 28 kB, as ST's BLE_Ota example has it (`app_conf.h`;
-  AN5247 Rev 9, 3.1.1), and erases the pages named before it writes (2.1.4; 2.2.1, table 1).
-- **The radio's core is updated the same way, from the phone's page:** FUS, ST's own loader at the
-  top of the flash, installs only stacks that ST signed and encrypted, and the program asks it
-  through the cores' mailbox, IPCC. The new stack is written into the program's room, below the
-  stack installed, and FUS installs it over several restarts; the program is sent again after it. It
-  runs only with the cells strong or medium: a supply that drops may corrupt the option bytes, and
-  ST's safe boot then erases the flash whole (ST's wiki, *STM32WB FUS*). The image goes into free
-  pages of the program's room, erased first, and FUS moves the stack to its place; where the new one
-  is larger FUS moves the stack lower, and what lies in the pages just below it may be erased
-  (AN5247 Rev 9, 2.1.5, 2.4). FUS keeps nothing of the program's there: from its version 2 it puts
-  the stack as high as the flash allows and leaves the rest to the program, and ST warns that what
-  is written in the sectors close to the stack's start may be erased (AN5185 Rev 15, 2.1, 3.2). The
-  unit's pages nearest the stack are the two logs. So the unit takes no stack that would begin below
-  0x0808C000: before it asks FUS the program compares the image's length with the room up to FUS,
-  and refuses a longer one; a larger stack comes only with a program that first moves the unit's
-  data lower. An image of ST's newer format keeps a section of the stack's data below itself (2.1);
-  its size, to be counted in, is **open**. So is the version of FUS in a bought module, which ST's
-  pages do not give and the stack reports (ST's `shci.h`, `WirelessFwInfo_t`): below version 2 the
-  image's place follows rules of its own (2.2). The program writes nothing to the flash while FUS
-  works (1.5, table 7).
+  pulse.
+- **A new firmware comes by the USB cable,** on the USB-C behind the cells' cover: MCUboot takes it
+  by its serial recovery, waiting for one at a start only with the cable in, as NIC-SDK's VBUS
+  gate has it; not built yet ([`BM20E.md`](BM20E.md#the-port)). The first one comes by a
+  programmer on Tag-Connect's pads ([The pins](#the-pins)). Over Bluetooth from the phone's page
+  a program is not taken yet: both slots hold one, and how an update takes them is **open**.
+  Neither Zigbee's nor Matter's own updates over the air are used: each would write its image
+  into the second slot, over the other program.
 - **No memory outside the processor:** the data are some tens of kB.
 
 ## The board
@@ -911,72 +933,14 @@ The module has 1 MB. ST's wireless stack takes it from 0x0808C000 to the end, 46
 
 ## The pins
 
-The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2), their functions
-(DS11929 Rev 18, table 18) and the analog input (table 16):
+The module's pads, the processor's pins and their functions, and the pads left free, are in
+[`BM20E.md`](BM20E.md#the-pins).
 
-| pad | pin | line | function |
-|---|---|---|---|
-| 2 | PA1 | the relay's bridge, IN2 | TIM2_CH2, AF1 |
-| 3 | PA0 | the relay's bridge, IN1 | TIM2_CH1, AF1 |
-| 7 | PC3 | the cells' divider, on | output |
-| 8 | PC2 | the cells' divider, its middle | ADC1_IN3 |
-| 10 | NRST | programming | — |
-| 12 | PC0 | the reset button | input, its pull-up, wake line 0 |
-| 14 | PB8 | the alarm's piezo | TIM16_CH1, AF14 |
-| 18, 19, 20 | PB7, PB5, PB4 | buttons | inputs, wake lines 7, 5, 4 |
-| 22, 23, 24 | PC10, PC11, PC12 | buttons | inputs, wake lines 10, 11, 12 |
-| 25, 26 | PA13, PA14 | programming, SWDIO and SWCLK | AF0 |
-| 27 | PA15 | the lid switch | input, wake line 15 |
-| 34 | PD1 | the DCF77 receiver's T | input, wake line 1 |
-| 35 | PB13 | the sensors' I²C, SCL | I2C3_SCL, AF4 |
-| 36 | PC6 | the sensors' supply and their I²C pull-ups | output |
-| 37 | PB14 | the sensors' I²C, SDA | I2C3_SDA, AF4 |
-| 38 | PB15 | the DCF77 receiver's PON | output |
-| 39 | PB6 | the alarm's piezo | TIM16_CH1N, AF14 |
-| 48 | PB2 | the display's VCOM | LPTIM1_OUT, AF1; RTC_OUT, AF0 |
-| 50 | PA8 | the front light's MOSFET | TIM1_CH1, AF1 |
-| 51 | PA9 | the front light, found by its resistance | input with its pull-down at a start, then analog |
-| 52, 53, 54 | PA7, PA6, PA5 | the display's SI, SCS, SCLK | SPI1_MOSI AF5, output, SPI1_SCK AF5 |
-| 55 | PA4 | the display's RST | output |
-| 56 | PA3 | the display's supply, its MOSFET's gate | output |
-
-- **Only the outer ring of pads,** 1 to 60, so that a board of two layers reaches them all
-  (DS13252 6.2.6).
-- **Left free:** PB10, PB11 and PC5, which would each want a capacitor of 3.3 pF beside its pad
-  (6.2.4); PC13, PH3 and PA2, which disturb the crystal when they toggle (ES0394); PB0 and PB1,
-  which only revision X brings out (figure 2), so that the board takes either revision. Ten
-  pins of the outer ring stay free besides, PB3 among them, kept from the buttons as after a reset
-  it is the debug port's JTDO, then in Hi-Z with no pull (RM0434 Rev 16, 10.4.1).
-- **Each side of the module serves one part of the board,** as figure 2 shows it from below: the
-  bridge and the cells' divider on the right, beside the analog supply; the buttons, the lid switch
-  and programming at the bottom; the sensors and the DCF77 receiver on the left; the reset button at
-  the corner, pad 12; the alarm's piezo on pads 14 and 39, on two sides; the display and the front
-  light at the top. The display's SPI takes three neighbouring pads of one port, the sensors' I²C
-  three neighbouring pads.
-- **Nine wake lines:** a pin number has one wake line, shared by the ports, sixteen lines of one
-  port each (RM0434 Rev 16, 11.2.3), so the six buttons, the
-  lid switch, the reset button and the DCF77 receiver take nine numbers.
-- **The module's other pads** (DS13252 6.1, figure 10): VREF+ (4), VDDA (6), VDD (17) and
-  VDDUSB (32) to 3.3 V, the 4.7 µF on pad 17; VSS (5, 16, 31, 57, 60, 84, 86) to ground;
-  ANT_IN (58) and RF_OUT (59) to ground; ANT_NC (85) to a pad of its own, joined to nothing; NRST
-  (10) through 100 nF to ground, its pull-up inside; PH3-BOOT0 (13) left open, held low inside, so
-  the processor starts from its flash.
-- **VBAT (15) keeps the clock through a change of cells:** it is not joined to 3.3 V but holds two
-  22 µF capacitors ([`PARTS.md`](PARTS.md)), which the processor charges through its own resistor
-  of 5 or 1.5 kΩ while 3.3 V is there (DS11929 Rev 18, 3.8, table 87). Without 3.3 V the
-  processor switches its clock, the 32 kHz crystal and the backup registers to VBAT by itself
-  (3.8). They draw some 0.5 µA, 505 nA typical at 3.0 V and 25 °C, no maximum given (table 48),
-  and run down to 1.55 V (table 24): some 90 s with the capacitors at their least, 13.6 µF each at
-  3.3 V, and some 120 s at their typical 17.7 µF
-  ([the sums](calc/out/numbers.md#the-clock-on-vbat)). The clock runs on as exactly as before,
-  and the
-  start that follows finds it running, if the rail's own capacitors have not carried the
-  processor through ([The supply](#the-supply)). The charging stops by itself once 3.3 V is gone
-  (RM0434 Rev 16, 5.1.4), so the resistor does not drain the capacitors. With the cells out for
-  long the capacitors fall on, and a start that finds them between 100 and 700 mV may miss the
-  backup domain's reset and leave its registers at any value (ES0394 Rev 18, 2.2.26): after a
-  power-on the firmware looks for its mark in a backup register and, without it, resets the
-  domain, as ST prescribes; the clock then starts as lost.
+- **The programmer's pads:** Tag-Connect's TC2030-NL footprint for its TC2030-CTX-NL cable, no
+  part: 1 3.3 V, 2 SWDIO (J3), 3 the reset (G2), 4 SWDCLK (K3), 5 ground, 6 not connected
+  (Tag-Connect's TC2030-CTX sheet); no paste on its pads, no track or via in its keep-out.
+- **No VBAT:** the module has none; the clock is kept through a change of cells by the rail's
+  capacitors alone ([The supply](#the-supply)).
 - **After a reset,** until the firmware sets the pins, the bridge's inputs are held low by their
   own pull-downs of 100 kΩ (SLVSFY8B, 7.5), so the bridge sleeps.
 
@@ -990,7 +954,8 @@ The module's pads and the processor's pins (ST DS13252 Rev 8, table 1, figure 2)
     ([The cells](#the-cells)).
 - **Every start resets the relay first,** except one with the cells empty or bad
   ([The cells](#the-cells)).
-- **The clock runs through a change of cells** on the capacitors at VBAT ([The pins](#the-pins)).
+- **The clock runs through a quick change of cells** on the rail's capacitors
+  ([The supply](#the-supply)).
   A unit whose clock is lost holds the moon until the clock is set again
   ([The settings](#the-settings)), so taking the cells out gives nobody more warmth.
 - **The events** are kept with their time: the lid opened, the output off by hand, the function
@@ -1020,30 +985,28 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 
 ## The network
 
-- **On the WB5MMG one firmware** carries Bluetooth LE and a Zigbee end device: ST's stack
-  BLE_Zigbee_RFD in its dynamic concurrent mode, so that the phone reaches the unit over Bluetooth
-  while it stays on its Zigbee network; on the module's 1 MB it starts at 0x0808C000, which leaves
-  560 kB for the program (ST, STM32WB5x Copro Wireless Binaries, release notes, V1.25.0). Whether it
-  draws more asleep than Zigbee alone is **open**, measured on the first unit.
-- **One network at a time:** Zigbee, a Bluetooth listener or, on the BM20E, Thread, never two;
+- **Two programs, each with Bluetooth LE:** Zigbee's, a sleepy end device on Nordic's ZBOSS, and
+  Thread's with Matter, both kept in the RRAM and swapped by MCUboot at a change of network, the
+  settings and the clock kept ([`BM20E.md`](BM20E.md#the-radio)). Bluetooth shares the radio with
+  the network's stack, so that the phone reaches the unit while it stays on its network. Whether
+  that draws more asleep than the network alone is **open**, measured on the first unit.
+- **One network at a time:** Zigbee, Thread or a Bluetooth listener, never two;
   Bluetooth beside Zigbee or Thread serves only the phone's window and Matter's joining.
-- **The program's room:** 480 kB ([The flash](#the-flash)); a build of the WB5MMG's firmware, with
-  its menus, its fonts and ST's Zigbee library, takes some 119 kB. Of the 192 kB of RAM the
-  program has, the larger part of the processor's 256 kB, it takes some 144 kB,
-  100 kB of them the heap ST's Zigbee library allocates from, as in ST's
-  examples.
+- **The program's room:** a slot of 924 kB, 908 kB after MCUboot's header and trailer: Zigbee's
+  program takes some 425 kB and 90 kB of the RAM's 511 kB, Thread's with Matter some 717 kB and
+  189 kB ([`BM20E.md`](BM20E.md#the-radio)).
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
   every 7.5 s, fixed in the firmware, it asks its parent, a mains-powered device of the network, for
   messages. A parent holds a message some 7.68 s (Silicon Labs, Zigbee, End Devices and Polling), so
-  a message reaches the unit within seconds; whether ST's stack also polls by itself is **open**. A
-  parent drops a child silent for too long: the unit asks for 256 minutes (the end device timeout 8,
-  ST's zigbee.h); the timeout of the gateway used is **open**.
+  a message reaches the unit within seconds; whether ZBOSS also polls by itself is **open**. A
+  parent drops a child silent for too long: the unit asks for 256 minutes (the end device timeout
+  8); the timeout of the gateway used is **open**.
 - **Empty cells do not take the unit off the network:** it sends no Zigbee leave, which would
   remove it and call for pairing again. Its last report says that it sleeps until the cells are
   changed ([The cells](#the-cells)), so that the gateway knows it went on purpose. The network's
   keys stay in the flash; after the cells are changed the unit rejoins by itself, without pairing.
-  ST's stack hands them to the application, which keeps them ([The flash](#the-flash)); how the
+  ZBOSS keeps them in its part of the RRAM ([The flash](#the-flash)); how the
   gateway used takes back a child silent for days is **open**. The phone needs no pairing
   ([The phone](#the-phone)), so a cell change leaves it as it was.
 
@@ -1054,10 +1017,9 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 | Bluetooth LE | the unit's own service, its frames in [`FRAMES.md`](FRAMES.md) | the phone's page |
 | Bluetooth LE | BTHome v2 in advertisements, not encrypted: the room's temperature, the set temperature, the humidity, the output, the cells' voltage and whether they are low (below) | a Bluetooth listener |
 | Zigbee 3.0 | the clusters of the Zigbee Cluster Library a thermostat uses: Basic, Identify, Power Configuration (the cells), Temperature Measurement, Relative Humidity Measurement, Thermostat (the room's temperature, the set temperature as its occupied setpoint, written by the gateway in Z, its weekly schedule as Z, the limits, whether it heats or cools: the system mode Heat or Cool, 0x001C, the set temperature as the heating or the cooling setpoint, 0x0012 or 0x0011), Thermostat User Interface Configuration (°C or °F, the buttons' lock), Time (the gateway sets the clock and the time zone); On/Off as a client for direct binding | the gateway |
-| Thread with Matter, on the BM20E | Matter's clusters as Nordic's thermostat has them: Identify, Thermostat, Thermostat User Interface Configuration, Relative Humidity Measurement, Time Synchronization (the clock and the time zone), ICD Management for a sleepy device; On/Off as a client for direct binding ([`BM20E.md`](BM20E.md#the-radio)) | the gateway |
+| Thread with Matter | Matter's clusters as Nordic's thermostat has them: Identify, Thermostat, Thermostat User Interface Configuration, Relative Humidity Measurement, Time Synchronization (the clock and the time zone), ICD Management for a sleepy device; On/Off as a client for direct binding ([`BM20E.md`](BM20E.md#the-radio)) | the gateway |
 
-**The attributes** the firmware keeps, by the Zigbee Cluster Library, revision 6 (07-5123-06), under
-the names of ST's Zigbee library's headers:
+**The attributes** the firmware keeps, by the Zigbee Cluster Library, revision 6 (07-5123-06):
 
 - **Thermostat** (6.3.2.2): the local temperature 0x0000 (0x8000 while none is read), the cooling or
   the heating setpoint 0x0011 or 0x0012 by the output, the lowest and the highest setpoint as the
@@ -1102,7 +1064,7 @@ the names of ST's Zigbee library's headers:
   writes anew each year (3.12.2.2.4), where the unit keeps the EU's rule by itself.
 
 The radio carries Bluetooth LE and IEEE 802.15.4 alone: no Wi-Fi ([`WHY.md`](WHY.md)) and no
-Z-Wave; Thread with Matter is the BM20E's alone ([`BM20E.md`](BM20E.md#the-radio)).
+Z-Wave.
 
 **The reports** are Zigbee's own: for each value the gateway sets the shortest and the longest time
 between two reports and the change that sends one (Espressif, ESP Zigbee SDK, *ZCL General
@@ -1129,9 +1091,9 @@ at most once a reading.
   device sends regularly. Each advertisement goes out three times within a quarter of a second,
   and the packet's number tells a listener that the three are one; whether a listener that
   listens only part of the time hears them is **open**. While the phone's window is open the
-  unit does not advertise to a listener. An advertisement a minute takes some 1.6 µA from the
-  cells, by ST's figure for advertising from Stop 2, 13 µA every 1.28 s (DS11929 Rev 18,
-  table 23), and an assumed 4 ms of the processor for each
+  unit does not advertise to a listener. An advertisement a minute takes some 1.1–1.2 µA from the
+  cells: the radio sending at 0 dBm, 5.0 mA typical (Nordic's datasheet v1.0, 11.2.1.6), for an
+  assumed 2 ms an advertising event, and an assumed 4 ms of the processor for each
   ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
   | bytes | what |
@@ -1158,14 +1120,14 @@ at most once a reading.
   defines it (Allterco Robotics, *License Statement*, dated 10/05/2022).
 - **Joining a network** is started only at the unit, by the menu's *Join*, where Zigbee or
   Thread is the network chosen; how the gateway's settings are secured is **open**. The unit looks
-  on all the channels of 2.4 GHz and joins with Zigbee 3.0's default link key (ST's sec_key_ha);
+  on all the channels of 2.4 GHz and joins with Zigbee 3.0's default link key;
   an install code is **open**. On Thread, Matter's joining takes the setup code from the display,
   which stays until the unit is joined or Esc is pressed.
 - **Leaving it:** the network set to another or to none, and a factory reset, take the unit off
   the network: the gateway is told by Zigbee's leave, the keys and the gateway's program are
   erased, and joining again is the menu's *Join*. A gateway that removes the unit does the same
-  from its side. A unit reset with the front off sleeps with its radio off on the WBA5MMG and the
-  BM20E, and leaves without telling the gateway.
+  from its side. A unit reset with the front off sleeps with its radio off and leaves without
+  telling the gateway.
 - **The thermometer:** the output locked from the phone; the relay may be left unfitted. The cells
   are then checked under the radio's load instead of the coil's (**open**).
 - **Direct binding** to a radiator valve, an electric heater or a relay, without the gateway: the

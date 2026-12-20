@@ -17,8 +17,8 @@
 #include "ui.h"
 #include "../port/port.h"
 
-/* Z's copy: the program, whether it runs, zeros to a multiple of 16 B (the least the WBA5MMG's
- * flash writes) with the CRC-32 of what goes before it at the end. */
+/* Z's copy: the program, whether it runs, zeros to a multiple of 16 B (the RRAM's
+ * word) with the CRC-32 of what goes before it at the end. */
 #define COPY_SIZE ((sizeof(program_t) + 8u + 15u) & ~15u)
 
 static program_t z;

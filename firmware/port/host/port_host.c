@@ -52,11 +52,24 @@ void port_lcd(uint16_t first, uint16_t count, const uint8_t *lines)
     host.lcd_writes++;
     host.lcd_lines += count;
 }
-void port_light(uint8_t percent) { host.light = percent; }
-void port_piezo(uint8_t sound, uint8_t volume)
+static uint8_t light_own;  /* port_light's; the ring's light in its place, a blink shown lit */
+static void light_now(void)
+{
+    const uint8_t capped = light_own < PORT_RING_LIGHT ? light_own : PORT_RING_LIGHT;
+    host.light = !host.volume ? light_own : host.ring_light == PORT_LIGHT_CAPPED ? capped
+               : host.ring_light ? PORT_RING_LIGHT : 0;
+}
+void port_light(uint8_t percent)
+{
+    light_own = percent;
+    light_now();
+}
+void port_piezo(uint8_t sound, uint8_t volume, uint8_t light)
 {
     host.sound = sound;
     host.volume = volume;
+    host.ring_light = volume ? light : 0;
+    light_now();
 }
 
 bool port_flash_read(port_region_t r, uint32_t at, void *buf, uint32_t len)
@@ -70,7 +83,7 @@ bool port_flash_read(port_region_t r, uint32_t at, void *buf, uint32_t len)
 bool port_flash_write(port_region_t r, uint32_t at, const void *buf, uint32_t len)
 {
     as_it_comes();
-    if (at % 16u || len % 16u || at + len > sizeof flash[r])  /* the WBA5MMG's least */
+    if (at % 16u || len % 16u || at + len > sizeof flash[r])  /* the RRAM's word */
         return false;
     for (uint32_t k = 0; k < len; k++)  /* each 16 B once until its page is erased */
         if (flash[r][at + k] != 0xFFu)

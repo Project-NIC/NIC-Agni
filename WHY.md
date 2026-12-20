@@ -48,10 +48,13 @@ Every figure names its maker's document.
 The processors below were weighed while the display was to be a segment glass on the processor's
 own LCD controller.
 
+- **ST's modules STM32WB5MMG and STM32WBA5MMG, beside the BM20E** — the board took any of the
+  three, ST's with Bluetooth and Zigbee alone; one design is kept, the BM20E's, which carries
+  Zigbee, and Thread with Matter, which ST gives for neither (below, *Thread with Matter on the
+  WBA5MMG*). The entries below that name ST were weighed for its modules.
 - **The bare STM32WB55RG** — ST's module STM32WB5MMG carries the same processor with its antenna,
   its matching, both crystals and the radio's certificates (DS13252).
-- **Nordic nRF54L15, TI CC2340, Silicon Labs BG22** — no LCD controller. Now that the display has
-  its own, the module stays: the nRF54L15 would save some 13 mAh a year on a network.
+- **Nordic nRF54L15, TI CC2340, Silicon Labs BG22** — no LCD controller.
 - **WCH CH592** — an LCD of 20 × 4, but its LCD pins share the debug and reset pins, its Bluetooth
   library is closed, and no step-up for the glass was found.
 - **Renesas RA4W1** — its LCD drives 4 × 9 = 36 segments, and wants 2.5 V or more on the glass at a
@@ -138,11 +141,10 @@ own LCD controller.
 - **The cells straight on every block** — the display wants 3.0–3.6 V and a high above 0.75 of its
   supply (Kyocera TQ3C-8EAF0-E1YCA08-00, 6-1); the cells give 2.1–3.6 V.
 - **The module at 1.8 V, the display on a 3.3 V of its own** — a second converter and a translator
-  for the display's lines; below 1.95 V the module's step-down converter must be in bypass
-  (DS11929 table 24, note 2), and its radio then draws 9.2 mA against 4.5 mA (table 33). On a
-  network that gave some 3 µA more from the cells than everything on 3.3 V, by the sum as it
-  stood then, 34 against 31 µA; the comparison was not made again with
-  [today's sums](calc/out/numbers.md).
+  for the display's lines. Weighed for ST's module, whose step-down converter must be in bypass
+  below 1.95 V (DS11929 table 24, note 2), its radio then drawing 9.2 mA against 4.5 mA (table
+  33): on a network some 3 µA more from the cells than everything on 3.3 V, 34 against 31 µA by
+  the sums then; not weighed again for the BM20E.
 - **The module's 130 mA as its peak** — it is what its supply pins may take (DS11929 table 21), not
   what it draws; the peak takes the processor in range 1 and the radio sending instead, with the
   coil kept apart.
@@ -154,6 +156,22 @@ own LCD controller.
   (Saft's sheet); not a cell found in every shop.
 - **A diode against wrong polarity** — it loses its drop at the cells' end; the MOSFET loses
   almost nothing.
+- **A diode alone from USB** — USB's 5 V would flow through the polarity guard into the cells,
+  its channel conducting both ways while its gate is at ground; cells that are not rechargeable
+  must not be charged. Its gate on USB's 5 V shuts it.
+- **A Schottky as D1** — its smaller drop is not needed, the converter taking anything from
+  1.8 V; its reverse current, which flows through the guard's 100 kΩ all the time the cable is
+  out, is larger than a silicon rectifier's.
+- **A regulator from USB onto 3.3 V** — two supplies on one rail: TI does not say whether the
+  converter's output passes current back to its input, and so to the cells, and the relay's
+  bridge, on the cells' line, would get nothing from USB. One diode onto the cells' line feeds
+  both, the converter taking up to 5.5 V. Nor is a regulator for 20 V wanted: USB-C gives 5 V
+  unless the device agrees on more by USB Power Delivery, and the unit does not.
+- **A TVS of 12 V on VBUS, SMF12A** — it breaks down at 13.3–14.7 V, where the processor's VBUS
+  takes 6.0 V at most (Nordic's datasheet v1.0, table 93) and the converter 5.5 V; the SMF5.0A of
+  the same series breaks down at 6.4–7 V (Hongjiacheng SMF Rev 2.2).
+- **Nexperia PRTR5V0U2X on D+ and D−** — it would do as well; the H5VUT2U is a preferred part at
+  JLCPCB, which spares a fee.
 - **AOS AO3401A as the polarity guard** — it is guaranteed from −2.5 V on its gate alone (Rev 3.1),
   and at the cells' end the gate gets some −2.1 V; HL2305 is guaranteed at −1.8 V.
 - **An inductor between the cells and the filter capacitor** — the capacitor with the cells' own
@@ -185,11 +203,12 @@ own LCD controller.
 
 ## The cells
 
-- **The processor's VBAT input and its own divider** — no part outside, but it is specified from
+- **ST's processor's VBAT input and its own divider** — no part outside, but it is specified from
   1.55 to 3.6 V (DS11929 tables 24, 86), and two fresh lithium cells stand at some 3.65 V
   (Energizer L91GL0618, its pulse chart); its divider's ratio may also be off by ±10 %.
 - **One MOSFET, its gate on an open-drain pin** — the pin would stand at the cells' voltage, above
-  its own supply while they are fresh, and may leak 650 nA there (DS11929 table 72).
+  its own supply while they are fresh, where Nordic allows a pin 0.3 V above VDD at most (datasheet
+  v1.0, table 94).
 - **A 2N7002 at the gate of the divider's switch** — it is guaranteed to leak 80 nA where AO3400A
   gives 1 µA, a figure at 30 V alone, but its threshold reaches 2.5 V under the pin's 3.3 V and
   its resistance is given from 5 V on the gate (Changjing's sheet).
@@ -295,7 +314,7 @@ own LCD controller.
 - **Frost protection as a step of the grid** — a building lowered to frost for a night must be
   heated through again; the snowflake is a mode, all day.
 - **An emergency temperature while the clock is not set** — a normal thermostat has none; the
-  clock runs on VBAT through a change of cells.
+  rail's capacitors keep the clock through a change of cells.
 - **The cells' values, the dips kept and the wake to the parent as settings** — nobody tunes them;
   they are fixed in the firmware.
 - **Reports by a threshold, a step and an *alive* time of the unit's own** — Zigbee's reporting
@@ -325,7 +344,7 @@ own LCD controller.
 - **Zigbee and a Bluetooth listener at once** — nobody needs two networks; the unit is on one, and
   Bluetooth beside Zigbee serves only the phone's window.
 - **ST's static concurrent mode** — it runs Bluetooth or Zigbee, one at a time, so Zigbee would stop
-  for the phone's window and start again; the dynamic mode keeps it on, for 8 kB of flash.
+  for the phone's window and start again; the dynamic mode kept it on, for 8 kB of flash.
 - **Thread with Matter on the WBA5MMG** — ST's Matter, X-CUBE-MATTER, is for the STM32WBA6 alone
   (WBA63, WBA64 and WBA65, 2 MB of flash and 512 kB of RAM), the WBA5 serving it only as Thread's
   radio co-processor (ST, X-CUBE-MATTER data brief Rev 4, as ST's pages give it); Nordic's Matter
@@ -343,8 +362,22 @@ own LCD controller.
 
 ## The alarms
 
+- **The piezo straight on two pins** — its edges take 14 mA through the 470 Ω, against the 4 mA
+  Nordic gives a pin of P1 at high drive (datasheet v1.0, 11.7.1); a larger resistor, some 1.6 kΩ,
+  would cost some 2.4 dB of the tone.
+- **Two CMOS gates as the piezo's driver** — they drive enough, 24 mA at 3 V, but TI gives the
+  SN74LVC2G04 10 µA at most and no typical figure (SCES195O, 5.5), powered all the time, against the
+  bridge's 55 nA asleep; none is in JLCPCB's basic library, while the bridge is the relay's type.
 - **Murata PKLCS1212E4001-R1 as the alarm's piezo** — its sheet never read and no sealing found
   for it; Same Sky's CPT-1495CI-300 is sealed to IP67 and its sheet gives what it draws.
+- **The front light off while an alarm rings** — someone at the unit when it rings must still hear
+  and see it; the light gives 10 % instead, blinking as it comes, which also keeps it from drawing
+  at its full with the piezo.
+- **A sound, a volume and a snooze for each alarm** — one set serves both: most use one alarm.
+- **The front light blinking with each beep** — two of the sounds have no pause and one beeps
+  some 16 times a second; the light blinks by itself, 0.5 s lit and 0.5 s dark.
+- **A silence for a holiday** — an alarm not wanted is switched off in its menu; two alarms and no
+  more keep the firmware small.
 
 ## The insulation
 

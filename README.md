@@ -20,16 +20,16 @@ them, and no code to find on the internet unlocks them.
 </div>
 
 > ⚠️ **Concept 0.3:** the requirements, the principle and the parts are chosen, and the firmware is
-> written for the three versions of the module and compiles; the phone's page is written and tested
-> on a computer against the firmware; no board is drawn, no unit is made, and neither the firmware
+> written for Fanstel's BM20E and compiles; the phone's page is written and tested on a computer
+> against the firmware; no board is drawn, no unit is made, and neither the firmware
 > nor the page has run on one.
 
 ## What it is
 
 **What it does.** It keeps a room at the temperature of a week's program by switching a boiler's
 input for a room thermostat. It is set at its own buttons, over Bluetooth from a phone with a
-password, or from the gateway of a local Zigbee network, or of a Thread network with Matter on one
-version, with no cloud; once its buttons are locked from the phone or the gateway, nothing outside
+password, or from the gateway of a local Zigbee network, or of a Thread network with Matter, with no
+cloud; once its buttons are locked from the phone or the gateway, nothing outside
 the box changes the program. The same unit, its output locked, serves as a thermometer that only
 reports.
 
@@ -50,9 +50,9 @@ local Zigbee or Thread network. It controls one output.
 
 | part | what it is |
 |---|---|
-| **the unit** | the box on the wall: the processor and its radio in one module, in three versions ST's STM32WB5MMG, ST's STM32WBA5MMG or Fanstel's BM20E; a display, the sensor, a bistable relay with a changeover contact up to 230 VAC, five buttons in a cross, Menu in the middle, and a sixth, the function button, if fitted |
+| **the unit** | the box on the wall: the processor and its radio in one module, Fanstel's BM20E with Nordic's nRF54LM20A; a display, the sensor, a bistable relay with a changeover contact up to 230 VAC, five buttons in a cross, Menu in the middle, and a sixth, the function button, if fitted |
 | **the page** | a web page in the phone's Chrome or Edge, installed as an app, which sets the unit over Bluetooth LE |
-| **the gateway** | optional: a Zigbee gateway on a local computer, on the BM20E a Matter controller with a Thread border router too, or a Bluetooth listener; the unit reports to any of them, takes settings from the Zigbee or the Matter gateway, and its program Z from the Zigbee gateway alone |
+| **the gateway** | optional: a Zigbee gateway on a local computer, or a Matter controller with a Thread border router, or a Bluetooth listener; the unit reports to any of them, takes settings from the Zigbee or the Matter gateway, and its program Z from the Zigbee gateway alone |
 
 ## How it works
 
@@ -68,10 +68,10 @@ password never goes over the air. A long hold switches the output off for an eme
 frost still heating as set. The other buttons, if fitted, may do everything as it comes, the week's
 program too; the phone or the gateway may lock or limit them. On a Zigbee network the unit is a
 sleepy end device: it asks its parent for messages every few seconds, and reports as the gateway
-sets it, Zigbee's own way; on Thread, on the BM20E, it is a sleepy Matter device, joined by the
-setup code that its display shows as a QR code; a unit on no network uses none of it. The box
-cannot be used for a trick: opening the cells' cover, low cells or a new start leave the output
-off, and the clock runs on through a change of cells. Every such event is kept with its time.
+sets it, Zigbee's own way; on Thread it is a sleepy Matter device, joined by the setup code that its
+display shows as a QR code; a unit on no network uses none of it. The box cannot be used for a
+trick: opening the cells' cover, low cells or a new start leave the output off, and the clock runs
+on through a change of cells. Every such event is kept with its time.
 
 ## Where to find what
 
@@ -83,10 +83,10 @@ The pages are in English.
 | [`REQUIREMENTS.md`](REQUIREMENTS.md) | what it switches and measures, the power, the phone, the safety |
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | the blocks, how the unit behaves; the sums, as a script, its results in [`calc/out/numbers.md`](calc/out/numbers.md) |
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
-| [`WBA5MMG.md`](WBA5MMG.md), [`BM20E.md`](BM20E.md) | the second and the third version: what differs on their modules, the pins, the sleep, the port and the radio |
+| [`BM20E.md`](BM20E.md) | the module: its pads, the pins, the sleep, the port and the radio |
 | [`FRAMES.md`](FRAMES.md) | what goes between the phone's page and the unit, byte by byte |
 | [`page/`](page/) | the phone's page: plain HTML and JavaScript using Web Bluetooth; what it does and how it is tested in its [`README.md`](page/README.md) |
-| [`firmware/`](firmware/) | the firmware of the three versions: the core in C and a port for each module; how it is built and tested in its [`README.md`](firmware/README.md) |
+| [`firmware/`](firmware/) | the firmware: the core in C and the module's port; how it is built and tested in its [`README.md`](firmware/README.md) |
 | [`WHY.md`](WHY.md) | what was weighed and left, and why |
 | [`NAMES.md`](NAMES.md) | the name, and what it comes from |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how a change comes in |

@@ -1,6 +1,6 @@
 /* The port for Fanstel BM20E, Nordic nRF54LM20A, on the nRF Connect SDK v3.4.2: the processor's
- * side, its main loop and its sleep (BM20E.md; the unit as PRINCIPLE.md describes it on the
- * WB5MMG). The radio is in radio.c.
+ * side, its main loop and its sleep (BM20E.md; the unit as PRINCIPLE.md describes it). The radio is
+ * in radio.c.
  *
  * Written against Zephyr's kernel and its flash, watchdog and PWM drivers, and against nrfx 4.3.2
  * (hal_nordic): its HAL for the pins, TWIM, SPIM, the reset and the retained registers, its
@@ -297,8 +297,8 @@ void port_alarm(uint32_t utc)
 #define OPT3001 0x45
 
 /* The pins as TWIM wants them while it runs: inputs, connected, standard 0 and no 1 (8.24,
- * table 67); held low while the sensors are off, as on the other versions. P1.01, NFC's other pad,
- * follows P1.02, as the two leak into each other at different levels (8.13.3). */
+ * table 67); held low while the sensors are off. P1.01, NFC's other pad, follows P1.02, as the
+ * two leak into each other at different levels (8.13.3). */
 static void sensors(bool on)
 {
     if (on) {
@@ -834,57 +834,151 @@ void port_lcd(uint16_t first, uint16_t count, const uint8_t *lines)
     }
 }
 
-/* --- the front light on PWM21, the piezo on PWM22's two channels ------------------------------ */
+/* --- the front light on PWM21, the piezo's bridge on PWM22's two channels --------------------- */
 
 #define LIGHT_NS 1000000u  /* 1 kHz */
-#define PIEZO_NS 235294u   /* 4.25 kHz, the piezo's own (PARTS.md) */
+#define PIEZO_HZ 4250u     /* the piezo's own (PARTS.md) */
 static bool ringing;
+static uint8_t light_own;  /* port_light's, given back when the piezo is silenced */
+static uint8_t ring_light; /* RING_LIGHT_* or PORT_LIGHT_CAPPED, while the piezo sounds */
+static bool blink_on;
+
+static void light_set(uint32_t percent)
+{
+    (void)pwm_set(LIGHT_PWM, 0, LIGHT_NS, LIGHT_NS / 100u * percent, 0);
+}
+
+static uint32_t ring_level(void)  /* the light while the piezo sounds */
+{
+    switch (ring_light) {
+    case RING_LIGHT_OFF: return 0u;
+    case RING_LIGHT_BLINKS: return blink_on ? PORT_RING_LIGHT : 0u;
+    case RING_LIGHT_LIT: return PORT_RING_LIGHT;
+    default: return light_own < PORT_RING_LIGHT ? light_own : PORT_RING_LIGHT;
+    }
+}
 
 void port_light(uint8_t percent)
 {
-    const uint32_t p = percent > 100 ? 100u : percent;
-    (void)pwm_set(LIGHT_PWM, 0, LIGHT_NS, LIGHT_NS / 100u * p, 0);
+    light_own = percent > 100 ? 100u : percent;
+    light_set(ringing ? ring_level() : light_own);
 }
 
-/* The four sounds: on and off in ms from the first on, 0 the end, then again; the volume by the
- * duty, the piezo between the two channels, the second the first's complement: 5, 10, 20 and
- * 50 %. */
-static const uint16_t sounds[4][8] = {
-    {100, 900, 0}, {100, 100, 100, 700, 0}, {80, 80, 80, 80, 80, 600, 0}, {500, 500, 0}};
+/* The eight sounds, each a list of steps up to the one of 0 ms, then again: a tone at so many Hz
+ * for so many ms, 0 Hz silent; a glide from one tone to another in steps of 10 ms; a trill
+ * between two tones, 25 ms each. The volume by the duty, the two channels on the piezo's bridge's
+ * inputs, the second the first's complement, so the bridge drives forward and reverse in turn
+ * (SLVSFY8B, table 8-3): 5, 10, 20 and 50 %; rising, 1 to 4 by steps of 20 s. The front light
+ * blinks by itself, 0.5 s lit and 0.5 s dark. */
+enum { HOW_STEADY, HOW_GLIDE, HOW_TRILL };
+typedef struct { uint16_t ms, hz, to; uint8_t how; } piezo_step_t;
+#define TONE(ms, hz) {ms, hz, 0, HOW_STEADY}
+#define REST(ms) {ms, 0, 0, HOW_STEADY}
+#define GLIDE(ms, from, to) {ms, from, to, HOW_GLIDE}
+#define TRILL(ms, one, other) {ms, one, other, HOW_TRILL}
+#define TOP PIEZO_HZ
+static const piezo_step_t sounds[8][11] = {
+    {TONE(60, TOP), REST(60), TONE(60, TOP), REST(60), TONE(60, TOP), REST(60), TONE(60, TOP),
+     REST(500)},                                                     /* four, then a pause */
+    {TONE(150, TOP), TONE(150, 3600)},                               /* two tones in turn */
+    {TONE(30, TOP), REST(30)},                                       /* fast, without a pause */
+    {TONE(80, 3500), REST(40), TONE(80, 3900), REST(40), TONE(160, TOP), REST(400)},  /* rising */
+    {TRILL(400, TOP, 4100), REST(300)},                              /* a trill, then a pause */
+    {TONE(50, TOP), REST(400), TONE(50, TOP), REST(300), TONE(50, TOP), REST(200),
+     TONE(50, TOP), REST(100), TONE(50, TOP), REST(50)},             /* coming faster */
+    {TONE(50, TOP), REST(50), TONE(50, TOP), REST(600)},             /* a double beep */
+    {GLIDE(500, 3400, TOP), GLIDE(500, TOP, 3400)},                  /* up and down */
+};
 static const uint8_t duties[5] = {0, 5, 10, 20, 50};
 static uint8_t sound, step, volume;
-static uint32_t step_at;
+static uint32_t ring_from, step_from, next_at, blink_at;
+static uint32_t period_now = 1000000000u / PIEZO_HZ;  /* ns */
 
-static void tone(bool on)  /* between the beeps both ends low */
+static void tone(uint32_t hz, uint32_t ms)  /* 0 Hz: both inputs low, the bridge coasts, sleeps */
 {
-    const uint32_t ns = on ? PIEZO_NS / 100u * duties[volume] : 0u;
-    (void)pwm_set(PIEZO_PWM, 0, PIEZO_NS, ns, 0);
-    (void)pwm_set(PIEZO_PWM, 1, PIEZO_NS, ns, on ? PWM_POLARITY_INVERTED : 0);
+    uint32_t v = volume;
+    if (v == VOLUME_RISING) {
+        v = 1u + (ms - ring_from) / 20000u;
+        if (v > 4u)
+            v = 4u;
+    }
+    const uint32_t period = hz ? 1000000000u / hz : period_now;
+    const uint32_t ns = hz ? period / 100u * duties[v] : 0u;
+    if (period != period_now) {  /* the instance's channels share one period: the second idle */
+        (void)pwm_set(PIEZO_PWM, 1, period_now, 0, 0);
+        period_now = period;
+    }
+    (void)pwm_set(PIEZO_PWM, 0, period, ns, 0);
+    (void)pwm_set(PIEZO_PWM, 1, period, ns, hz ? PWM_POLARITY_INVERTED : 0);
 }
 
-void port_piezo(uint8_t which, uint8_t vol)
+static void play(uint32_t ms)  /* the step's tone now, and when it changes next */
 {
+    const piezo_step_t *s = &sounds[sound][step];
+    const uint32_t in = ms - step_from < s->ms ? ms - step_from : s->ms;
+    uint32_t hz = s->hz, next = step_from + s->ms;
+
+    if (s->how == HOW_GLIDE) {
+        hz = (uint32_t)((int32_t)s->hz + ((int32_t)s->to - (int32_t)s->hz) * (int32_t)in / s->ms);
+        if (in + 10u < s->ms)
+            next = ms + 10u;
+    } else if (s->how == HOW_TRILL) {
+        const uint32_t k = in / 25u + 1u;
+        if (k % 2u == 0)
+            hz = s->to;
+        if (k * 25u < s->ms)
+            next = step_from + k * 25u;
+    }
+    tone(hz, ms);
+    next_at = next;
+}
+
+void port_piezo(uint8_t which, uint8_t vol, uint8_t light)
+{
+    const uint32_t ms = port_ms();
     ringing = vol > 0;
     if (!ringing) {
-        tone(false);
+        tone(0, ms);
+        ring_light = RING_LIGHT_OFF;
+        light_set(light_own);
         return;
     }
-    sound = which & 3u;
-    volume = vol > 4 ? 4 : vol;
+    sound = which & 7u;
+    volume = vol > VOLUME_RISING ? VOLUME_RISING : vol;
+    ring_light = light;
     step = 0;
-    step_at = port_ms() + sounds[sound][0];
-    tone(true);
+    ring_from = step_from = ms;
+    blink_on = true;
+    blink_at = ms + 500u;
+    light_set(ring_level());
+    play(ms);
 }
 
 static void piezo_step(uint32_t ms)
 {
-    if (!ringing || (int32_t)(ms - step_at) < 0)
+    if (!ringing)
         return;
-    step++;
-    if (!sounds[sound][step])
-        step = 0;
-    tone(step % 2u == 0);
-    step_at = ms + sounds[sound][step];
+    if (ring_light == RING_LIGHT_BLINKS && (int32_t)(ms - blink_at) >= 0) {
+        blink_on = !blink_on;
+        light_set(ring_level());
+        blink_at = ms + 500u;
+    }
+    if ((int32_t)(ms - next_at) < 0)
+        return;
+    if ((int32_t)(ms - (step_from + sounds[sound][step].ms)) >= 0) {  /* the step's end */
+        step_from = ms;
+        if (!sounds[sound][++step].ms)
+            step = 0;
+    }
+    play(ms);
+}
+
+static uint32_t piezo_in(uint32_t now)  /* ms to the piezo's or the light's next change */
+{
+    uint32_t next = next_at - now;
+    if (ring_light == RING_LIGHT_BLINKS && blink_at - now < next)
+        next = blink_at - now;
+    return next;
 }
 
 /* --- the flash: the RRAM, in the area rram.dtsi gives the unit -------------------------------- */
@@ -1194,8 +1288,8 @@ int main(void)
         uint32_t next = next_tick - now;
         if (ui_at && ui_at - now < next)
             next = ui_at - now;
-        if (ringing && step_at - now < next)
-            next = step_at - now;
+        if (ringing && piezo_in(now) < next)
+            next = piezo_in(now);
         if (radio_due(now) < next)
             next = radio_due(now);
         if ((int32_t)next > 0) {

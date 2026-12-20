@@ -25,6 +25,8 @@
 #define HOLD_FUNCTION 2000u
 #define HOLD_VALUES 5000u  /* the function button held on: its values in the menu */
 #define HOLD_RESET 5000u  /* the reset button behind the cells' cover: a factory reset */
+#define HOLD_STOP 2000u   /* any button held while the alarm is snoozed: stopped */
+#define PREVIEW 2000u     /* the alarm's sound or volume played while it is chosen */
 #define IDLE 30000u
 #define BLINK 500u
 #define BT_BLINK 1000u
@@ -86,7 +88,10 @@ static const char *const lights[] = {"off", "press", "dark"};
 static const char *const outputs[] = {"heating", "thermometer", "cooling"};
 static const char *const when_off[] = {"nothing", SNOW};
 static const char *const networks[] = {"none", "Zigbee", "Bluetooth", "Thread"};
-static const char *const sounds[] = {"1", "2", "3", "4"};
+static const char *const sounds[] = {"1", "2", "3", "4", "5", "6", "7", "8"};
+static const char *const volumes[] = {"", "1", "2", "3", "4", "rising"};
+static const char *const ring_lights[] = {"off", "blinks", "lit"};
+static const char *const snoozes[] = {"off", "5 min", "10 min", "15 min"};  /* by 5 min */
 static const char *const states[] = {"strong", "medium", "weak", "empty", "bad"};
 static const char *const days[] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
                                    "Saturday", "Sunday"};
@@ -126,8 +131,10 @@ static const menu_t alarm1 = MENU("Alarm 1", alarm1_rows), alarm2 = MENU("Alarm 
 static const row_t alarms_rows[] = {
     {"Alarm 1", K_MENU, 0, 0, 0, &alarm1, 0},
     {"Alarm 2", K_MENU, 0, 0, 0, &alarm2, 0},
-    {"Sound", K_CHOICE, S_SOUND, 0, 3, sounds, 0},
-    {"Volume", K_NUMBER, S_VOLUME, 1, 4, "", 0},
+    {"Sound", K_CHOICE, S_SOUND, 0, 7, sounds, 0},
+    {"Volume", K_CHOICE, S_VOLUME, 1, VOLUME_RISING, volumes, 0},
+    {"Light", K_CHOICE, S_RING_LIGHT, 0, 2, ring_lights, FITTED_LIGHT},
+    {"Snooze", K_CHOICE, S_SNOOZE, 0, 3, snoozes, 0},
 };
 static const row_t display_rows[] = {
     {"Step", K_CHOICE, S_SHOWN, 0, 3, steps, 0},
@@ -214,6 +221,7 @@ static uint16_t list_sel, list_top;
 static uint8_t copy[SETTINGS_SIZE];    /* the settings changed, to be written */
 
 static bool asleep, lit, blinking, bt_run, bt_on, function_done, hush, identify_on;
+static bool snoozed, previewing;  /* the ring snoozed by the press now held; the piezo played */
 static bool time_first;      /* the time set while the clock is lost: kept until the date */
 static int16_t time_kept[2];
 static uint32_t time_at;
@@ -222,7 +230,7 @@ static uint8_t held, menu_hold;  /* 0 none, 1 held, 2 past 5 s, 3 past 10 s */
 static uint32_t reset_from;
 static bool reset_done;
 static uint32_t menu_from, function_from, arrow_from, repeat_at, last_press, light_until,
-    blink_until, bt_at, minute_shown, set_until;
+    blink_until, bt_at, minute_shown, set_until, hush_from, preview_until;
 
 static const uint8_t *st(void) { return agni_settings(); }
 static bool due(uint32_t t, uint32_t ms) { return (int32_t)(ms - t) >= 0; }
@@ -387,6 +395,8 @@ static uint8_t load(const row_t *r, int16_t *v)
     case K_RESET: v[0] = 0; return 1;
     case K_CHOICE: case K_TEMP: case K_HYST: case K_NUMBER: case K_PERCENT: case K_RAISE:
         v[0] = s[r->at];
+        if (r->at == S_SNOOZE)
+            v[0] /= 5;
         if (r->kind == K_CHOICE && r->at == S_PROGRAM && v[0] > RUNS_Z)
             v[0] = RUNS_Z;  /* the last choice is the gateway's program, Z or T */
         return 1;
@@ -409,7 +419,7 @@ static void range(const row_t *r, int16_t *lo, int16_t *hi)
         if (r->at == S_MODE)  /* a holiday starts in its own row; no snowflake while it cools */
             *hi = st()[S_OUTPUT] == OUTPUT_COOLING ? MODE_MOON : MODE_SNOWFLAKE;
         if (r->at == S_NETWORK && !(port_fitted() & FITTED_THREAD))
-            *hi = NETWORK_LISTENER;  /* Thread on the versions that carry it */
+            *hi = NETWORK_LISTENER;  /* Thread where the port carries it */
         break;
     default: break;
     }
@@ -603,7 +613,7 @@ static void store(const row_t *r)
         return;
     case K_RESET: agni_factory_reset(); go_main(); return;
     default:
-        copy[r->at] = (uint8_t)val[0];
+        copy[r->at] = (uint8_t)(r->at == S_SNOOZE ? val[0] * 5 : val[0]);
         if (r->at == S_PROGRAM && val[0] == RUNS_Z)
             copy[r->at] = net_program();
         /* neither the snowflake nor a holiday is offered while cooling: the moon in its place */
@@ -630,6 +640,19 @@ static void open_list(uint8_t which)
     screen = LIST;
 }
 
+/* The alarm's sound or volume being chosen plays for a while, never over a ring; the light gives
+ * 10 % at most meanwhile, so that the piezo and the light at its full never draw at once. */
+static void preview(const row_t *r)
+{
+    const uint8_t *s = st();
+    if (r->kind != K_CHOICE || (r->at != S_SOUND && r->at != S_VOLUME) || alarms_ringing())
+        return;
+    port_piezo(r->at == S_SOUND ? (uint8_t)val[0] : s[S_SOUND],
+               r->at == S_VOLUME ? (uint8_t)val[0] : s[S_VOLUME], PORT_LIGHT_CAPPED);
+    previewing = true;
+    preview_until = port_ms() + PREVIEW;
+}
+
 static void menu_key(uint8_t b)
 {
     level_t *l = &stack[depth - 1];
@@ -646,6 +669,7 @@ static void menu_key(uint8_t b)
             if (v < lo)
                 v = wraps(r) ? hi : lo;
             val[field] = v;
+            preview(r);
         } else if (b == BUTTON_OK && ++field >= fields) {
             editing = false;
             store(r);
@@ -692,6 +716,7 @@ static void menu_key(uint8_t b)
             fields = load(r, val);
             field = 0;
             editing = true;
+            preview(r);
             break;
         }
     }
@@ -1347,6 +1372,11 @@ static void expire(uint32_t ms)
         lit = false;
         port_light(0);
     }
+    if (previewing && due(preview_until, ms)) {
+        previewing = false;
+        if (!alarms_ringing())
+            port_piezo(0, 0, RING_LIGHT_OFF);
+    }
     if (screen != MAIN && ((screen != CODE && due(last_press + IDLE, ms))
                            || st()[S_RIGHTS] != RIGHTS_FREE))
         go_main();  /* the setup code stays until the unit joins or Esc */
@@ -1409,6 +1439,10 @@ static void schedule(uint32_t ms)
         soonest(bt_at, ms, &best);
     if (set_until)
         soonest(set_until, ms, &best);
+    if (previewing)
+        soonest(preview_until, ms, &best);
+    if (hush && snoozed)
+        soonest(hush_from + HOLD_STOP, ms, &best);
     port_wake_in(best);
 }
 
@@ -1418,7 +1452,7 @@ void ui_start(void)
     identify_until = 0;
     held = menu_hold = 0;
     set_until = 0;
-    hush = false;
+    hush = snoozed = previewing = false;
     screen = MAIN;
     depth = 0;
     minute_shown = port_clock() / 60u;
@@ -1447,13 +1481,19 @@ void ui_buttons(uint8_t now)
         port_wake_in(held && !reset_done ? reset_from + HOLD_RESET - ms : 0);
         return;
     }
-    if (down && alarms_ringing()) {  /* a press stops the alarm and does nothing else */
-        alarms_stop();
+    if (down && alarms_ringing()) {  /* a press snoozes the alarm, or stops it, and nothing else */
+        snoozed = alarms_snooze();
+        hush_from = ms;
         hush = true;
     }
     if (hush) {
         held = now;
         hush = now != 0;
+        if (snoozed && (!hush || due(hush_from + HOLD_STOP, ms))) {
+            if (hush)
+                alarms_stop();  /* held 2 s: no snooze */
+            snoozed = false;
+        }
         if (down)
             light(ms);
         expire(ms);

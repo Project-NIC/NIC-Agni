@@ -1,7 +1,7 @@
 /* The radio of the BM20E's Zigbee program, on the nRF Connect SDK v3.4.2 with Nordic's Zigbee R23
  * add-on v2.0.0, whose manifest names that SDK. Bluetooth serves the phone's window (FRAMES.md,
  * window.c) through Zephyr's host on Nordic's SoftDevice Controller; Zigbee is a sleepy end device
- * with the clusters of a thermostat (PRINCIPLE.md, The network), as on the WB5MMG, through ZBOSS,
+ * with the clusters of a thermostat (PRINCIPLE.md, The network), through ZBOSS,
  * the add-on's stack. Both share the one radio through Nordic's MPSL, as the add-on's light switch
  * sample runs them with its overlay-multiprotocol_ble.conf, built there for the nRF54LM20A (its
  * sample.yaml). Thread's program with Matter has its own (radio_matter.cpp).
@@ -32,7 +32,7 @@
 
 /* --- Bluetooth: the advertising of the phone's window (window.c) ------------------------------ */
 
-/* 80 to 100 ms by 0.625 ms, as on the WBA5MMG; the host refuses a second start (-EALREADY) and
+/* 80 to 100 ms by 0.625 ms; the host refuses a second start (-EALREADY) and
  * takes a stop while none runs, and a link ends the advertising (subsys/bluetooth/host/adv.c). */
 #define ADV_MIN 0x80u
 #define ADV_MAX 0xA0u
@@ -152,7 +152,7 @@ static zb_uint16_t running_state;
 static zb_uint8_t display_mode, keypad_lockout;
 static zb_int16_t temp_value = INT16_NONE, temp_min = -4000, temp_max = 12500;
 static zb_uint16_t rh_value = UINT16_NONE, rh_min = 0, rh_max = 10000;
-/* the sensor's range, −40 to 125 °C and 0 to 100 % (Sensirion SHT4x V7.3), as on the WBA5MMG */
+/* the sensor's range, −40 to 125 °C and 0 to 100 % (Sensirion SHT4x V7.3) */
 static zb_uint32_t time_utc;
 static zb_uint8_t time_status;
 static zb_int32_t time_zone;
@@ -174,7 +174,7 @@ ZB_ZCL_FINISH_DECLARE_ATTRIB_LIST;
 
 ZB_ZCL_DECLARE_IDENTIFY_SERVER_ATTRIB_LIST(identify_attrs, &identify_time);
 
-/* The cells, as on the WBA5MMG (ZCL revision 6, 3.3.2.2.3 and 3.3.2.2.4). */
+/* The cells (ZCL revision 6, 3.3.2.2.3 and 3.3.2.2.4). */
 ZB_ZCL_START_DECLARE_ATTRIB_LIST_CLUSTER_REVISION(power_attrs, ZB_ZCL_POWER_CONFIG)
 ZB_ZCL_SET_ATTR_DESC_M(ZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID, &batt_voltage,
                        ZB_ZCL_ATTR_TYPE_U8, A_RO)
@@ -334,7 +334,7 @@ static void s32(zb_uint16_t cluster, zb_uint16_t id, int32_t v)
 
 static bool cooling(void) { return held_any[NET_OUTPUT] && held[NET_OUTPUT] == OUTPUT_COOLING; }
 
-/* The core's report into the clusters, as on the WBA5MMG (PRINCIPLE.md, The network). */
+/* The core's report into the clusters (PRINCIPLE.md, The network). */
 static void apply(net_item_t item, int32_t v)
 {
     switch (item) {
@@ -447,7 +447,7 @@ void port_report(net_item_t item, int32_t value)
         (void)atomic_clear(&apply_queued);
 }
 
-/* A gateway's write: true where the core takes it, as on the WBA5MMG. */
+/* A gateway's write: true where the core takes it. */
 static bool from_gateway(zb_uint16_t cluster, zb_uint16_t id, int32_t v, int32_t *stored)
 {
     *stored = v;
@@ -514,7 +514,7 @@ static zb_ret_t check(zb_uint16_t cluster, zb_uint8_t role, zb_uint8_t ep, zb_ui
     return RET_OK;
 }
 
-/* The weekly schedule as Z, as on the WBA5MMG: a day's transitions, the heating or the cooling
+/* The weekly schedule as Z: a day's transitions, the heating or the cooling
  * setpoint by the output; the ZCL's days from Sunday, the core's from Monday. ZBOSS would keep the
  * schedule in a table of its own and run it; the endpoint's handler takes these commands first. */
 static uint8_t to_core(uint8_t zcl) { return (uint8_t)((zcl >> 1 & 0x3Fu) | (zcl & 1u) << 6); }
@@ -547,7 +547,7 @@ static zb_uint8_t set_weekly(zb_bufid_t buf)
     return ok ? ZB_ZCL_STATUS_SUCCESS : ZB_ZCL_STATUS_INVALID_VALUE;
 }
 
-/* Setpoint Raise/Lower, as on the WBA5MMG (ZCL revision 6, 6.3.2.3.1): the set temperature moved
+/* Setpoint Raise/Lower (ZCL revision 6, 6.3.2.3.1): the set temperature moved
  * by the amount, in 0.1 C, where the mode names the setpoint in use, 0 heating or 1 cooling, or
  * both, 2; taken as a write of it is, while the gateway's program runs. */
 static zb_uint8_t raise_lower(zb_bufid_t buf)

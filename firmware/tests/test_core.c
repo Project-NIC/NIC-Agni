@@ -211,7 +211,8 @@ int main(void)
     /* the settings as they come hold their own ranges */
     settings_defaults(s);
     CHECK(settings_check(s) == -1);
-    CHECK(S_RAISE + 1 == S_P5 && S_P5 + 4 * OWN_BYTES == SETTINGS_SIZE);
+    CHECK(S_RAISE + 1 == S_P5 && S_P5 + 4 * OWN_BYTES == S_RING_LIGHT);
+    CHECK(S_SNOOZE + 1 == SETTINGS_SIZE);
     CHECK(OWN_BYTES == OWN_PER_DAY * sizeof(change_t));
     CHECK(s[S_PROGRAM] == RUNS_WEEK && s[S_WEEK] == PROGRAM_P5 && s[S_WEEK + 6] == PROGRAM_P5);
     CHECK(s[S_HOLIDAY_TEMP] == 24 && s[S_RAISE] == 4 && s[S_RAISE_HOURS] == 2);
@@ -1164,7 +1165,9 @@ int main(void)
     agni_settings_write(s);
 
     /* the alarms: Monday to Friday at 6:00, Saturday and Sunday at 8:00, Prague's time; the clock's
-     * alarm A at the nearer; a press stops the ring and does nothing else; 10 minutes at most */
+     * alarm A at the nearer; the front light blinks at 10 %; a press snoozes the ring for 10
+     * minutes and does nothing else, a press held 2 s stops it; with the snooze off a press stops
+     * it; 10 minutes at most */
     const uint32_t mon6 = 850539600u;              /* 2026-12-14, a Monday, 06:00 local */
     s[S_ZONE] = 1;
     s[S_SUMMER] = 1;
@@ -1178,6 +1181,8 @@ int main(void)
     s[S_ALARM2_MIN] = 0;
     s[S_SOUND] = 2;
     s[S_VOLUME] = 3;
+    s[S_RING_LIGHT] = RING_LIGHT_BLINKS;
+    s[S_SNOOZE] = 10;
     agni_settings_write(s);
     host.utc = mon6 - 30;
     agni_wake(AGNI_TICK);
@@ -1185,19 +1190,59 @@ int main(void)
     host.utc = mon6;
     agni_wake(AGNI_ALARM);
     CHECK(host.volume == 3 && host.sound == 2 && host.alarm == mon6 + 86400);
+    CHECK(host.ring_light == RING_LIGHT_BLINKS && host.light == PORT_RING_LIGHT);
     tap(BUTTON_MENU, 1);
     CHECK(host.volume == 0 && !black(150, 33));     /* silent, and no menu */
-    host.utc = mon6 + 86400;                         /* Tuesday: 10 minutes, then silent */
+    CHECK(host.alarm == mon6 + 600);                 /* snoozed */
+    host.utc = mon6 + 600;
     agni_wake(AGNI_ALARM);
-    CHECK(host.volume == 3);
+    CHECK(host.volume == 3 && host.alarm == mon6 + 86400);
+    host.buttons = BUTTON_ESC;                        /* held: snoozed, then 2 s on stopped */
+    agni_wake(AGNI_BUTTON);
+    CHECK(host.volume == 0 && host.alarm == mon6 + 1200);
+    run_ms(2000);
+    CHECK(host.alarm == mon6 + 86400);
+    host.buttons = 0;
+    agni_wake(AGNI_BUTTON);
+    run_ms(100);
+    CHECK(!black(150, 33));
+    s[S_SNOOZE] = 0;
+    s[S_VOLUME] = VOLUME_RISING;
+    s[S_RING_LIGHT] = RING_LIGHT_OFF;
+    agni_settings_write(s);
+    host.utc = mon6 + 86400;                         /* Tuesday: no snooze, a press stops it */
+    agni_wake(AGNI_ALARM);
+    CHECK(host.volume == VOLUME_RISING && host.light == 0);
+    tap(BUTTON_MENU, 1);
+    CHECK(host.volume == 0 && host.alarm == mon6 + 2 * 86400);
+    host.utc = mon6 + 2 * 86400;                     /* Wednesday: 10 minutes, then silent */
+    agni_wake(AGNI_ALARM);
+    CHECK(host.volume == VOLUME_RISING);
     for (unsigned k = 0; k < 59; k++) {
         go(10);
         agni_wake(AGNI_TICK);
     }
-    CHECK(host.volume == 3);
+    CHECK(host.volume == VOLUME_RISING);
     go(20);
     agni_wake(AGNI_TICK);
+    CHECK(host.volume == 0 && host.ring_light == RING_LIGHT_OFF && host.light == 0);
+
+    /* the sound chosen in the menu plays for 2 s, the light 10 % at most meanwhile */
+    tap(BUTTON_MENU, 1);
+    tap(BUTTON_DOWN, 5);
+    tap(BUTTON_OK, 1);                               /* Alarms */
+    tap(BUTTON_DOWN, 2);
+    tap(BUTTON_OK, 1);                               /* the sound */
+    CHECK(host.volume == VOLUME_RISING && host.sound == 2 && host.ring_light == PORT_LIGHT_CAPPED);
+    CHECK(host.light <= PORT_RING_LIGHT);
+    tap(BUTTON_UP, 1);
+    CHECK(host.sound == 3);
+    run_ms(2000);
     CHECK(host.volume == 0);
+    tap(BUTTON_OK, 1);
+    CHECK(agni_settings()[S_SOUND] == 3);
+    tap(BUTTON_MENU, 1);
+    CHECK(!black(150, 33));
     host.utc = mon6 + 4 * 86400 + 3600;              /* Friday 07:00: Saturday's 8:00 next */
     agni_wake(AGNI_TICK);
     CHECK(host.alarm == mon6 + 5 * 86400 + 7200);

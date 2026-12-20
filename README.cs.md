@@ -19,8 +19,8 @@ z internetu je neodemkne.
 
 </div>
 
-> ⚠️ **Koncept 0.3:** požadavky, princip a součástky jsou vybrané a firmware je napsaný pro tři
-> verze modulu a dá se přeložit; stránka pro telefon je napsaná a na počítači vyzkoušená proti
+> ⚠️ **Koncept 0.3:** požadavky, princip a součástky jsou vybrané a firmware je napsaný pro
+> Fanstel BM20E a dá se přeložit; stránka pro telefon je napsaná a na počítači vyzkoušená proti
 > firmwaru; žádná deska není nakreslená, žádné zařízení není postavené a firmware ani stránka na
 > žádném neběžely.
 
@@ -28,7 +28,7 @@ z internetu je neodemkne.
 
 **Co dělá.** Drží místnost na teplotě podle týdenního programu tím, že spíná vstup kotle pro
 pokojový termostat. Nastavuje se tlačítky na zařízení, přes Bluetooth z telefonu s heslem, nebo
-z brány místní sítě Zigbee, u jedné verze i sítě Thread s Matterem, bez cloudu; jakmile telefon
+z brány místní sítě Zigbee nebo sítě Thread s Matterem, bez cloudu; jakmile telefon
 nebo brána tlačítka zamkne, nic zvenčí program nezmění. Totéž zařízení se zamčeným výstupem
 slouží jako teploměr, který jen hlásí.
 
@@ -49,9 +49,9 @@ připojit do místní sítě Zigbee nebo Thread. Ovládá jeden výstup.
 
 | část | co to je |
 |---|---|
-| **zařízení** | krabička na zdi: procesor a rádio v jednom modulu, ve třech verzích ST STM32WB5MMG, ST STM32WBA5MMG nebo Fanstel BM20E; displej, čidlo, bistabilní relé s přepínacím kontaktem do 230 VAC, pět tlačítek do kříže, uprostřed Menu, a šesté, funkční, je-li osazené |
+| **zařízení** | krabička na zdi: procesor a rádio v jednom modulu, Fanstel BM20E s Nordic nRF54LM20A; displej, čidlo, bistabilní relé s přepínacím kontaktem do 230 VAC, pět tlačítek do kříže, uprostřed Menu, a šesté, funkční, je-li osazené |
 | **stránka** | webová stránka v Chrome nebo Edge v telefonu, nainstalovaná jako aplikace, která zařízení nastavuje přes Bluetooth LE |
-| **brána** | volitelná: brána Zigbee na místním počítači, u BM20E i ovladač Matter s hraničním směrovačem Thread, nebo posluchač Bluetooth; zařízení hlásí každému z nich, nastavení bere od brány Zigbee nebo Matter a program Z jen od brány Zigbee |
+| **brána** | volitelná: brána Zigbee na místním počítači, nebo ovladač Matter s hraničním směrovačem Thread, nebo posluchač Bluetooth; zařízení hlásí každému z nich, nastavení bere od brány Zigbee nebo Matter a program Z jen od brány Zigbee |
 
 ## Jak to funguje
 
@@ -66,10 +66,10 @@ tlačítka Menu otevře okno pro telefon na dvě minuty; stránka prokáže hesl
 podle nastavení topí dál. Ostatní tlačítka, jsou-li osazená, smějí z výroby všechno, i týdenní
 program; telefon nebo brána je může zamknout nebo omezit. V síti Zigbee pracuje zařízení jako spící
 koncové zařízení: každých pár sekund se ptá svého rodiče na zprávy a hlásí se tak, jak mu to brána
-nastaví, po způsobu Zigbee; v síti Thread, u BM20E, je spícím zařízením Matter, připojeným kódem,
-který jeho displej ukáže jako QR kód; zařízení bez sítě nic z toho nepoužívá. Krabice se nedá
-zneužít k triku: otevření víka baterií, slabé baterie ani nový start nenechají výstup zapnutý,
-a hodiny běží dál i při výměně baterií. Každá taková událost se uloží i s časem.
+nastaví, po způsobu Zigbee; v síti Thread je spícím zařízením Matter, připojeným kódem, který jeho
+displej ukáže jako QR kód; zařízení bez sítě nic z toho nepoužívá. Krabice se nedá zneužít k triku:
+otevření víka baterií, slabé baterie ani nový start nenechají výstup zapnutý, a hodiny běží dál i
+při výměně baterií. Každá taková událost se uloží i s časem.
 
 ## Kde co najít
 
@@ -81,10 +81,10 @@ Stránky jsou v angličtině.
 | [`REQUIREMENTS.md`](REQUIREMENTS.md) | co spíná a měří, napájení, telefon, bezpečnost |
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | bloky, jak se zařízení chová; výpočty jako skript, jeho výsledky v [`calc/out/numbers.md`](calc/out/numbers.md) |
 | [`PARTS.md`](PARTS.md) | součástky proti požadavkům, které splňují |
-| [`WBA5MMG.md`](WBA5MMG.md), [`BM20E.md`](BM20E.md) | druhá a třetí verze: co se na jejich modulech liší, vývody, spánek, port a rádio |
+| [`BM20E.md`](BM20E.md) | modul: jeho plošky, vývody, spánek, port a rádio |
 | [`FRAMES.md`](FRAMES.md) | co jde mezi stránkou v telefonu a jednotkou, bajt po bajtu |
 | [`page/`](page/) | stránka pro telefon: prosté HTML a JavaScript s Web Bluetooth; co umí a jak se zkouší, je v jejím [`README.md`](page/README.md) |
-| [`firmware/`](firmware/) | firmware tří verzí: jádro v C a port pro každý modul; jak se překládá a zkouší, v jeho [`README.md`](firmware/README.md) |
+| [`firmware/`](firmware/) | firmware: jádro v C a port modulu; jak se překládá a zkouší, v jeho [`README.md`](firmware/README.md) |
 | [`WHY.md`](WHY.md) | co se zvažovalo a opustilo, a proč |
 | [`NAMES.md`](NAMES.md) | jméno a odkud pochází |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | jak přichází změna |

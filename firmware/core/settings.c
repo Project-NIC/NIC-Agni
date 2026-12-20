@@ -29,6 +29,8 @@ void settings_defaults(uint8_t s[SETTINGS_SIZE])
     s[S_ALARM2_DAYS] = 0x60;  /* Saturday and Sunday */
     s[S_ALARM2_HOUR] = 8;
     s[S_VOLUME] = 4;
+    s[S_RING_LIGHT] = RING_LIGHT_BLINKS;
+    s[S_SNOOZE] = 10;
     s[S_PROGRAM] = RUNS_WEEK;
     memset(&s[S_WEEK], PROGRAM_P5, 7);
     s[S_HOLIDAY_DAYS] = 7;
@@ -54,14 +56,15 @@ int settings_check(const uint8_t s[SETTINGS_SIZE])
         {S_FUNCTION, 0, 1}, {S_OUTPUT, 0, 2}, {S_NETWORK, 0, 3}, {S_DCF77, 0, 1},
         {S_ALARM1, 0, 1}, {S_ALARM1_DAYS, 0, 0x7F}, {S_ALARM1_HOUR, 0, 23},
         {S_ALARM1_MIN, 0, 59}, {S_ALARM2, 0, 1}, {S_ALARM2_DAYS, 0, 0x7F},
-        {S_ALARM2_HOUR, 0, 23}, {S_ALARM2_MIN, 0, 59}, {S_SOUND, 0, 3}, {S_VOLUME, 1, 4},
+        {S_ALARM2_HOUR, 0, 23}, {S_ALARM2_MIN, 0, 59}, {S_SOUND, 0, 7},
+        {S_VOLUME, 1, VOLUME_RISING},
         {S_PROGRAM, 0, RUNS_T}, {S_WHEN_OFF, 0, 1},
         {S_WEEK, 0, PROGRAMS - 1}, {S_WEEK + 1, 0, PROGRAMS - 1}, {S_WEEK + 2, 0, PROGRAMS - 1},
         {S_WEEK + 3, 0, PROGRAMS - 1}, {S_WEEK + 4, 0, PROGRAMS - 1},
         {S_WEEK + 5, 0, PROGRAMS - 1}, {S_WEEK + 6, 0, PROGRAMS - 1},
         {S_HOLIDAY_DAYS, 1, 99}, {S_HOLIDAY_TEMP, 10, 60}, {S_HOLIDAY_YEAR, 0, 99},
         {S_HOLIDAY_MONTH, 1, 12}, {S_HOLIDAY_DAY, 1, 31}, {S_RAISE_HOURS, 1, 24},
-        {S_RAISE, 1, 10},
+        {S_RAISE, 1, 10}, {S_RING_LIGHT, 0, 2}, {S_SNOOZE, 0, 15},
     };
     for (unsigned i = 0; i < sizeof range / sizeof range[0]; i++)
         if (out(s[range[i].at], range[i].lo, range[i].hi))
@@ -70,6 +73,8 @@ int settings_check(const uint8_t s[SETTINGS_SIZE])
         return S_OFFSET;
     if ((int8_t)s[S_ZONE] < -12 || (int8_t)s[S_ZONE] > 14)
         return S_ZONE;
+    if (s[S_SNOOZE] % 5u)
+        return S_SNOOZE;
     if (s[S_LOWEST] > s[S_HIGHEST])
         return S_HIGHEST;
     if (s[S_OUTPUT] == OUTPUT_COOLING && s[S_MODE] >= MODE_SNOWFLAKE)
@@ -79,9 +84,9 @@ int settings_check(const uint8_t s[SETTINGS_SIZE])
     return programs_own_check(s);
 }
 
-/* A copy, little-endian: 0-3 its number, from 1; 4-183 the settings; 184-215 the key; 216-231
- * the salt; 232 what the port found; 233-235 zero; 236-239 CRC-32 of 0-235: 240 B, a multiple of
- * 16, the least the WBA5MMG's flash writes. 17 copies a page of 4 kB, two pages. */
+/* A copy, little-endian: 0-3 its number, from 1; 4-185 the settings; 186-217 the key; 218-233
+ * the salt; 234 what the port found; 235 zero; 236-239 CRC-32 of 0-235: 240 B, a multiple of
+ * 16, the RRAM's word. 17 copies a page of 4 kB, two pages. */
 #define COPY 240u
 #define PER_PAGE (4096u / COPY)
 #define COPIES (2u * PER_PAGE)

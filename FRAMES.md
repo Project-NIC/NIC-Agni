@@ -63,13 +63,13 @@ says what the data are. Something new takes a new number; the frame stays.
 | number | item | read | written |
 |---|---|---|---|
 | 0 | the state ([below](#the-state)) | yes | no |
-| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z and T, which are the gateways', 180 B ([below](#the-settings)) | yes | signed |
+| 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z and T, which are the gateways', 182 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the salt, 16 B of random bytes the page added to the password; the unit keeps both | no | signed |
 | 3 | the events' log, as text ([below](#the-events-log)) | yes | no |
 | 4 | the boot log: its records of 64 B whose CRC holds, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
 | 5 | the dips kept, the oldest first, 10 B each: the time, UTC, u32, seconds since 1970; the bottom and the peak, u16, mV; the temperature, i16, 0.01 °C | yes | no |
 | 6 | the clock: UTC, u32, seconds since 1970; the time zone is in the settings | no | signed |
-| 7 | a command, u8: 1 to ST's loader, 2 a factory reset, 3 the output switched off by hand back on | no | signed |
+| 7 | a command, u8: 1 a restart into the loader, 2 a factory reset, 3 the output switched off by hand back on | no | signed |
 | 8 | the greeting: the protocol's version, u8; the firmware's version, 3 × u8; the version of the settings' bytes, u8; the salt, 16 B; the challenge, 16 B, new at each read | yes | no |
 
 The page reads the greeting first. It leaves by disconnecting.
@@ -122,12 +122,12 @@ Item 0, 17 B:
 
 ## The settings
 
-Item 1, 180 B; one byte a setting, then the programs P5 to P8. The flash keeps the same bytes, and
-byte 0 names their layout.
+Item 1, 182 B; one byte a setting, then the programs P5 to P8, then two more settings. The flash
+keeps the same bytes, and byte 0 names their layout.
 
 | byte | what |
 |---|---|
-| 0 | the layout's version: 5 |
+| 0 | the layout's version: 6 |
 | 1 | the mode: 0 the program, 1 the sun, 2 the moon, 3 the snowflake, 4 a holiday, which holds byte 46 until the day of bytes 47 to 49 begins and then goes back to 0 by itself; not while cooling |
 | 2 | the sun's temperature, u8, by 0.5 °C: 10 to 60, 5 to 30 °C |
 | 3 | the moon's temperature, as byte 2 |
@@ -151,7 +151,7 @@ byte 0 names their layout.
 | 21 | the open window: 0 off, 1 on |
 | 22 | the function button: 0 off, 1 on; its raise in bytes 50 and 51 |
 | 23 | the output: 0 heating, 1 a thermometer, 2 cooling |
-| 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener, 3 Thread, on the versions that carry it |
+| 24 | the network: 0 none, 1 Zigbee, 2 a Bluetooth listener, 3 Thread with Matter |
 | 25 | DCF77: 0 off, 1 on |
 | 26 | the first alarm: 0 off, 1 on |
 | 27 | its days: bit 0 Monday to bit 6 Sunday |
@@ -161,8 +161,8 @@ byte 0 names their layout.
 | 31 | its days, as byte 27 |
 | 32 | its hour |
 | 33 | its minute |
-| 34 | the alarm's sound: 0 to 3 |
-| 35 | its volume: 1 to 4 |
+| 34 | the alarms' sound, one for both: 0 to 7 |
+| 35 | its volume: 1 to 4, or 5 rising from 1 to 4 |
 | 36 | what runs in the program's mode: 0 the week of bytes 38 to 44, 1 Z, 2 T |
 | 37 | when the output is off: 0 nothing, 1 the snowflake against frost, heating only |
 | 38–44 | the week: the program of each day from Monday, 0 to 7 for P1 to P8 |
@@ -174,6 +174,8 @@ byte 0 names their layout.
 | 50 | the raise's and the hold's time, hours: 1 to 24 |
 | 51 | the function button's raise, u8, by 0.5 °C: 1 to 10, 0.5 to 5 °C |
 | 52–179 | P5 to P8, 32 B each: 8 changes of 4 B, a day's. A change is its minute of the day, u16, on a half hour, then what it sets, u16: 0x7FFE the sun, 0x7FFF the moon. An unused change has 0xFFFF as its minute. A program's changes come each later than the one before, the unused ones last; a write that breaks this is refused |
+| 180 | the front light while an alarm rings: 0 off, 1 blinking, 2 lit |
+| 181 | the snooze: 0 none, or 5, 10 or 15 minutes |
 
 ## The window
 
@@ -184,18 +186,18 @@ byte 0 names their layout.
   its ceiling every day would more than double a unit's draw
   ([`calc/out/numbers.md`](calc/out/numbers.md#the-phone-window-at-its-most)).
 - **The unit advertises only while the window is open,** connectable, as "Agni" with the
-  service's UUID, every 80 to 100 ms as ST's fast advertising; the address is the module's own.
+  service's UUID, every 80 to 100 ms; the address is the module's own.
 - **The connection idles between frames:** the unit asks the phone, by Bluetooth LE's connection
   parameter update, for a long interval between frames and a short one while they come. The data are
-  small, the whole settings 180 B in 11 frames and their end, so what costs is the idle connection,
+  small, the whole settings 182 B in 11 frames and their end, so what costs is the idle connection,
   not the transfer. The intervals, and whether Chrome on Android and Windows grants them, are
   **open**.
 
 ## The updates
 
-- **Command 1 sends the unit to ST's loader,** which restarts it; the page then speaks the loader's
-  own service, whose frames are ST's (AN5247 Rev 9, 2.2). While it runs, the loader takes an image
-  from anyone in range; it runs only after a signed command, or when the program is broken.
+- **Command 1 restarts the unit into its loader, MCUboot,** after a signed command alone. A program
+  over Bluetooth is not taken yet: both slots hold one, and how an update takes them is **open**
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-flash)).
 
 ## The events' log
 

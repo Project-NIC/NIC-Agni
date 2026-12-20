@@ -61,6 +61,10 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   though a meter shows them well.
 - **Below −18 °C only lithium cells:** alkaline ones are made for −18 °C and up, lithium ones for
   −40 °C and up; NiMH in the cold is **open**.
+- **A USB cable runs the unit,** its cells in or not, on a USB-C behind the cells' cover; nothing
+  from it flows into the cells.
+- **A new firmware at home,** over that cable from a computer or a phone, or over Bluetooth from
+  the page; the first one by a programmer on pads inside.
 
 ## What a person sees and presses
 
@@ -80,8 +84,9 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   the password, and takes the unit off its network.
 - **A sensor that fails stops the output:** the last reading holds for a moment and the fault
   shows; with no reading the output is off, as on common thermostats.
-- **Two alarms,** each with its days of the week and its time, a sound of four and a volume of
-  four, rung by a piezo.
+- **Two alarms,** each with its days of the week and its time, rung by a piezo; for both a sound
+  of eight, a volume of four or rising, the front light blinking, lit or dark while they ring, and
+  a snooze.
 - **The clock by radio, optional:** a DCF77 receiver may be fitted, switched on in the menu.
 - **Five buttons in a cross:** Menu in the middle, larger, with the on/off sign; a short press opens
   the menu where the buttons are allowed, a hold opens the phone's window, a long hold switches the
@@ -100,7 +105,8 @@ The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room
   switched on.
 - **No code:** no code at the unit unlocks the buttons; once they are locked, nothing outside the
   box changes the program: the reset button behind the cells' cover, which clears everything, is the
-  one way inside it.
+  one way inside it; the USB connector beside it takes only a firmware signed by the unit's maker,
+  which keeps the settings.
 
 ## The phone
 

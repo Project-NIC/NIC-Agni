@@ -389,8 +389,8 @@ void leave_work(intptr_t)
 
 /* --- Bluetooth: the advertising of the phone's window through Matter's arbiter ---------------- */
 
-/* As Nordic's DFU over SMP asks for its own, its lowest priority and 80 to 100 ms by 0.625 ms as
- * on the WBA5MMG; in Matter's thread, so that the main loop never waits for Matter's lock. */
+/* As Nordic's DFU over SMP asks for its own, its lowest priority and 80 to 100 ms by 0.625 ms;
+ * in Matter's thread, so that the main loop never waits for Matter's lock. */
 BLEAdvertisingArbiter::Request request;
 bt_data items[4];
 size_t item_count;

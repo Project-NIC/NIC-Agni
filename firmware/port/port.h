@@ -1,7 +1,6 @@
-/* What a module gives the core. One port a module: host (the computer, for the tests), wb5mmg
- * (ST STM32WB5MMG, STM32CubeWB), wba5mmg (ST STM32WBA5MMG, STM32CubeWBA), bm20e (Fanstel BM20E,
- * Nordic nRF54LM20A, nRF Connect SDK). The port owns the main loop: it sleeps, wakes, and calls
- * agni_wake() with the reason. */
+/* What a module gives the core. Two ports: host (the computer, for the tests) and bm20e (Fanstel
+ * BM20E, Nordic nRF54LM20A, nRF Connect SDK). The port owns the main loop: it sleeps, wakes, and
+ * calls agni_wake() with the reason. */
 #ifndef PORT_H
 #define PORT_H
 
@@ -30,8 +29,8 @@ uint16_t port_cells_radio_mv(void);
 bool port_relay(bool on);
 uint16_t port_pulse_mv(void);
 
-/* From the next sleep on, Stop 2 woken by the lid switch alone: no readings, no radio, the display
- * off until it is written again. */
+/* From the next sleep on, the deepest sleep, woken by the lid switch alone: no readings, no radio,
+ * the display off until it is written again. */
 void port_sleep_lid(void);
 
 /* The buttons, a bit each, 1 pressed, the reset button behind the cells' cover among them; the lid
@@ -62,10 +61,16 @@ void port_lcd(uint16_t first, uint16_t count, const uint8_t *lines);
 uint32_t port_ms(void);
 void port_wake_in(uint32_t ms);
 
-/* The front light, 0 to 100 %; the piezo: one of the four sounds, 0 to 3, its pattern of beeps
- * played by the port, and the volume, 1 to 4 by the duty, 0 silent. */
+/* The front light, 0 to 100 %. The piezo: one of the eight sounds, 0 to 7, its pattern of tones
+ * played by the port; the volume, 1 to 4 by the duty, 5 rising from 1 to 4 within a minute, 0
+ * silent; and the front light while it sounds: 0 dark, 1 blinking and 2 lit, both at
+ * PORT_RING_LIGHT %, PORT_LIGHT_CAPPED port_light's but PORT_RING_LIGHT % at most, so that the
+ * piezo and the light at its full never draw at once; port_light's own comes back when the piezo
+ * is silenced. */
+#define PORT_RING_LIGHT 10u
+#define PORT_LIGHT_CAPPED 3u
 void port_light(uint8_t percent);
-void port_piezo(uint8_t sound, uint8_t volume);
+void port_piezo(uint8_t sound, uint8_t volume, uint8_t light);
 
 /* The flash, by region; where a region lies is the port's. */
 typedef enum {
@@ -98,7 +103,7 @@ bool port_network_code(const char **qr, const char **manual);
 /* The network stack's data kept in the flash, where it changed: called with Z's copy (net_keep). */
 void port_network_keep(void);
 
-/* Random bytes, from the processor's generator; ST's loader, which restarts the unit. */
+/* Random bytes, from the processor's generator; the loader, which restarts the unit. */
 void port_random(uint8_t *out, unsigned n);
 void port_loader(void);
 

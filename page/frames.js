@@ -7,8 +7,8 @@ export const TO_UNIT = 'd6f30002-7393-4a87-a84a-d79b32975f20';
 export const FROM_UNIT = 'd6f30003-7393-4a87-a84a-d79b32975f20';
 
 export const PROTOCOL = 1;
-export const LAYOUT = 5;
-export const SETTINGS_SIZE = 180;
+export const LAYOUT = 6;
+export const SETTINGS_SIZE = 182;
 export const ROUNDS = 600000;  // PBKDF2's rounds, as OWASP gives for HMAC-SHA-256
 export const PASSWORD_LEAST = 8;
 
@@ -31,6 +31,7 @@ export const S = {
   ALARM2: 30, ALARM2_DAYS: 31, ALARM2_HOUR: 32, ALARM2_MIN: 33, SOUND: 34, VOLUME: 35,
   PROGRAM: 36, WHEN_OFF: 37, WEEK: 38, HOLIDAY_DAYS: 45, HOLIDAY_TEMP: 46, HOLIDAY_YEAR: 47,
   HOLIDAY_MONTH: 48, HOLIDAY_DAY: 49, RAISE_HOURS: 50, RAISE: 51, P5: 52,
+  RING_LIGHT: 180, SNOOZE: 181,
 };
 export const MODE = {PROGRAM: 0, SUN: 1, MOON: 2, SNOWFLAKE: 3, HOLIDAY: 4};
 export const OUTPUT = {HEATING: 0, THERMOMETER: 1, COOLING: 2};
@@ -280,16 +281,18 @@ export function check(s) {
     [S.FUNCTION, 0, 1], [S.OUTPUT, 0, 2], [S.NETWORK, 0, 3], [S.DCF77, 0, 1],
     [S.ALARM1, 0, 1], [S.ALARM1_DAYS, 0, 0x7F], [S.ALARM1_HOUR, 0, 23], [S.ALARM1_MIN, 0, 59],
     [S.ALARM2, 0, 1], [S.ALARM2_DAYS, 0, 0x7F], [S.ALARM2_HOUR, 0, 23], [S.ALARM2_MIN, 0, 59],
-    [S.SOUND, 0, 3], [S.VOLUME, 1, 4], [S.PROGRAM, 0, 2], [S.WHEN_OFF, 0, 1],
+    [S.SOUND, 0, 7], [S.VOLUME, 1, 5], [S.PROGRAM, 0, 2], [S.WHEN_OFF, 0, 1],
     ...[0, 1, 2, 3, 4, 5, 6].map((d) => [S.WEEK + d, 0, 7]),
     [S.HOLIDAY_DAYS, 1, 99], [S.HOLIDAY_TEMP, 10, 60], [S.HOLIDAY_YEAR, 0, 99],
     [S.HOLIDAY_MONTH, 1, 12], [S.HOLIDAY_DAY, 1, 31], [S.RAISE_HOURS, 1, 24], [S.RAISE, 1, 10],
+    [S.RING_LIGHT, 0, 2], [S.SNOOZE, 0, 15],
   ];
   if (s.length !== SETTINGS_SIZE) return 0;
   for (const [at, lo, hi] of range) if (s[at] < lo || s[at] > hi) return at;
   const signed = (v) => v << 24 >> 24;
   if (signed(s[S.OFFSET]) < -30 || signed(s[S.OFFSET]) > 30) return S.OFFSET;
   if (signed(s[S.ZONE]) < -12 || signed(s[S.ZONE]) > 14) return S.ZONE;
+  if (s[S.SNOOZE] % 5) return S.SNOOZE;
   if (s[S.LOWEST] > s[S.HIGHEST]) return S.HIGHEST;
   if (s[S.OUTPUT] === OUTPUT.COOLING && s[S.MODE] >= MODE.SNOWFLAKE) return S.MODE;
   if (s[S.BRIGHT] > 10) return S.BRIGHT;
