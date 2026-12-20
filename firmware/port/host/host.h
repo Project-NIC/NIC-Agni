@@ -10,6 +10,7 @@
 struct host {
     uint32_t utc, alarm;
     bool clock_kept, lid, relay, window, cut, asleep;  /* cut: the next pulses are cut */
+    bool cable;                      /* the USB cable in */
     int16_t room_centi;
     uint16_t room_rh, lux, cells_mv, radio_mv, pulse_mv;
     uint8_t buttons, fitted, light, volume, sound, ring_light;  /* light: as it shines */

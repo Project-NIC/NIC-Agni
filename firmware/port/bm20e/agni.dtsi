@@ -1,8 +1,8 @@
 /* The BM20E on the nRF54LM20 DK's board files (BM20E.md, The port), the same in both programs: the
  * DK's console and parts the unit has not are off, the PWMs on the unit's pins, NFC's pads as pins,
- * the watchdog on, the 802.15.4 radio as the Zigbee add-on's light switch has it on this DK; the
- * RRAM, the RAM and the partitions both programs share (rram.dtsi). Each program's own data in its
- * overlay (boards/). */
+ * the watchdog on, the USB cable's serial port, the 802.15.4 radio as the Zigbee add-on's light
+ * switch has it on this DK; the RRAM, the RAM and the partitions both programs share (rram.dtsi).
+ * Each program's own data in its overlay (boards/). */
 
 #include "rram.dtsi"
 
@@ -37,6 +37,13 @@
 
 &wdt31 {
 	status = "okay";
+};
+
+/* The USB cable's CDC ACM port (usb.c); the USB and its regulator are on in the DK's board. */
+&zephyr_udc0 {
+	cdc_acm_uart: cdc_acm_uart {
+		compatible = "zephyr,cdc-acm-uart";
+	};
 };
 
 &pinctrl {

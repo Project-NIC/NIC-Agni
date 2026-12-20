@@ -65,6 +65,8 @@ static void read_room(void)
 
 static bool room_read(void) { return room_any && room_fails < ROOM_FAILS; }
 
+static void off(void);
+
 static void start(void)
 {
     events_start();
@@ -83,24 +85,33 @@ static void start(void)
     alarms_start();
     dcf77_start();
     ui_start();
-    spent(!back);
+    frames_cable(port_cable());
+    if (port_lid())
+        off();  /* a start with the front off, which a port makes with the USB cable in alone */
+    else
+        spent(!back);
 }
 
-/* The cover off: the relay reset, the cells' states free, the display off and the unit asleep with
- * its clock, so that the rail's capacitors carry it through a change of cells; back on: the cells'
- * test again (PRINCIPLE.md, The supply). */
+/* The front off: the relay reset, the cells' states free, the display off and the port asleep. */
+static void off(void)
+{
+    regulate_lid(port_clock());
+    cells_lid(true, port_clock());
+    alarms_stop();
+    dcf77_stop();
+    ui_sleep();
+    port_sleep_lid();
+}
+
+/* The cover off: as above, the unit asleep with its clock, so that the rail's capacitors carry it
+ * through a change of cells; back on: the cells' test again (PRINCIPLE.md, The supply). */
 static void lid(void)
 {
     if (port_lid()) {
         events_add(EVENT_LID);
         if (!cells_spent())
             net_keep();  /* Z's copy before the cells come out */
-        regulate_lid(port_clock());
-        cells_lid(true, port_clock());
-        alarms_stop();
-        dcf77_stop();
-        ui_sleep();
-        port_sleep_lid();
+        off();
     } else {
         read_room();
         cells_lid(false, port_clock());
@@ -111,6 +122,17 @@ static void lid(void)
         else
             ui_start();
     }
+}
+
+/* The USB cable in: the phone's window on it and the cells not judged; out: the window ends and the
+ * cells' test again where the cover is on, which may find them spent (PRINCIPLE.md, The supply). */
+static void cable(void)
+{
+    const bool in = port_cable();
+    cells_cable(in, port_clock());
+    frames_cable(in);
+    if (!in)
+        spent(true);
 }
 
 /* What the set temperature follows now, and the key of its period: a new key, a new mode or
@@ -416,5 +438,6 @@ void agni_wake(agni_wake_t why)
         break;
     case AGNI_PHONE: break;    /* the port hands the frame to frames_received() */
     case AGNI_NETWORK: break;  /* the port calls net_write() and net_schedule() */
+    case AGNI_CABLE: cable(); break;
     }
 }

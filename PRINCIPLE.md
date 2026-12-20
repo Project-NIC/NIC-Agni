@@ -23,7 +23,7 @@ Nordic's sheet is the nRF54LM20A/B Datasheet v1.0 (4539_001).
 | the cells | two AA cells, the supply; while a USB cable is in, USB's 5 V in their place | an analog input, through a divider that a pin switches on for the reading |
 | the polarity guard | a P-channel MOSFET in the plus line; cells put in the wrong way feed nothing; USB's 5 V on its gate shuts it, so that nothing flows into the cells | — |
 | the converter | a buck-boost converter, 3.3 V from the cells or from USB for the processor, the sensor and the display | — |
-| the USB connector | a USB-C behind the cells' cover, USB 2.0 alone: a new firmware from a computer or a phone, and 5 V that runs the unit, its cells in or not | the module's two USB lines; the cable known by its 5 V |
+| the USB connector | a USB-C behind the cells' cover, USB 2.0 alone: the phone's window and a new firmware from a browser with Web Serial, and 5 V that runs the unit, its cells in or not | the module's two USB lines; the cable known by its 5 V |
 | the programmer's pads | Tag-Connect's TC2030-NL, pads alone: the first firmware, by a programmer | SWD and the reset |
 | the processor | Nordic's nRF54LM20A in Fanstel's module BM20E, with its radio, its crystals and a connector for its antenna; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, lying wide, always showing; its supply switched by a MOSFET | SPI; a line that blanks it; VCOM, a square wave of 1 Hz; a pin on the MOSFET |
@@ -38,7 +38,7 @@ Nordic's sheet is the nRF54LM20A/B Datasheet v1.0 (4539_001).
 | the DCF77 receiver | optional, not fitted: a module with its antenna, the time by radio | a pin to its PON; its pulses to a pin that wakes it |
 | the alarm's piezo | a passive piezo buzzer, driven both ways by a bridge of its own, a second DRV8210, from 3.3 V | the bridge's two inputs, from two outputs of a PWM, PWM22's channels 0 and 1 |
 | the radio | Bluetooth LE with Zigbee, or with Thread and Matter, in the processor: two programs, one running | — |
-| the page | the phone's side: a web page using Web Bluetooth, installed as an app | the radio |
+| the page | the phone's side: a web page using Web Bluetooth, or Web Serial on the USB cable, installed as an app | the radio, the USB cable |
 | the gateway | optional: a Zigbee gateway on a local computer, a Matter controller with a Thread border router, or a Bluetooth listener | the radio |
 
 ## The supply
@@ -77,9 +77,15 @@ straight. A USB cable takes the cells' place, with them in or out (below).
   reaches the processor's VBUS, 6.0 V at most (table 93), and the converter in a strike is not
   given.
 - **The firmware knows the cable** by its 5 V, through the processor's USB regulator
-  ([`BM20E.md`](BM20E.md#the-port)): while it is in, the cells are not judged, and the coil's PWM
-  takes its share from the line the divider reads, USB's 5 V less D1's drop, as it takes it from
-  the cells without the cable.
+  ([`BM20E.md`](BM20E.md#the-port)): while it is in, the cells are not judged, weak, empty and bad
+  not holding, and their test comes again as it goes, where the front is on; the coil's PWM takes
+  its share from the line the divider reads, USB's 5 V less D1's drop, as it takes it from the
+  cells without the cable. The phone's window is on the cable while it is in
+  ([The phone](#the-phone)).
+- **With the cable in the unit stays awake, the front off too,** as the cable lies behind the
+  cells' cover: its relay reset and its display off as with the front off, but the cable's window
+  and the reset button served. The cable wakes the processor from System OFF, as a start (Nordic's
+  datasheet v1.0, 5.2), and the unit sleeps again once it is out with the front off.
 - **The cells are called empty at 2.1 V under the coil's load,** which the coil wants, not the
   converter ([The cells](#the-cells)).
 - **The relay's pulse is carried by the cells,** not by a capacitor: 20 ms at some 100 mA with a
@@ -842,9 +848,9 @@ lay it out the same ([`BM20E.md`](BM20E.md#the-radio)).
 
 | from | size | what |
 |---|---|---|
-| 0x000000 | 40 kB | MCUboot, the loader |
-| 0x00A000 | 924 kB | the first slot: the program running, Zigbee's or Thread's with Matter |
-| 0x0F1000 | 924 kB | the second slot: the other program |
+| 0x000000 | 96 kB | MCUboot, the loader, with its serial recovery over USB |
+| 0x018000 | 896 kB | the first slot: the program running, Zigbee's or Thread's with Matter |
+| 0x0F8000 | 896 kB | the second slot: the other program |
 | 0x1D8000 | 4 kB | not used |
 | 0x1D9000 | 4 kB | Matter's factory data |
 | 0x1DA000 | 48 kB | Matter's settings |
@@ -884,13 +890,15 @@ lay it out the same ([`BM20E.md`](BM20E.md#the-radio)).
   starts written up to three times each.
 - **A write cut by a power loss** fails its check and is passed over. No write runs during a coil
   pulse.
-- **A new firmware comes by the USB cable,** on the USB-C behind the cells' cover: MCUboot takes it
-  by its serial recovery, waiting for one at a start only with the cable in, as NIC-SDK's VBUS
-  gate has it; not built yet ([`BM20E.md`](BM20E.md#the-port)). The first one comes by a
-  programmer on Tag-Connect's pads ([The pins](#the-pins)). Over Bluetooth from the phone's page
-  a program is not taken yet: both slots hold one, and how an update takes them is **open**.
-  Neither Zigbee's nor Matter's own updates over the air are used: each would write its image
-  into the second slot, over the other program.
+- **A new firmware comes by the USB cable,** on the USB-C behind the cells' cover: the page asks
+  the unit over the cable to restart into MCUboot, which waits 3 s for one at a start only with the
+  cable in, as NIC-SDK's VBUS gate has it, and writes both programs, one into each slot, in either
+  order; the unit then runs the one its network wants ([`BM20E.md`](BM20E.md#the-port)). Once a
+  program begins to come MCUboot stays in its recovery until the page restarts it; not built yet.
+  The first one comes by a programmer on Tag-Connect's pads ([The pins](#the-pins)). Over
+  Bluetooth from the phone's page a program is not taken yet: both slots hold one, and how an
+  update takes them is **open**. Neither Zigbee's nor Matter's own updates over the air are used:
+  each would write its image into the second slot, over the other program.
 - **No memory outside the processor:** the data are some tens of kB.
 
 ## The board
@@ -904,8 +912,8 @@ lay it out the same ([`BM20E.md`](BM20E.md#the-radio)).
   charge, some 10 mA for a few microseconds, which wets the gold contacts, whose least load is
   given as 1 mA at 5 VDC, a steady one (Omron D2F); whether a pulse serves as well is not given.
   With the front off the unit resets the relay, switches the display off and sleeps, woken by the
-  switch alone, so that the rail's capacitors carry it through the change
-  ([The supply](#the-supply)).
+  switch or the USB cable alone, so that the rail's capacitors carry it through the change
+  ([The supply](#the-supply)); with the cable in it stays awake.
 - **The 230 V side is cut off by a slot of 2 mm** milled through the board: the relay's contact
   pins, the terminals and their tracks on one side, everything else on the other. The slot runs
   under the relay too, between its coil's pins and its contact's, and on past the copper, so that
@@ -971,6 +979,11 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 - **A web page using Web Bluetooth,** in Chrome or Edge, installed as an app: after it is installed
   once, it works without the internet; only the data go over the air. A QR code on the box leads to
   the page. The page is in [`page/`](page/README.md); where it is served from is **open**.
+- **The USB cable serves as Bluetooth does,** by Web Serial in Chrome or Edge on a computer: the
+  same frames on the unit's serial port, its window open while the cable is in, with no hold at
+  the unit and no time limit; a window over Bluetooth ends as it comes. The page writes a new
+  firmware over it too ([The flash](#the-flash)). Whether Chrome on a phone takes Web Serial over
+  USB is **open**.
 - **The password is never sent:** each write carries a signature, an HMAC keyed by a key the page
   works out from the password, over a random number the unit gave and the data; the unit checks it.
   Someone listening hears the program but cannot change it, unless they listened while the password
@@ -992,9 +1005,9 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   that draws more asleep than the network alone is **open**, measured on the first unit.
 - **One network at a time:** Zigbee, Thread or a Bluetooth listener, never two;
   Bluetooth beside Zigbee or Thread serves only the phone's window and Matter's joining.
-- **The program's room:** a slot of 924 kB, 908 kB after MCUboot's header and trailer: Zigbee's
-  program takes some 425 kB and 90 kB of the RAM's 511 kB, Thread's with Matter some 717 kB and
-  189 kB ([`BM20E.md`](BM20E.md#the-radio)).
+- **The program's room:** a slot of 896 kB, some 880 kB after MCUboot's header and trailer:
+  Zigbee's program takes some 425 kB and 90 kB of the RAM's 511 kB, Thread's with Matter some
+  717 kB and 189 kB ([`BM20E.md`](BM20E.md#the-radio)).
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
   every 7.5 s, fixed in the firmware, it asks its parent, a mains-powered device of the network, for

@@ -9,7 +9,7 @@ port of Fanstel's BM20E beneath it, with the computer's for the tests. The desig
 | `core/` | the thermostat's logic: the settings, the programs, the heating, the cells, the clock, the display and the buttons, the alarms, DCF77, the phone's frames, the events, the network as items |
 | `port/port.h` | what a module gives the core: the clock, the sensors, the cells, the relay, the buttons, the display, the light and the piezo, the flash by region, the radio |
 | `port/host/` | the computer's port: a simulated unit for the tests |
-| `port/bm20e/` | Fanstel BM20E, Nordic nRF54LM20A, on Zephyr in the nRF Connect SDK v3.4.2, Bluetooth and two programs swapped by MCUboot: Zigbee's on Nordic's Zigbee R23 add-on v2.0.0, Thread's with Matter on Nordic's Matter SDK. The processor's side in `port.c` on nrfx 4.3.2, the phone's window in `window.c`, Zigbee's radio in `radio.c` with ZBOSS's memory in `zboss_mem.c`, Matter's in `radio_matter.cpp` with its data model `agni.zap`, `agni.matter` and `zap-generated/`; for west with `CMakeLists.txt` and `Kconfig`, `agni.conf` with `prj.conf` or `prj_matter.conf`, `sysbuild.conf` or `sysbuild_matter.conf`, `agni.dtsi` and `rram.dtsi` with each program's overlay in `boards/`, MCUboot's in `sysbuild/`, on the nRF54LM20 DK's board files; its pins, its sleep, its port and its radio in [`BM20E.md`](../BM20E.md) |
+| `port/bm20e/` | Fanstel BM20E, Nordic nRF54LM20A, on Zephyr in the nRF Connect SDK v3.4.2, Bluetooth and two programs swapped by MCUboot: Zigbee's on Nordic's Zigbee R23 add-on v2.0.0, Thread's with Matter on Nordic's Matter SDK. The processor's side in `port.c` on nrfx 4.3.2, the phone's window in `window.c`, the USB cable in `usb.c`, Zigbee's radio in `radio.c` with ZBOSS's memory in `zboss_mem.c`, Matter's in `radio_matter.cpp` with its data model `agni.zap`, `agni.matter` and `zap-generated/`; for west with `CMakeLists.txt` and `Kconfig`, `agni.conf` with `prj.conf` or `prj_matter.conf`, `sysbuild.conf` or `sysbuild_matter.conf`, `agni.dtsi` and `rram.dtsi` with each program's overlay in `boards/`, MCUboot's in `sysbuild/` with `sysbuild.cmake`, on the nRF54LM20 DK's board files; its pins, its sleep, its port and its radio in [`BM20E.md`](../BM20E.md) |
 | `tests/` | the core's test on the computer; the settings' bytes held to `FRAMES.md`; with `SCREENS=<folder>` the screens it draws, as PBM pictures; `unit_host.c`, a simulated unit that the phone's page is tested against (`make test-page`, [`page/`](../page/README.md)) |
 | `tools/ncs.sh` | fetches the BM20E's SDK and compiler: Nordic's Zigbee R23 add-on v2.0.0 with the nRF Connect SDK v3.4.2 as a west workspace, MCUboot, the Matter SDK with OpenThread, the Zephyr SDK 1.0.1's GCC 14.3 and GN, some 3 GB |
 | `tools/font.py` | makes `core/font.c` and `font.h`: the letters from DejaVu Sans (Debian's `fonts-dejavu-core`), the symbols drawn |
@@ -70,6 +70,7 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
   by `core/qr.c`; On or Off to the bound devices on every radio.
 - **Empty:** on Thread, the schedule T, which Matter's SDK does not keep (`../BM20E.md`, Open).
 - **Owed:** NIC-SDK's boot log (`bootlog/`): the ports write the flash and none takes it in yet.
-- **Owed:** the USB cable: the port telling the core that it is in, the core judging no cells
-  meanwhile and taking the coil's share from the line read; on the BM20E MCUboot's serial
-  recovery over USB with NIC-SDK's VBUS gate.
+- **The USB cable:** the port tells the core that it is in (`port_cable`, `AGNI_CABLE`); the core
+  judges no cells meanwhile and opens the phone's window on it, and with the front off the port
+  stays awake while it is in. On the BM20E its serial port in `usb.c`, and MCUboot's serial
+  recovery over USB with NIC-SDK's VBUS gate (`sysbuild/`, `sysbuild.cmake`): built on no SDK yet.

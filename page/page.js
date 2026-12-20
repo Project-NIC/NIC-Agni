@@ -1,4 +1,6 @@
-// The phone's page: its screen and Web Bluetooth. What goes over the air is in frames.js.
+// The phone's page: its screen, Web Bluetooth and Web Serial. What goes over the air is in
+// frames.js; what goes on the USB cable, and the firmware to the loader, in cable.js.
+import {Cable, FILTER, writeFirmware} from './cable.js';
 import {
   COMMAND, FROM_UNIT, ITEM, LAYOUT, Link, MODE, OUTPUT, PASSWORD_LEAST, PROTOCOL, S, SERVICE,
   TO_UNIT, UnitError, changes, check, dayOf, holiday, local, putChanges,
@@ -12,6 +14,7 @@ const NETWORK = ['none', 'Zigbee, joined', 'Zigbee, not joined', 'a Bluetooth li
 
 let link = null;      // the connection
 let device = null;
+let cable = null;     // the USB cable's port, where the connection is on it
 let settings = null;  // the settings as the form has them
 let kept = null;      // as the unit has them
 let state = null;
@@ -462,6 +465,28 @@ async function greet() {
   });
   link = mine;
   await from.startNotifications();
+  return welcome();
+}
+
+// The USB cable, by Web Serial: the unit's port picked, opened, and the same frames on it.
+async function connectCable() {
+  const port = await navigator.serial.requestPort({filters: [FILTER]});
+  const mine = new Cable(port);
+  await mine.open();
+  cable = mine;
+  link = new Link((frame) => mine.send(frame));
+  mine.onFrame = (frame) => link?.received(frame);
+  mine.done.then(() => cable === mine && gone());
+  try {
+    return await welcome();
+  } catch (e) {
+    cable = link = null;
+    await mine.close();
+    throw e;
+  }
+}
+
+async function welcome() {
   const g = await link.greet();
   keyFor = null;
   if (g.protocol !== PROTOCOL || g.layout !== LAYOUT) {
@@ -471,21 +496,42 @@ async function greet() {
   showGreeting();
   await readAll();
   $('main').hidden = false;
+  $('firmware-section').hidden = !cable;
   $('connect').textContent = 'Disconnect';
-  return `Connected: firmware ${g.firmware}.`;
+  $('cable').hidden = true;
+  return `Connected${cable ? ' by the cable' : ''}: firmware ${g.firmware}.`;
+}
+
+function ended() {
+  link = cable = null;
+  $('main').hidden = true;
+  $('connect').textContent = 'Connect';
+  $('cable').hidden = !navigator.serial;
 }
 
 function gone() {
-  link = null;
-  $('main').hidden = true;
-  $('connect').textContent = 'Connect';
-  say('The connection ended. Hold Menu on the unit for 5 s again, then press Connect.');
+  const byCable = cable !== null;
+  ended();
+  say(byCable ? 'The cable\'s connection ended.'
+    : 'The connection ended. Hold Menu on the unit for 5 s again, then press Connect.');
+}
+
+function hangUp() {
+  if (!cable) return device.gatt.disconnect();
+  const was = cable;
+  cable = null;
+  return was.close().then(() => {
+    ended();
+    say('Disconnected.');
+  });
 }
 
 $('connect').addEventListener('click', () => {
-  if (link) return device.gatt.disconnect();
+  if (link) return hangUp();
   return doing('Looking for the unit…', connect);
 });
+
+$('cable').addEventListener('click', () => doing('Opening the cable…', connectCable));
 
 $('read').addEventListener('click', () => doing('Reading…', readAll));
 
@@ -605,10 +651,51 @@ $('factory').addEventListener('click', () => {
   });
 });
 
+// Both programs to the loader: the unit asked to restart into it, its port closed and gone, then
+// the programs written and the unit restarted.
+async function bytesOf(input) {
+  const file = input.files[0];
+  if (!file || !file.size) throw new Error('pick both programs first');
+  return new Uint8Array(await file.arrayBuffer());
+}
+
+function portGone(port, ms) {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(late);
+      navigator.serial.removeEventListener('disconnect', seen);
+      resolve();
+    };
+    const seen = (event) => event.target === port && done();
+    const late = setTimeout(done, ms);
+    navigator.serial.addEventListener('disconnect', seen);
+  });
+}
+
+$('write-firmware').addEventListener('click', () => doing('Writing the firmware…', async () => {
+  const first = await bytesOf($('first'));
+  const second = await bytesOf($('second'));
+  await withKey();
+  await writeFirmware(async () => {
+    const was = cable;
+    await link.command(COMMAND.LOADER);
+    const going = portGone(was.port, 2000);
+    cable = null;
+    await was.close();
+    ended();
+    await going;
+  }, first, second, (part) => say(`Writing both programs: ${Math.round(part * 100)} %`));
+  return 'Both programs written; the unit restarts. Press Cable again in a few seconds.';
+}));
+
 build();
-if (!navigator.bluetooth) {
-  $('connect').disabled = true;
-  say('This browser has no Web Bluetooth. Use Chrome or Edge on Android, Windows, macOS or '
-    + 'ChromeOS.', true);
+if (!navigator.bluetooth) $('connect').disabled = true;
+$('cable').hidden = !navigator.serial;
+if (!navigator.bluetooth && !navigator.serial) {
+  say('This browser has neither Web Bluetooth nor Web Serial. Use Chrome or Edge on Android, '
+    + 'Windows, macOS or ChromeOS.', true);
+} else if (!navigator.bluetooth) {
+  say('This browser has no Web Bluetooth: plug the USB cable in behind the cells\' cover and '
+    + 'press Cable.');
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

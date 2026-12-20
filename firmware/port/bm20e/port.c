@@ -3,8 +3,9 @@
  * in radio.c.
  *
  * Written against Zephyr's kernel and its flash, watchdog and PWM drivers, and against nrfx 4.3.2
- * (hal_nordic): its HAL for the pins, TWIM, SPIM, the reset and the retained registers, its
- * GPIOTE, SAADC and GPPI drivers, and Zephyr's interface to MCUboot. Built by west on the nRF54LM20
+ * (hal_nordic): its HAL for the pins, TWIM, SPIM, the reset, the retained registers and the USB
+ * regulator, its GPIOTE, SAADC and GPPI drivers, and Zephyr's interface to MCUboot. The USB cable
+ * is in usb.c. Built by west on the nRF54LM20
  * DK's board files with this folder's overlays and configurations (CMakeLists.txt), with the
  * radio, as two programs: Zigbee's and Thread's with Matter (radio_matter.cpp). Each figure
  * that is not a sheet's is marked. The sheet is Nordic's nRF54LM20A/B
@@ -32,6 +33,7 @@
 #include <hal/nrf_reset.h>
 #include <hal/nrf_spim.h>
 #include <hal/nrf_twim.h>
+#include <hal/nrf_vregusb.h>
 #include <helpers/nrfx_gppi.h>
 #include <nrfx_gpiote.h>
 #include <nrfx_saadc.h>
@@ -41,6 +43,7 @@
 #include "../../core/dcf77.h"
 #include "../../core/settings.h"
 #include "radio.h"
+#include "usb.h"
 
 /* --- the pins (BM20E.md, The pins) ----------------------------------------------------------- */
 
@@ -666,14 +669,15 @@ void port_dcf77(bool on)
 }
 
 /* The front off, or the cells spent: the display off, the readings stopped, and the main loop
- * puts the processor in System OFF (standby()). */
+ * puts the processor in System OFF (standby()) once the USB cable is out; the reset button's line
+ * alone left, for the front off with the cable in. */
 void port_sleep_lid(void)
 {
     radio_listen_end();
     lid_sleep = true;
     lcd_power(false);
     for (unsigned k = 0; k < BUTTONS; k++)
-        line_on(buttons[k].pin, false);
+        line_on(buttons[k].pin, buttons[k].bit == BUTTON_RESET);
     port_alarm(0);
     probing = false;
     port_dcf77(false);
@@ -1051,9 +1055,13 @@ void port_random(uint8_t *out, unsigned n)
         sys_rand_get(out, n);
 }
 
-/* The loader is MCUboot; the asking is a soft reset, which keeps the clock (prj.conf). A program
- * taken from the phone is not written (BM20E.md, Open). */
-void port_loader(void) { sys_reboot(SYS_REBOOT_WARM); }
+/* The loader is MCUboot, which takes both programs from the cable (BM20E.md, The port); the asking
+ * is a soft reset, which keeps the clock (agni.conf), made by the main loop 200 ms on, so that the
+ * answer to the command gets out first, not a sheet's figure. */
+#define LOADER_MS 200u
+
+static uint32_t loader_at;  /* the restart's time, odd; 0 none */
+void port_loader(void) { loader_at = (port_ms() + LOADER_MS) | 1u; }
 
 /* Two programs, each carrying one network's stack: Zigbee's and Thread's with Matter, the one
  * running in MCUboot's first slot, the other waiting in its second. A network chosen that the
@@ -1144,31 +1152,41 @@ static void pins(void)
     line_on(LID, true);
 }
 
-/* The front off at a start, the core not started: the reset button, which lies behind the cells'
- * cover, held for 5 s makes a factory reset (agni_reset_asleep()), the stacks not started and so
- * the network not told: what a stack keeps is left at the next start with the front on
- * (programs_check). Then, or where the button is let go before, back once it is free. */
+/* The reset button, which lies behind the cells' cover, held for 5 s with the front off makes a
+ * factory reset: at a start, the core not started, from the flash alone (agni_reset_asleep()), the
+ * stacks not started and so the network not told: what a stack keeps is left at the next start
+ * with the front on (programs_check); with the USB cable in, by the core that runs
+ * (agni_factory_reset()). Then, or where the button is let go before, back once it is free. */
 #define RESET_HOLD_MS 5000u
 
-static void reset_asleep(void)
+static void reset_held(bool core)
 {
     const uint32_t from = port_ms();
     bool done = false;
     while (port_lid() && (port_buttons() & BUTTON_RESET)) {
+        if (wdt_channel >= 0)
+            (void)wdt_feed(WDT, wdt_channel);
         if (!done && port_ms() - from >= RESET_HOLD_MS) {
-            agni_reset_asleep();
+            if (core)
+                agni_factory_reset();
+            else
+                agni_reset_asleep();
             done = true;
         }
         k_msleep(10);
     }
 }
 
-/* System OFF, the SYSCOUNTER alone running, until the lid switch changes: its pin senses the
- * level it has not; with the front off the reset button's pin senses a press too, on its
- * pull-up; every other sense off and the latches cleared, so that nothing else wakes it.
+/* System OFF, the SYSCOUNTER alone running, until the lid switch changes or the USB cable comes:
+ * the lid's pin senses the level it has not; with the front off the reset button's pin senses a
+ * press too, on its pull-up; every other sense off and the latches cleared, so that nothing else
+ * wakes it. The USB regulator left started, which detects VBUS, its events cleared: a valid VBUS
+ * wakes the processor (5.2, 5.9.1.1); whether it must be started for that the sheet does not say.
  * RESETREAS cleared, or it wakes at once (5.2); GRTC's wake, which Zephyr's call needs, in
  * 30 days. The outputs keep their levels; the wake is a start. A lid moved meanwhile wakes it at
  * once. Zephyr's call stops the kernel's timer: there is no way back but the start. */
+#define VREGUSB ((NRF_VREGUSB_Type *)DT_REG_ADDR(DT_NODELABEL(vregusb)))
+
 static void standby(void)
 {
     lcd_power(false);
@@ -1188,13 +1206,25 @@ static void standby(void)
     nrf_gpio_pin_latch_clear(DCF_T);
     nrf_gpio_pin_latch_clear(LID);
 #endif
+    nrf_vregusb_event_clear(VREGUSB, NRF_VREGUSB_EVENT_VBUS_DETECTED);
+    nrf_vregusb_event_clear(VREGUSB, NRF_VREGUSB_EVENT_VBUS_REMOVED);
+    nrf_vregusb_task_trigger(VREGUSB, NRF_VREGUSB_TASK_START);
     nrf_reset_resetreas_clear(NRF_RESET, UINT32_MAX);
     (void)z_nrf_grtc_wakeup_prepare(WAKE_US);
     sys_poweroff();
 }
 
-/* The radio's work in the main loop: a Bluetooth event, a frame sent (radio.c). */
+/* The radio's work in the main loop: a Bluetooth event, a frame sent (radio.c); the cable's
+ * (usb.c). */
 void port_kick(void) { k_sem_give(&wake); }
+
+/* The cable as the core knows it: the main loop tells it each change (AGNI_CABLE). The stack's
+ * first word of it at a start with the front off waited for 200 ms at most, not a sheet's figure:
+ * to try on the unit. */
+#define CABLE_MS 200u
+
+static bool cable;
+bool port_cable(void) { return cable; }
 
 /* Asleep in System ON: Zephyr's idle waits for the next event or timeout. */
 static void nap(uint32_t ms)
@@ -1216,10 +1246,13 @@ int main(void)
 {
     pins();
     clock_start();
-    if (port_lid()) {  /* the front off at the start: asleep until it is on, the core not woken */
-        reset_asleep();
-        standby();
+    usb_start();
+    if (port_lid()) {  /* the front off at the start: asleep until it is on, the core not woken, */
+        reset_held(false);
+        if (!usb_wait(CABLE_MS))  /* unless the cable is in */
+            standby();
     }
+    cable = usb_cable();
     watchdog();
     vcom_init();
     find_fitted();
@@ -1240,14 +1273,21 @@ int main(void)
                 line_on(buttons[k].pin, true);
             agni_wake(AGNI_LID);
         }
-        if (lid_sleep) {
-            reset_asleep();
+        if (usb_cable() != cable) {
+            cable = !cable;
+            agni_wake(AGNI_CABLE);
+        }
+        if (lid_sleep && !cable) {
+            reset_held(false);
             standby();
         }
         if (take(&woke_button)) {
             k_msleep(SETTLE_MS);
             take(&woke_button);
-            agni_wake(AGNI_BUTTON);
+            if (lid_sleep)  /* the front off with the cable in: the reset button alone */
+                reset_held(true);
+            else
+                agni_wake(AGNI_BUTTON);
         }
         if (take(&woke_alarm) && alarm_utc) {
             if ((int32_t)(port_clock() - alarm_utc) >= 0) {
@@ -1267,6 +1307,7 @@ int main(void)
         keep_found();
         programs_check();
         radio_poll();
+        usb_events();
 
         const uint32_t now = port_ms();
         if (probing && (int32_t)(now - probe_until) >= 0) {
@@ -1277,13 +1318,16 @@ int main(void)
             next_tick += TICK_MS;
             if ((int32_t)(now - next_tick) >= 0)
                 next_tick = now + TICK_MS;  /* a long stop, by the debugger */
-            agni_wake(AGNI_TICK);
+            if (!lid_sleep)  /* the front off with the cable in: no readings, no regulation */
+                agni_wake(AGNI_TICK);
         }
         if (ui_at && (int32_t)(now - ui_at) >= 0) {
             ui_at = 0;
             agni_wake(AGNI_BUTTON);
         }
         piezo_step(now);
+        if (loader_at && (int32_t)(now - loader_at) >= 0)
+            sys_reboot(SYS_REBOOT_WARM);
 
         uint32_t next = next_tick - now;
         if (ui_at && ui_at - now < next)
@@ -1292,6 +1336,8 @@ int main(void)
             next = piezo_in(now);
         if (radio_due(now) < next)
             next = radio_due(now);
+        if (loader_at && loader_at - now < next)
+            next = loader_at - now;
         if ((int32_t)next > 0) {
             radio_core(false);  /* ZBOSS's thread may take the core while the loop naps */
             nap(next);

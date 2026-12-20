@@ -37,8 +37,9 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
   box of ABS; the pins, VCOM from the processor's timer, the clock kept through a change of cells,
   three cases at a start, a factory reset, with the front off too, the sensor's fault, joining a
   network and leaving it, two alarms on a piezo, the clock by DCF77 optional; the flash: the
-  program's room, the settings kept always, the logs in rings, updates by MCUboot over Bluetooth;
-  the frames, one transfer ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
+  program's room, the settings kept always, the logs in rings, both programs written by MCUboot from
+  the USB cable; the frames, one transfer, over Bluetooth or the cable, the unit awake while it is
+  in ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in Fanstel's module BM20E, its antenna, its radio stacks, the converter,
   the polarity guard, the relay, the relay's bridge, the sensor with its membrane, the light sensor,
   the display and its switch, the cells' divider and its switch, the converter's inductor and
@@ -123,12 +124,14 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
   Matter's SDK does not keep; which gateways set the time and write a binding; Matter's
   certification, the unit carrying the test certificates and the test setup code of Nordic's
   thermostat until then; MCUboot's signing key, its own key for debugging in the builds,
-- **the phone's page** ([`page/`](page/README.md)): it has spoken to no unit and through no phone's
-  Bluetooth; where it is served from, and so where the box's QR code leads; the firmware's update
-  through it, not written,
+- **the phone's page** ([`page/`](page/README.md)): it has spoken to no unit, through no phone's
+  Bluetooth and on no cable; where it is served from, and so where the box's QR code leads; the
+  firmware's update over Bluetooth, not written; whether Chrome on a phone takes Web Serial over
+  USB,
 - **the USB connector:** D1's reverse current at the cells' 3.6 V, measured on the first unit, and
-  what reaches VBUS, 6.0 V at most, behind the SMF5.0A in a strike, which neither sheet gives;
-  MCUboot's recovery over USB, not built,
+  what reaches VBUS, 6.0 V at most, behind the SMF5.0A in a strike, which neither sheet gives; the
+  cable's code and MCUboot's recovery, not built, MCUboot's size with it and both programs' with
+  the USB in their slots of 896 kB; the USB regulator's own current with no cable,
 - **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
   box closed tight wants the sensor at the board's edge behind a membrane.
 

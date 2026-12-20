@@ -1,5 +1,6 @@
 /* MCUboot on the partitions both programs share (rram.dtsi), from its own, with the DK's console
- * off as in the programs (agni.dtsi). */
+ * off as in the programs (agni.dtsi); its serial recovery on a CDC ACM port of the USB, which the
+ * DK's board files enable with its regulator (mcuboot.conf). */
 
 #include "../rram.dtsi"
 
@@ -16,4 +17,12 @@
 
 &uart20 {
 	status = "disabled";
+};
+
+&zephyr_udc0 {
+	status = "okay";
+
+	boot_cdc_acm_uart: boot_cdc_acm_uart {
+		compatible = "zephyr,cdc-acm-uart";
+	};
 };

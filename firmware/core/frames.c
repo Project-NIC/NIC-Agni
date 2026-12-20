@@ -1,7 +1,8 @@
 /* The phone's frames (FRAMES.md). A frame: 0 the operation, 1 the item, 2 the part, 3-19 the
  * data. A read is sent as parts while the port's queue takes them, then the end with the length
  * and the CRC-32; a write is gathered part after part and taken whole at its end, once its
- * signature holds. */
+ * signature holds. The window is over Bluetooth, opened at the unit for some minutes, or on the
+ * USB cable while it is in. */
 #include "frames.h"
 
 #include <stdbool.h>
@@ -26,7 +27,7 @@ enum {
 
 #define PROTOCOL 1u
 #define DATA (FRAME_SIZE - 3u)
-#define IDLE_S 120u         /* the window ends 2 min after the last frame */
+#define IDLE_S 120u         /* Bluetooth's window ends 2 min after the last frame */
 #define MOST_S 600u         /* and 10 min after it opened at most */
 #define LOCK_S 600u         /* three wrong signatures lock it for 10 min */
 #define TRIES 3u
@@ -39,7 +40,7 @@ static const unsigned written[I_COUNT] = {  /* a written item's length; 0 not wr
     [I_SETTINGS] = SETTINGS_SIZE, [I_PASSWORD] = 48, [I_CLOCK] = 4, [I_COMMAND] = 1
 };
 
-static bool is_open;
+static bool is_open, on_cable;  /* on_cable: the cable in, the window its own */
 static uint32_t opened, last, locked_until;
 static unsigned wrong;
 static uint8_t challenge[16];
@@ -332,29 +333,51 @@ void frames_received(const uint8_t *f, unsigned n)
 
 static void close_window(void)
 {
-    if (is_open)
+    if (is_open && !on_cable)
         port_window(false);
     is_open = r_on = w_on = false;
     pending_n = 0;
 }
 
-void frames_open(void)
+static void open_window(void)
 {
     is_open = true;
     opened = last = clock_run_s();
     wrong = 0;
     r_on = w_on = false;
     pending_n = 0;
+}
+
+void frames_open(void)
+{
+    if (on_cable)
+        return;  /* the cable's window while it is in */
+    open_window();
     port_window(true);
 }
 
+void frames_cable(bool in)
+{
+    if (in == on_cable)
+        return;
+    close_window();
+    on_cable = in;
+    if (in)
+        open_window();
+}
+
 void frames_ready(void) { send(); }
-void frames_closed(void) { close_window(); }
+
+void frames_closed(void)
+{
+    if (!on_cable)
+        close_window();
+}
 
 void frames_tick(void)
 {
     const uint32_t now = clock_run_s();
-    if (is_open && (now - last >= IDLE_S || now - opened >= MOST_S))
+    if (is_open && !on_cable && (now - last >= IDLE_S || now - opened >= MOST_S))
         close_window();
 }
 

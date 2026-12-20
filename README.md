@@ -27,9 +27,9 @@ them, and no code to find on the internet unlocks them.
 ## What it is
 
 **What it does.** It keeps a room at the temperature of a week's program by switching a boiler's
-input for a room thermostat. It is set at its own buttons, over Bluetooth from a phone with a
-password, or from the gateway of a local Zigbee network, or of a Thread network with Matter, with no
-cloud; once its buttons are locked from the phone or the gateway, nothing outside
+input for a room thermostat. It is set at its own buttons, over Bluetooth from a phone or by its USB
+cable, with a password, or from the gateway of a local Zigbee network, or of a Thread network with
+Matter, with no cloud; once its buttons are locked from the phone or the gateway, nothing outside
 the box changes the program. The same unit, its output locked, serves as a thermometer that only
 reports.
 
@@ -51,7 +51,7 @@ local Zigbee or Thread network. It controls one output.
 | part | what it is |
 |---|---|
 | **the unit** | the box on the wall: the processor and its radio in one module, Fanstel's BM20E with Nordic's nRF54LM20A; a display, the sensor, a bistable relay with a changeover contact up to 230 VAC, five buttons in a cross, Menu in the middle, and a sixth, the function button, if fitted |
-| **the page** | a web page in the phone's Chrome or Edge, installed as an app, which sets the unit over Bluetooth LE |
+| **the page** | a web page in the phone's Chrome or Edge, installed as an app, which sets the unit over Bluetooth LE, or by the USB cable from a computer, which also brings a new firmware |
 | **the gateway** | optional: a Zigbee gateway on a local computer, or a Matter controller with a Thread border router, or a Bluetooth listener; the unit reports to any of them, takes settings from the Zigbee or the Matter gateway, and its program Z from the Zigbee gateway alone |
 
 ## How it works
@@ -85,7 +85,7 @@ The pages are in English.
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
 | [`BM20E.md`](BM20E.md) | the module: its pads, the pins, the sleep, the port and the radio |
 | [`FRAMES.md`](FRAMES.md) | what goes between the phone's page and the unit, byte by byte |
-| [`page/`](page/) | the phone's page: plain HTML and JavaScript using Web Bluetooth; what it does and how it is tested in its [`README.md`](page/README.md) |
+| [`page/`](page/) | the phone's page: plain HTML and JavaScript using Web Bluetooth and Web Serial; what it does and how it is tested in its [`README.md`](page/README.md) |
 | [`firmware/`](firmware/) | the firmware: the core in C and the module's port; how it is built and tested in its [`README.md`](firmware/README.md) |
 | [`WHY.md`](WHY.md) | what was weighed and left, and why |
 | [`NAMES.md`](NAMES.md) | the name, and what it comes from |

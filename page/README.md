@@ -2,7 +2,7 @@
 
 # The phone's page
 
-**A web page that sets the unit up over Bluetooth, from a phone or a computer.**
+**A web page that sets the unit up over Bluetooth or the USB cable, from a phone or a computer.**
 
 ↑ [NIC-Agni](../README.md)
 
@@ -10,16 +10,17 @@
 
 ---
 
-A page for Chrome or Edge, using Web Bluetooth. Why it is as it is stands in
-[`PRINCIPLE.md`](../PRINCIPLE.md#the-phone), what goes over the air in
+A page for Chrome or Edge, using Web Bluetooth, or Web Serial on the USB cable. Why it is as it is
+stands in [`PRINCIPLE.md`](../PRINCIPLE.md#the-phone), what goes over the air and on the cable in
 [`FRAMES.md`](../FRAMES.md). It is plain HTML, CSS and JavaScript: nothing is built, and nothing
 is fetched from elsewhere.
 
 | file | what |
 |---|---|
 | `index.html`, `page.css` | the page and its look |
-| `page.js` | its screen, and Web Bluetooth |
+| `page.js` | its screen, Web Bluetooth and Web Serial |
 | `frames.js` | the frames, the signature and the items' bytes, with no screen and no Bluetooth, so that the tests run it against the firmware |
+| `cable.js` | the USB cable: the frames on its serial port as SLIP sends them, and both programs to MCUboot's serial recovery |
 | `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | what makes it an app that is installed and works without the internet; the icons are made by `icon.py` |
 | `package.json` | tells Node that the scripts are modules; nothing is installed by it |
 | `test/` | its tests |
@@ -28,7 +29,8 @@ is fetched from elsewhere.
 
 - **Connects** to a unit whose window is open, after the hold of Menu at the unit, and reads
   its greeting, its state and its settings once. After that it asks only when a button is
-  pressed.
+  pressed. *Cable* connects by the USB cable behind the cells' cover, where the browser has Web
+  Serial, with no hold at the unit.
 - **Shows** the room's temperature and humidity, the set temperature, the output, the cells, the
   clock and the network.
 - **Sets every setting** of [`FRAMES.md`](../FRAMES.md#the-settings): the mode and the holiday,
@@ -41,12 +43,15 @@ is fetched from elsewhere.
   the page is open and is kept nowhere else.
 - **Reads the logs:** the events and the boot log, each also saved as a file, and the cells' dips.
 - **A factory reset,** and the output switched off by hand switched back on.
-- **Not in it:** the firmware's update. The page is in English, as the unit's menu is.
+- **Writes the firmware** over the cable: both programs, each a `zephyr.signed.bin` of its build,
+  in either order; the unit restarts into its loader, takes them and restarts
+  ([`FRAMES.md`](../FRAMES.md#the-updates)). Over Bluetooth it does not.
+- The page is in English, as the unit's menu is.
 
 ## Serving it
 
-Web Bluetooth and an installed app want a page served over HTTPS or from `localhost`. To try it
-on a computer with Bluetooth:
+Web Bluetooth, Web Serial and an installed app want a page served over HTTPS or from
+`localhost`. To try it on a computer with Bluetooth or the cable:
 
 ```
 python3 -m http.server 8000 -d page
@@ -66,15 +71,19 @@ make test-page
 It builds the firmware's core as a simulated unit (`firmware/tests/unit_host.c`) and runs
 `frames.js` against it: the greeting, the reads, the signed writes, what the unit refuses, three
 wrong passwords and the lock, a password set, changed and taken off, a holiday to its end, and
-`BOOT.LOG` against records packed by NIC-SDK's tool.
+`BOOT.LOG` against records packed by NIC-SDK's tool. It runs `cable.js` too: SLIP, the CRC, CBOR,
+the loader's lines as `boot_serial.c` reads them, and both programs written to a stand-in for
+MCUboot's recovery.
 
 ```
 node page/test/browser.mjs
 ```
 
-runs the page itself in Chromium, by Playwright where it is installed, with Web Bluetooth stood
-in for by an object that hands each frame to the same simulated unit: connecting, saving, a
-value out of its range, the holiday, the password asked of the next connection, the logs and the
-factory reset. With `SHOTS=<folder>` it keeps pictures of the screens.
+runs the page itself in Chromium, by Playwright where it is installed, with Web Bluetooth and
+Web Serial stood in for by objects that hand each frame to the same simulated unit: connecting,
+saving, a value out of its range, the holiday, the password asked of the next connection, the
+logs, the factory reset, and the cable's connection. With `SHOTS=<folder>` it keeps pictures of
+the screens.
 
-Neither is a phone beside a unit: **the page has spoken through no Bluetooth and to no unit.**
+Neither is a phone beside a unit: **the page has spoken through no Bluetooth, no cable and to no
+unit,** and no loader of MCUboot's has taken a program from it.

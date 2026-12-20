@@ -13,10 +13,13 @@
 <body>
 <header>
   <h1>NIC-Agni</h1>
-  <button id="connect" type="button">Connect</button>
+  <div class="row">
+    <button id="connect" type="button">Connect</button>
+    <button id="cable" type="button" hidden>Cable</button>
+  </div>
 </header>
 <p id="status" role="status">Hold Menu on the unit for 5 s, until the Bluetooth sign shows, then
-  press Connect.</p>
+  press Connect; or plug the USB cable in behind the cells' cover and press Cable.</p>
 
 <main id="main" hidden>
   <section id="state-section">
@@ -63,6 +66,15 @@
     </p>
     <pre id="log" hidden></pre>
     <p class="row"><a id="download" hidden>Save as a file</a></p>
+  </details>
+
+  <details id="firmware-section" hidden>
+    <summary>Firmware</summary>
+    <p>Both programs, from the cable: the unit restarts into its loader, takes them and restarts.
+      Either may come first; the unit runs the one its network wants.</p>
+    <label>The first program <input id="first" type="file" accept=".bin"></label>
+    <label>The second program <input id="second" type="file" accept=".bin"></label>
+    <p class="row"><button id="write-firmware" type="button">Write both programs</button></p>
   </details>
 
   <details id="unit-section">

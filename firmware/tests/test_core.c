@@ -1669,6 +1669,56 @@ int main(void)
     s[S_DCF77] = 0;
     agni_settings_write(s);
 
+    /* the USB cable: the window on it while it is in, no time limit, Bluetooth's ended and none
+     * opened meanwhile; the cells not judged; out, the window ends and the cells are tested again,
+     * here found bad */
+    frames_open();
+    CHECK(host.window);
+    host.cable = true;
+    agni_wake(AGNI_CABLE);
+    CHECK(!host.window && frames_window());
+    frames_open();
+    CHECK(!host.window);
+    go(700);
+    agni_wake(AGNI_TICK);
+    frames_closed();                      /* a late disconnect from Bluetooth */
+    CHECK(frames_window());
+    from = host.frames;
+    to_unit(1, 8, 0, NULL, 0);
+    CHECK(gathered(from, 8, item, sizeof item) == 37);
+    const uint16_t rest = cells_rest_mv(), cells_mv = host.cells_mv, radio_mv = host.radio_mv;
+    host.cells_mv = host.radio_mv = 1500;
+    go(AGNI_TICK_S);
+    agni_wake(AGNI_TICK);
+    CHECK(cells_rest_mv() == rest && !cells_spent() && !host.asleep);
+    host.cable = false;
+    agni_wake(AGNI_CABLE);
+    CHECK(!frames_window() && cells_state() == CELLS_BAD && host.asleep);
+    host.cells_mv = cells_mv;             /* new cells: the cover off and on */
+    host.radio_mv = radio_mv;
+    host.lid = true;
+    agni_wake(AGNI_LID);
+    host.lid = false;
+    host.asleep = false;
+    agni_wake(AGNI_LID);
+    CHECK(!cells_spent() && !host.asleep);
+
+    /* a start with the front off, made with the cable in alone: the relay reset, the core asleep,
+     * the window on the cable, the cells not tested; the cable out, the window ends */
+    host.lid = host.cable = true;
+    host.radio_mv = 1500;
+    agni_wake(AGNI_START);
+    CHECK(host.asleep && !host.relay && frames_window() && !host.window);
+    CHECK(cells_state() == CELLS_STRONG);
+    host.cable = false;
+    agni_wake(AGNI_CABLE);
+    CHECK(!frames_window() && !cells_spent());
+    host.radio_mv = radio_mv;
+    host.lid = false;
+    host.asleep = false;
+    agni_wake(AGNI_LID);
+    CHECK(!cells_spent() && !host.asleep);
+
     /* asleep with the cells spent: the screen cleared, no wakes */
     ui_sleep();
     unsigned ink = 0;

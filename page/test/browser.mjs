@@ -1,5 +1,6 @@
 // The page itself in a browser, against the simulated unit: Chromium by Playwright, its Web
-// Bluetooth stood in for by an object that hands each frame to ../../firmware/build/unit_host.
+// Bluetooth and Web Serial stood in for by objects that hand each frame to
+// ../../firmware/build/unit_host, the serial port's as SLIP sends them.
 //   node page/test/browser.mjs            after `make build/unit_host` in firmware/
 //   SHOTS=<folder> node page/test/browser.mjs    keeps pictures of the screens too
 // It wants Playwright installed; without it, it says so and does nothing.
@@ -96,6 +97,51 @@ await page.addInitScript(() => {
   };
   Object.defineProperty(navigator, 'bluetooth',
     {value: {requestDevice: async () => device}, configurable: true});
+
+  // the unit's serial port on the USB cable: SLIP's bytes each way, the cable in as it opens
+  const slip = (f) => [0xC0, ...[...f].flatMap((b) => (b === 0xC0 ? [0xDB, 0xDC]
+    : b === 0xDB ? [0xDB, 0xDD] : [b])), 0xC0];
+  const port = {
+    readable: null,
+    writable: null,
+    getInfo: () => ({usbVendorId: 0x1915, usbProductId: 0x8523}),
+    async open() {
+      await window.unitLine('cable');
+      let into;
+      port.readable = new ReadableStream({
+        start: (c) => { into = c; },
+        cancel: () => { port.readable = null; },
+      });
+      let frame = [];
+      let escaped = false;
+      port.writable = new WritableStream({
+        async write(chunk) {
+          for (const b of chunk) {
+            if (b === 0xDB) {
+              escaped = true;
+            } else if (b !== 0xC0) {
+              frame.push(escaped ? (b === 0xDC ? 0xC0 : 0xDB) : b);
+              escaped = false;
+            } else if (frame.length) {
+              const text = frame.map((v) => v.toString(16).padStart(2, '0')).join('');
+              frame = [];
+              for (const f of await window.unitLine(text)) {
+                into.enqueue(Uint8Array.from(slip(f.match(/../g).map((h) => parseInt(h, 16)))));
+              }
+            }
+          }
+        },
+      });
+    },
+    async close() {
+      port.writable = null;
+      await window.unitLine('uncable');
+    },
+  };
+  const serial = new EventTarget();
+  serial.requestPort = async () => port;
+  serial.getPorts = async () => [port];
+  Object.defineProperty(navigator, 'serial', {value: serial, configurable: true});
 });
 
 const status = async (text) => {
@@ -221,6 +267,20 @@ await status('The unit is as it came.');
 s = await beside.read(ITEM.SETTINGS);
 assert.deepEqual([s[S.SUN], s[S.MOON], s[S.WEEK]], [42, 34, 4]);
 assert.match(await page.textContent('#password-note'), /No password is set/);
+
+// the USB cable: the same frames on the serial port, no window opened at the unit
+assert.equal(await page.isHidden('#firmware-section'), true);
+await page.click('#connect');
+await status('The connection ended.');
+await page.click('#cable');
+await status('Connected by the cable: firmware 0.3.0.');
+assert.equal(await page.isHidden('#firmware-section'), false);
+assert.match(await page.textContent('#state'), /strong/);
+await page.click('#read');
+await status('Done.');
+await page.click('#connect');
+await status('Disconnected.');
+assert.equal(await page.isHidden('#main'), true);
 
 assert.deepEqual(faults, []);
 await browser.close();

@@ -1,8 +1,8 @@
 // The page kept for use without the internet: the network first, so that a newer page is taken
 // when there is one, and the copy kept where there is none.
 const KEPT = 'agni-page';
-const FILES = ['./', 'index.html', 'page.css', 'page.js', 'frames.js', 'manifest.webmanifest',
-  'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'page.css', 'page.js', 'frames.js', 'cable.js',
+  'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(KEPT).then((cache) => cache.addAll(FILES)));

@@ -42,6 +42,17 @@ Every figure names its maker's document.
 - **iPhone** — Safari has no Web Bluetooth; it is not served.
 - **A keypad with a code for emergencies** — a code leaks; the emergency is the phone and the
   boiler's own jumper.
+- **The USB cable for the firmware alone** — the same frames on it cost only the port, and they
+  serve a computer without Bluetooth, or a unit whose Bluetooth fails, as Bluetooth would.
+- **The frames on the cable after a byte of their length** — one byte lost or added puts every
+  frame after it out of step until a pause; SLIP finds the next frame by its 0xC0.
+- **MCUboot's recovery entered by a boot mode kept in the RAM** (`BOOT_SERIAL_BOOT_MODE`) — the
+  unit would stay in the loader until a program came or the power went; with the wait of 3 s at a
+  start with the cable in, a restart into the loader that no page follows is the thermostat again
+  in 3 s.
+- **The program restarting the unit as the cable comes** — the cable lies behind the cells'
+  cover, where the unit sleeps in System OFF, and its VBUS wakes the processor by itself, as a
+  start (Nordic's datasheet v1.0, 5.2).
 
 ## The processor
 

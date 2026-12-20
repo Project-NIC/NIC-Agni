@@ -103,21 +103,27 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
   DPPI with no processor (below); what GRTC's waking twice a second for it costs is not given.
 - **With the front off** the display is off and no VCOM is needed: the processor is in System OFF,
   the SYSCOUNTER alone running on the 32 kHz crystal, 1.0 µA typical, 0.7 µA without it (11.2.1.1),
-  woken by the lid switch's pin sensing the level it has not and, with the cells in, by the
-  reset button's pin sensing a press on its pull-up (5.2). Zephyr's call for a wake by
-  GRTC, which keeps one channel of the SYSCOUNTER's armed and stops the rest, needs a time: 30
-  days, after which the unit starts, finds the front still off and sleeps again. Zephyr's System
-  OFF lets go of all the RAM's retention and clears RESETREAS before it enters
-  (`soc/nordic/common/poweroff.c`; `drivers/timer/nrf_grtc_timer.c`). With the two MOSFETs off at
-  1 µA at most each, some 3 µA, the rail's 72–90 µF hold it some 38–48 s down to 1.7 V at the
-  typical figure; no maximum is given. The wake out of System OFF is a start that finds the clock
-  running.
+  woken by the lid switch's pin sensing the level it has not and, with the cells in, by the reset
+  button's pin sensing a press on its pull-up, and by the USB cable's VBUS (5.2), the USB regulator
+  left started (below). Zephyr's call for a wake by GRTC, which keeps one channel of the
+  SYSCOUNTER's armed and stops the rest, needs a time: 30 days, after which the unit starts, finds
+  the front still off and sleeps again. Zephyr's System OFF lets go of all the RAM's retention and
+  clears RESETREAS before it enters (`soc/nordic/common/poweroff.c`;
+  `drivers/timer/nrf_grtc_timer.c`). With the two MOSFETs off at 1 µA at most each, some 3 µA, the
+  rail's 72–90 µF hold it some 38–48 s down to 1.7 V at the typical figure; no maximum is given. The
+  wake out of System OFF is a start that finds the clock running.
 - **The pins keep their levels** through System OFF and through its wake (5.8.10, table 22): no
   hold is set and none let go. The watchdog stops in System OFF (8.29.2).
 - **The reset button with the front off:** its wake is a start that counts the 5 s of the hold
   itself, the core and the stacks not started; held that long, the factory reset is done in the
   RRAM and the unit goes back to System OFF. The network is not told then: what the stack keeps
   is left at the next start with the front on (below).
+- **The USB cable with the front off:** its wake is a start in which MCUboot waits its 3 s for a
+  program; the program then waits for the USB stack's word of the cable, 200 ms at most, not a
+  sheet's figure, and with the cable in it starts the core and the stacks and stays in System ON:
+  the core's state is that of the front off, its relay reset and its display off, no readings, the
+  cable's window and the reset button served, the hold's factory reset made by the core. With the
+  cable out the unit goes back to System OFF.
 
 ## The port
 
@@ -171,12 +177,28 @@ the folder's overlays and configurations, together with the radio (below).
   `soc_flash_nrf_rram.c`), before the processor can sleep. The unit's area is 48 kB at 0x1E6000,
   below the Zigbee add-on's partitions (below): the core's 44 kB, then the clock's ring.
 - **Random bytes** from Zephyr's secure generator; **the loader** is MCUboot (below); the asking
-  is a soft reset, which keeps the clock. A program taken from the phone is not written. MCUboot
-  takes a program over the USB cable by its serial recovery, waiting for one at a start only with
-  the cable there, as NIC-SDK's VBUS gate has it
-  ([`NRF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/NRF.md)); not built yet. The
-  firmware knows the cable by the USB regulator's events, VBUS detected and removed (datasheet
-  v1.0, 5.9.1.1); VBUS powers only USB's lines, never the processor (5.9.1; table 91, its note).
+  is a soft reset, which keeps the clock, made 200 ms after the command, so that its answer gets
+  out first. A program taken over Bluetooth is not written.
+- **The USB cable** (`usb.c`), in both programs: Zephyr's device stack with one CDC ACM port, as
+  the SDK's samples set it up (`samples/subsys/usb/cdc_acm`), enabled on the stack's message of
+  VBUS and disabled on its removal, the driver's own wait for VBUS bounded at 200 ms. The firmware
+  knows the cable by the USB regulator's events, VBUS detected and removed (datasheet v1.0,
+  5.9.1.1); VBUS powers only USB's lines, never the processor (5.9.1; table 91, its note). A valid
+  VBUS wakes the processor from System OFF, as a start (5.2); the regulator must be started to
+  detect VBUS (5.9.1.1.1), and whether that holds in System OFF the sheet does not say, so the
+  standby leaves it started. The phone's frames go on the port as SLIP sends them
+  ([`FRAMES.md`](FRAMES.md#over-the-cable)). Its numbers, Nordic's 0x1915 and 0x8523, and its names
+  are MCUboot's, and its serial number is the processor's own from HWINFO in both, so that the
+  browser knows the loader as the same device.
+- **MCUboot's serial recovery** over the same USB (`sysbuild/mcuboot.conf`, its overlay and
+  `sysbuild.cmake`): its own CDC ACM port, waiting 3 s for a program at each start, only with the
+  cable in, as NIC-SDK's VBUS gate has it
+  ([`NRF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/NRF.md)); the gate's patch for
+  MCUboot, made against the nRF Connect SDK v3.4.0, applies to v3.4.2's `main.c` with offsets of
+  3 lines. Either slot is written as the upload names it, image 1 the first and image 2 the second
+  (`MCUBOOT_SERIAL_DIRECT_IMAGE_UPLOAD`), the slot erased whole at the first chunk; once a program
+  begins to come MCUboot stays in its recovery until the page restarts it, feeding the watchdog,
+  which runs on through the soft reset (`boot_serial.c`, `mcuboot_config.h`). Not built yet.
 
 ## The radio
 
@@ -202,10 +224,10 @@ in the RRAM and swapped by MCUboot at a change of network.
   the one running tells that it keeps none. A gateway that removes the unit, on Zigbee by its
   leave and on Matter by removing the last fabric, is written to the events' log as the network
   left.
-- **The partitions** (`rram.dtsi`), the same in MCUboot and both programs: MCUboot's 40 kB at 0, as
-  Nordic's Matter samples keep it on this DK in the RRAM alone
-  (`dts/samples/matter/nrf54lm20_cpuapp_internal_partitions.dtsi`); two slots of 924 kB at 0xA000
-  and 0xF1000; 4 kB unused; Matter's factory data, 4 kB at 0x1D9000, and its settings, 48 kB at
+- **The partitions** (`rram.dtsi`), the same in MCUboot and both programs: MCUboot's 96 kB at 0,
+  its serial recovery over USB in it, which takes some 84–89 kB in NIC's other builds on this
+  processor with the nRF Connect SDK v3.4.0, not built here; two slots of 896 kB at 0x18000 and
+  0xF8000; 4 kB unused; Matter's factory data, 4 kB at 0x1D9000, and its settings, 48 kB at
   0x1DA000; the unit's area, 48 kB at 0x1E6000; the Zigbee add-on's storage of 8 kB, where
   Zephyr's settings keep the keys PSA stores for ZBOSS, ZBOSS's 32 kB and its product
   configuration's 4 kB, at the add-on's own places from 0x1F2000 to the RRAM's end at 2036 kB.
@@ -269,25 +291,29 @@ in the RRAM and swapped by MCUboot at a change of network.
   for `agni.matter`. Its Time Synchronization is built with the client of a trusted time source,
   which wants Matter's read client: it is on, as in Nordic's thermostat and light switch.
 - **The size,** as the linker gives it: Zigbee's program 425 kB and 90 kB of RAM, Thread's with
-  Matter 717 kB and 189 kB of RAM, of the 908 kB a slot leaves after MCUboot's header and trailer
-  and the RAM's 511 kB; MCUboot 39 kB of its 40 kB. The RAM not used is powered down by Nordic's
+  Matter 717 kB and 189 kB of RAM, of a slot of 896 kB less MCUboot's header and trailer, some
+  880 kB, and the RAM's 511 kB; built before the USB was added, and MCUboot without its recovery,
+  39 kB. The RAM not used is powered down by Nordic's
   library (`ram_pwrdn`). Nordic gives its own Matter thermostat on this DK 590 kB and 162 kB of RAM
   in release (`doc/nrf/protocols/matter/getting_started/data/memory_usage.yaml`).
-- **The build:** both programs from the workspace of `tools/ncs.sh`, each with MCUboot, with the
-  Zephyr SDK 1.0.1's GCC 14.3, as the add-on's ZBOSS comes compiled for GCC 14's LTO alone; no
-  warning from the unit's own code. Zigbee's program under the names of Zephyr's gnuarmemb
-  setting, which ZBOSS's library wants; Thread's under the compiler's own by Zephyr's
-  cross-compile setting, which finds the compiler's picolibc: Matter wants C++'s full library,
-  which this compiler carries on picolibc alone, with no newlib. The Matter SDK's library is built
-  by GN, the version its pigweed names (2255), with the Matter SDK's Python packages. The two
-  programs' MCUboots differ only in their C library, so either serves both.
+- **The build:** both programs from the workspace of `tools/ncs.sh`, NIC-SDK's patch for MCUboot
+  applied to it, each with MCUboot, with the Zephyr SDK 1.0.1's GCC 14.3, as the add-on's ZBOSS
+  comes compiled for GCC 14's LTO alone; no warning from the unit's own code. Zigbee's program under
+  the names of Zephyr's gnuarmemb setting, which ZBOSS's library wants; Thread's under the
+  compiler's own by Zephyr's cross-compile setting, which finds the compiler's picolibc: Matter
+  wants C++'s full library, which this compiler carries on picolibc alone, with no newlib. The
+  Matter SDK's library is built by GN, the version its pigweed names (2255), with the Matter SDK's
+  Python packages. The two programs' MCUboots differ only in their C library, so either serves both.
 
 ## Open
 
 - The nRF54LM20A's errata, and the revision the modules carry.
-- MCUboot's recovery over USB, not built: NIC-SDK's patch for MCUboot is made against the nRF
-  Connect SDK v3.4.0 and the unit builds on v3.4.2; and which slot a program from the cable
-  takes, both holding one.
+- The USB cable and MCUboot's recovery, not built: MCUboot's size with it, the CDC ACM port's
+  speed, the browser's permission carried from the program's port to the loader's within
+  MCUboot's 3 s, and MCUboot's USB after the cable is pulled in the middle of its recovery.
+- The USB regulator's own current, started with no cable, in System OFF: not given.
+- The unit's own USB numbers: Nordic's, MCUboot's own, until it has its own, as MCUboot's Kconfig
+  asks of a product.
 - What Fanstel asks at the module's VBUS, D+ and D−: not read.
 - The 32 kHz crystal's accuracy, for the clock's calibration and the radio's sleep clock.
 - The sleep currents' maxima: the sheet gives typical figures alone; and what the RAM powered down
@@ -311,9 +337,8 @@ in the RRAM and swapped by MCUboot at a change of network.
 - The SAADC's input resistance, 735 kΩ typical, with no spread given.
 - A board of the unit's own in place of the DK's board files.
 - "Close to the clock pin" (10.1.2), read as a neighbouring ball.
-- MCUboot's swap there and back, and its time for 924 kB beside the watchdog, which it does not
-  feed (`CONFIG_BOOT_WATCHDOG_FEED=n`, as Nordic's Matter samples on this DK): MCUboot's own source
-  is not read.
+- MCUboot's swap there and back, and its time for 896 kB; it feeds the watchdog meanwhile, each
+  channel of WDT30 and WDT31 (`mcuboot_config.h`).
 - The clock through MCUboot's start and its swap.
 - Thread's program, built, not run: Matter's settings of a sleepy device in `prj_matter.conf`,
   the data model, the arbiter's cancelling, which Nordic's samples do not use.

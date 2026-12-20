@@ -23,6 +23,7 @@
 
 static enum cells_state state;
 static bool empty_written;
+static bool cable, lid_off;  /* the USB cable in; the cover off */
 static uint16_t rest_mv, radio_mv;
 static bool testing;      /* the test awaits its coil pulse */
 static int16_t room;      /* the last room's temperature */
@@ -69,8 +70,13 @@ bool cells_start(uint32_t now)
     const enum cells_state back = events_cells_back(&own);
 
     state = CELLS_STRONG;
-    empty_written = testing = following = false;
+    empty_written = testing = following = lid_off = false;
     kept = next = 0;
+    cable = port_cable();
+    if (cable) {  /* the unit runs from USB: the test once the cable is out */
+        state = back >= CELLS_WEAK ? CELLS_STRONG : back;
+        return false;
+    }
     if (back == CELLS_EMPTY || back == CELLS_BAD) {  /* empty is written once the relay is reset */
         state = back;
         empty_written = true;
@@ -81,22 +87,41 @@ bool cells_start(uint32_t now)
     return false;
 }
 
+static void free_states(void)
+{
+    if (state >= CELLS_WEAK)
+        state = CELLS_STRONG;
+    empty_written = testing = false;
+}
+
 void cells_lid(bool off, uint32_t now)
 {
+    lid_off = off;
     if (off) {
-        if (state >= CELLS_WEAK)
-            state = CELLS_STRONG;
-        empty_written = testing = false;
+        free_states();
         return;
     }
     own = (cells_own_t){0, 0, 0, 0};  /* the cells may be others: their own values anew */
-    test(now);
+    if (!cable)
+        test(now);
+}
+
+void cells_cable(bool in, uint32_t now)
+{
+    cable = in;
+    if (in) {
+        free_states();
+        following = false;
+    } else if (!lid_off)
+        test(now);
 }
 
 void cells_room(int16_t centi) { room = centi; }
 
 void cells_tick(void)
 {
+    if (cable)
+        return;  /* USB's line, not the cells' */
     rest_mv = port_cells_mv();
     if (!following)
         return;
@@ -108,6 +133,8 @@ void cells_tick(void)
 
 void cells_pulse(bool whole, uint16_t low_mv, uint32_t now)
 {
+    if (cable)
+        return;
     if (following)
         keep();
     if (state >= CELLS_EMPTY)  /* the resets that follow: the dip that found them stays */

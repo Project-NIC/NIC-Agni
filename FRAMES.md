@@ -10,9 +10,11 @@
 
 ---
 
-The page is a web page using Web Bluetooth ([`PRINCIPLE.md`](PRINCIPLE.md#the-phone)). It and the
-unit speak through one transfer: two channels, one form of frame, and a number in its header that
-says what the data are. Something new takes a new number; the frame stays.
+The page is a web page using Web Bluetooth, or Web Serial on the USB cable
+([`PRINCIPLE.md`](PRINCIPLE.md#the-phone)). It and the unit speak through one transfer: two
+channels, one form of frame, and a number in its header that says what the data are. Something new
+takes a new number; the frame stays. The cable carries the same frames
+([Over the cable](#over-the-cable)).
 
 ## The channels
 
@@ -193,10 +195,28 @@ keeps the same bytes, and byte 0 names their layout.
   not the transfer. The intervals, and whether Chrome on Android and Windows grants them, are
   **open**.
 
+## Over the cable
+
+- **The unit's serial port on USB,** a CDC ACM port, carries both channels: the page writes the
+  frames to the unit on it and reads the unit's from it. Its speed is USB's: the baud rate is not
+  used.
+- **Each frame as SLIP sends it** (RFC 1055): 0xC0 before it and after it, a 0xC0 in it as 0xDB
+  0xDC and a 0xDB as 0xDB 0xDD. What lies between two 0xC0 is taken where it is 3 to 20 B, and
+  dropped otherwise. The page drops what comes in the first 200 ms after it opens the port, which
+  the unit may have queued before.
+- **The window is open while the cable is in,** with no hold at the unit and no time limit: the
+  page connects and leaves at any time, and its greeting starts the signatures' count anew as over
+  Bluetooth. A window over Bluetooth ends as the cable comes, and none opens while it is in; the
+  lock after three wrong tries holds on the cable too.
+
 ## The updates
 
-- **Command 1 restarts the unit into its loader, MCUboot,** after a signed command alone. A program
-  over Bluetooth is not taken yet: both slots hold one, and how an update takes them is **open**
+- **Command 1 restarts the unit into its loader, MCUboot,** after a signed command alone, 200 ms
+  after the unit's end to it. Over the cable the page then writes both programs to MCUboot's serial
+  recovery, which waits 3 s for them with the cable in: SMP in base64 lines, as MCUboot's
+  `boot_serial.c` reads them, image 1 into the first slot and image 2 into the second, in either
+  order, then MCUboot's restart ([`BM20E.md`](BM20E.md#the-port)). A program over Bluetooth is not
+  taken yet: both slots hold one, and how an update takes them is **open**
   ([`PRINCIPLE.md`](PRINCIPLE.md#the-flash)).
 
 ## The events' log

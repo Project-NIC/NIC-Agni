@@ -43,6 +43,7 @@ uint16_t port_pulse_mv(void) { return host.pulse_mv; }
 void port_sleep_lid(void) { host.asleep = true; }
 uint8_t port_buttons(void) { return host.buttons; }
 bool port_lid(void) { return host.lid; }
+bool port_cable(void) { return host.cable; }
 uint8_t port_fitted(void) { return host.fitted; }
 void port_dcf77(bool on) { host.dcf77 = on; }
 void port_lcd(uint16_t first, uint16_t count, const uint8_t *lines)

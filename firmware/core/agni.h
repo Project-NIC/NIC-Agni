@@ -15,7 +15,8 @@ typedef enum {
     AGNI_LID,     /* the lid switch */
     AGNI_ALARM,   /* the clock's alarm A: an alarm's minute */
     AGNI_PHONE,   /* a frame came in the phone's window: the port hands it to frames_received() */
-    AGNI_NETWORK  /* the gateway wrote, over Zigbee or Thread */
+    AGNI_NETWORK, /* the gateway wrote, over Zigbee or Thread */
+    AGNI_CABLE    /* the USB cable came or went: port_cable() */
 } agni_wake_t;
 
 #define AGNI_FIRMWARE {0, 3, 0}  /* the firmware's version, as the project's */

@@ -9,7 +9,7 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(agni)
 
 file(GLOB CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../core/*.c)
-target_sources(app PRIVATE port.c window.c ${CORE})
+target_sources(app PRIVATE port.c window.c usb.c ${CORE})
 
 if(CONFIG_CHIP)
   # Thread's program, as Nordic's Matter samples are built (samples/matter/thermostat), Nordic's

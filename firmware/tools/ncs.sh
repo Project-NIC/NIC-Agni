@@ -8,9 +8,11 @@
 # 1.0.1's GCC 14.3 for Arm, as the add-on's ZBOSS comes compiled for GCC 14's LTO alone, also under
 # the names Zephyr's gnuarmemb setting looks for; GN, which builds the Matter SDK's library, the
 # version its pigweed names. Some 3 GB on disk, 0.7 GB of it the Matter SDK with OpenThread and
-# MCUboot. Fetched, never kept in the repository.
+# MCUboot. Fetched, never kept in the repository. Then NIC-SDK's patch for MCUboot, which its VBUS
+# gate wants (port/bm20e/sysbuild.cmake), from NIC-SDK beside NIC-Agni unless NIC_SDK names it.
 set -e
 to=${1:?a folder}
+nic=${NIC_SDK:-$(cd "$(dirname "$0")/../../.." && pwd)/NIC-SDK}
 mkdir -p "$to"
 cd "$to"
 west init -m https://github.com/nrfconnect/ncs-zigbee --mr v2.0.0 ws
@@ -22,6 +24,7 @@ west update --narrow -o=--depth=1
 west config manifest.project-filter -- '-.*,+nrf,+zephyr,+nrfxlib,+hal_nordic,+cmsis_6,+mbedtls,'\
 '+oberon-psa-crypto,+tf-psa-crypto,+zcbor,+picolibc,+mcuboot,+matter,+openthread'
 west update --narrow -o=--depth=1
+west patch -b "$nic/nrf/patches" -l "$nic/nrf/patches/patches.yml" apply
 cd ..
 sdk=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1
 tc=toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz

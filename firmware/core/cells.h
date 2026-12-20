@@ -26,12 +26,17 @@ typedef struct {
 #define CELLS_DIPS 32u
 
 /* A start: the state and the own values taken back from the events' log, then the test, before
- * the relay is touched. True where empty or bad came back: the unit sleeps again at once. */
+ * the relay is touched. True where empty or bad came back: the unit sleeps again at once. With
+ * the USB cable in, no test, and weak, empty and bad do not hold, as in cells_cable(). */
 bool cells_start(uint32_t now);
 /* The cover taken off: weak, empty and bad no longer hold. Put back: the test again, at rest,
  * then under the radio's load, the coil in the next pulse, and the cells' own values anew, as the
  * unit cannot tell whether the cells were changed. */
 void cells_lid(bool off, uint32_t now);
+/* The USB cable in: the divider reads USB's line, so the cells are not judged, weak, empty and bad
+ * no longer hold, and no reading, test or pulse counts. Out: the test again where the cover is on;
+ * where it is off, putting it back tests them. */
+void cells_cable(bool in, uint32_t now);
 /* The room's temperature, as last read: kept with the dips and the own values. */
 void cells_room(int16_t centi);
 /* The reading every 10 s, at rest. */

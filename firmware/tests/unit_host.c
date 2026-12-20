@@ -2,8 +2,8 @@
  * standard input and output. A line in is a frame in hex or a word: `open`, the hold at the unit
  * that opens the window; `close`, the page gone; `go <s>`, seconds passing; `room <0.01 C>`, the
  * room's temperature; `raise`, the function button; `off`, the output off by hand; `event`, the
- * lid opened. After each line the frames the unit sent come back, a line each in hex, and then a
- * line with a full stop alone. */
+ * lid opened; `cable` and `uncable`, the USB cable in and out. After each line the frames the unit
+ * sent come back, a line each in hex, and then a line with a full stop alone. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,6 +69,10 @@ int main(void)
             regulate_off(true);
         else if (!strcmp(line, "event"))
             events_add(EVENT_LID);
+        else if (!strcmp(line, "cable") || !strcmp(line, "uncable")) {
+            host.cable = line[0] == 'c';
+            agni_wake(AGNI_CABLE);
+        }
         else {
             while (n < FRAME_SIZE && sscanf(line + 2 * n, "%2x", &v) == 1)
                 f[n++] = (uint8_t)v;

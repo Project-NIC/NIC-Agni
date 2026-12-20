@@ -19,13 +19,13 @@ build/test_core: $(CORE) port/host/port_host.c tests/test_core.c core/*.h port/*
 	$(CC) $(CFLAGS) -o $@ $(CORE) port/host/port_host.c tests/test_core.c
 
 # The simulated unit that the page's tests speak to, and those tests (../page/test), which want
-# Node 20 or newer.
+# Node 20 or newer: the frames over Bluetooth, and the cable's framing and the loader's requests.
 build/unit_host: $(CORE) port/host/port_host.c tests/unit_host.c core/*.h port/*.h port/host/*.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ $(CORE) port/host/port_host.c tests/unit_host.c
 
 test-page: build/unit_host
-	node --test ../page/test/frames.test.mjs
+	node --test ../page/test/frames.test.mjs ../page/test/cable.test.mjs
 
 # The BM20E's two programs by west, with MCUboot, the SDK, GN and the compiler in NCS
 # (tools/ncs.sh): Zigbee's, and Thread's with Matter; each reports its sizes. Zigbee's under the

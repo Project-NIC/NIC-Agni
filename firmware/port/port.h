@@ -30,8 +30,14 @@ bool port_relay(bool on);
 uint16_t port_pulse_mv(void);
 
 /* From the next sleep on, the deepest sleep, woken by the lid switch alone: no readings, no radio,
- * the display off until it is written again. */
+ * the display off until it is written again; with the USB cable in the port stays awake for the
+ * cable's window and the reset button, and sleeps once the cable is out. */
 void port_sleep_lid(void);
+
+/* The USB cable, known by its 5 V: true while it is in. The core is woken with AGNI_CABLE as it
+ * comes and goes; while it is in, the phone's window is on it (frames_cable()) and the cells are
+ * not judged. A port starts the core with the front off only with the cable in. */
+bool port_cable(void);
 
 /* The buttons, a bit each, 1 pressed, the reset button behind the cells' cover among them; the lid
  * switch, true while the front is off. */
@@ -82,8 +88,9 @@ bool port_flash_write(port_region_t r, uint32_t at, const void *buf, uint32_t le
 bool port_flash_erase(port_region_t r, uint32_t page);
 
 /* The radio: the phone's window over Bluetooth, and the gateway's network. A frame of at most
- * 20 B notified; false where the port's queue is full: it calls frames_ready() when it has room
- * again, and frames_closed() when the page disconnects. */
+ * 20 B notified, or sent on the cable while it is in; false where the port's queue is full: it
+ * calls frames_ready() when it has room again, and frames_closed() when the page disconnects
+ * from Bluetooth. */
 void port_window(bool open);
 bool port_frame(const uint8_t *frame, unsigned n);
 void port_report(net_item_t item, int32_t value);

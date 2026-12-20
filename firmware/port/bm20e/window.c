@@ -1,8 +1,8 @@
 /* The BM20E's window for the phone (FRAMES.md) over Bluetooth, the same in both programs, on
- * Zephyr's host and Nordic's SoftDevice Controller; and the core, one thread's at a time. The
- * advertising is each program's own (radio_advertise): Zephyr's on Zigbee's, Matter's arbiter on
- * Thread's, as Matter's own advertising goes through it. The host's events are queued for the main
- * loop. */
+ * Zephyr's host and Nordic's SoftDevice Controller, or on the USB cable while it is in (usb.c);
+ * and the core, one thread's at a time. The advertising is each program's own (radio_advertise):
+ * Zephyr's on Zigbee's, Matter's arbiter on Thread's, as Matter's own advertising goes through it.
+ * The host's events are queued for the main loop. */
 
 #include <string.h>
 
@@ -16,6 +16,7 @@
 #include "../port.h"
 #include "../../core/frames.h"
 #include "radio.h"
+#include "usb.h"
 
 /* --- the core, one thread's at a time -------------------------------------------------------- */
 
@@ -173,6 +174,8 @@ void port_advertise(const uint8_t *ad, unsigned n)
 
 bool port_frame(const uint8_t *frame, unsigned n)
 {
+    if (port_cable())
+        return usb_frame(frame, n);
     if (!ready || !link || n > FRAME_MAX)
         return true;  /* no page to take it: the window ends by frames_closed() */
     if (atomic_get(&in_flight) >= (atomic_val_t)IN_FLIGHT) {
