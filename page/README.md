@@ -10,17 +10,18 @@
 
 ---
 
-A page for Chrome or Edge, using Web Bluetooth, or Web Serial on the USB cable. Why it is as it is
-stands in [`PRINCIPLE.md`](../PRINCIPLE.md#the-phone), what goes over the air and on the cable in
-[`FRAMES.md`](../FRAMES.md). It is plain HTML, CSS and JavaScript: nothing is built, and nothing
-is fetched from elsewhere.
+A page for Chrome or Edge, using Web Bluetooth, or on the USB cable Web Serial, or WebUSB on an
+Android phone. Why it is as it is stands in [`PRINCIPLE.md`](../PRINCIPLE.md#the-phone), what goes
+over the air and on the cable in [`FRAMES.md`](../FRAMES.md). It is plain HTML, CSS and JavaScript:
+nothing is built, and nothing is fetched from elsewhere.
 
 | file | what |
 |---|---|
 | `index.html`, `page.css` | the page and its look |
-| `page.js` | its screen, Web Bluetooth and Web Serial |
+| `page.js` | its screen, Web Bluetooth and the cable's port |
 | `frames.js` | the frames, the signature and the items' bytes, with no screen and no Bluetooth, so that the tests run it against the firmware |
 | `cable.js` | the USB cable: the frames on its serial port as SLIP sends them, and both programs to MCUboot's serial recovery |
+| `usbserial.js` | the cable's port: the browser's Web Serial, or on an Android phone the unit's CDC ACM port driven over WebUSB as a Web Serial port |
 | `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | what makes it an app that is installed and works without the internet; the icons are made by `icon.py` |
 | `package.json` | tells Node that the scripts are modules; nothing is installed by it |
 | `test/` | its tests |
@@ -71,9 +72,11 @@ make test-page
 It builds the firmware's core as a simulated unit (`firmware/tests/unit_host.c`) and runs
 `frames.js` against it: the greeting, the reads, the signed writes, what the unit refuses, three
 wrong passwords and the lock, a password set, changed and taken off, a holiday to its end, and
-`BOOT.LOG` against records packed by NIC-SDK's tool. It runs `cable.js` too: SLIP, the CRC, CBOR,
-the loader's lines as `boot_serial.c` reads them, and both programs written to a stand-in for
-MCUboot's recovery.
+`BOOT.LOG`, the unit's own first start's and records packed by NIC-SDK's tool, with Agni's names and
+without. It runs `cable.js` too: SLIP, the CRC, CBOR, the loader's lines as `boot_serial.c` reads
+them, and both programs written to a stand-in for MCUboot's recovery; and `usbserial.js` against a
+stand-in WebUSB device with the unit's two interfaces: its requests, the frames both ways and the
+cable pulled.
 
 ```
 node page/test/browser.mjs

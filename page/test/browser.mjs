@@ -167,7 +167,7 @@ await page.click('#connect');
 await status('does not answer');           // no window at the unit yet
 await line('open');
 await page.click('#connect');
-await status('Connected: firmware 0.3.0.');
+await status('Connected: firmware 0.9.0.');
 assert.match(await page.textContent('#state'), /20\.50 °C.*45 %.*17\.0 °C.*strong.*not set/s);
 assert.match(await page.textContent('#password-note'), /No password is set/);
 
@@ -273,7 +273,7 @@ assert.equal(await page.isHidden('#firmware-section'), true);
 await page.click('#connect');
 await status('The connection ended.');
 await page.click('#cable');
-await status('Connected by the cable: firmware 0.3.0.');
+await status('Connected by the cable: firmware 0.9.0.');
 assert.equal(await page.isHidden('#firmware-section'), false);
 assert.match(await page.textContent('#state'), /strong/);
 await page.click('#read');

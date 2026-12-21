@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "agni.h"
+#include "boot.h"
 #include "cells.h"
 #include "clock.h"
 #include "crc32.h"
@@ -32,7 +33,6 @@ enum {
 #define LOCK_S 600u         /* three wrong signatures lock it for 10 min */
 #define TRIES 3u
 #define UNIX_2000 946684800u
-#define BOOTLOG_RECORDS (16384u / 64u)
 
 static const uint16_t readable = 1u << I_STATE | 1u << I_SETTINGS | 1u << I_EVENTS
                               | 1u << I_BOOTLOG | 1u << I_DIPS | 1u << I_GREETING;
@@ -113,14 +113,10 @@ static unsigned fill(uint8_t *out, unsigned room)
                     break;
                 r_n = (unsigned)len < sizeof r_buf - 1 ? (unsigned)len : sizeof r_buf - 2;
                 r_buf[r_n++] = '\n';
-            } else if (r_item == I_BOOTLOG) {  /* its records whose check holds */
-                bool found = false;
-                while (!found && r_next < BOOTLOG_RECORDS)
-                    found = port_flash_read(REGION_BOOTLOG, 64u * r_next++, r_buf, 64)
-                            && crc32(0, r_buf, 60) == g32(r_buf + 60);
-                if (!found)
+            } else if (r_item == I_BOOTLOG) {  /* each start's newest copy whose check holds */
+                if (!boot_next(&r_next, r_buf))
                     break;
-                r_n = 64;
+                r_n = BOOTLOG_BYTES;
             } else
                 break;
             r_at = 0;

@@ -8,7 +8,8 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
 import {
-  COMMAND, ITEM, Link, MODE, S, SETTINGS_SIZE, UnitError, bootLogText, changes, check, crc32,
+  BOOT_NAMES, COMMAND, ITEM, Link, MODE, S, SETTINGS_SIZE, UnitError, bootLogText, changes, check,
+  crc32,
   dayOf, holiday, local, putChanges, summer,
 } from '../frames.js';
 
@@ -64,7 +65,7 @@ test('a unit as it comes: read, set and read back', async () => {
   await assert.rejects(link.read(ITEM.GREETING), /does not answer/);  // no window yet
   await unit.line('open');
   const g = await link.greet();
-  assert.deepEqual([g.protocol, g.firmware, g.layout, g.password], [1, '0.3.0', 6, false]);
+  assert.deepEqual([g.protocol, g.firmware, g.layout, g.password], [1, '0.9.0', 6, false]);
 
   let state = await link.state();
   assert.deepEqual([state.room, state.humidity, state.set, state.clock], [20.5, 45, 17, 0]);
@@ -130,7 +131,11 @@ test('a unit as it comes: read, set and read back', async () => {
   await unit.line('event');
   assert.match(await link.events(), /event=lid\n/);
   assert.ok(Array.isArray(await link.dips()));
-  assert.equal(await link.bootLog(), '');
+  // The first start, its run not over, no settings kept yet.
+  assert.equal(await link.bootLog(),
+    'start=1 reset=power fw=0.9.0 image=confirmed+first_run cell=3200mV temp=21C '
+    + 'steps=clock:0,usb:0,parts:0,radio:0,settings:0:absent,sensor:0,cells:0,display:0 '
+    + 'took=10ms\n');
   unit.end();
 });
 
@@ -199,4 +204,12 @@ test('BOOT.LOG as the shared tool writes it', () => {
     + 'pc=0001A2F4 own0=1 own1=7 ran=95s\n'
     + 'start=414 reset=bit0 fw=0.3.0 '
     + 'steps=s0:-,s1:-,s2:-,s3:-,s4:-,s5:-,s6:-,s7:-,s8:-,s9:-,s10:-,s11:-\n');
+  // With Agni's names: its eight steps only, words for the bits, the reason and the program.
+  assert.equal(bootLogText(unhex(RECORDS), BOOT_NAMES).split('\n').slice(1).join('\n'),
+    'start=413 reset=dog1+lpcomp fw=1.4.2 commit=1a2b3c4d image=confirmed+first_run '
+    + 'cell=3310mV temp=-4C steps=clock:3,usb:180:error,parts:4:absent,radio:8191+:timeout,'
+    + 'settings:7:wrong,sensor:1:r5,cells:2:r6,display:- took=655350+ms errno=5 end=fault '
+    + 'fatal=kernel_oops pc=0001A2F4 program=zigbee ran=95s\n'
+    + 'start=414 reset=resetpin fw=0.3.0 '
+    + 'steps=clock:-,usb:-,parts:-,radio:-,settings:-,sensor:-,cells:-,display:-\n');
 });

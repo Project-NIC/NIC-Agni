@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "../core/agni.h"
+#include "../core/boot.h"
 #include "../core/events.h"
 #include "../core/frames.h"
 #include "../core/regulate.h"
@@ -46,7 +47,12 @@ int main(void)
     host.pulse_mv = 3100;
     host.room_centi = 2050;
     host.room_rh = 4500;
+    static boot_kept_t kept;  /* a power-on: its start as the BM20E's port takes it (port.c) */
+    boot_begin(0, BOOT_FELL_NONE, &kept, BOOT_ZIGBEE, true, 21);
+    for (unsigned k = BOOT_CLOCK; k <= BOOT_RADIO; k++)
+        boot_step((enum boot_step)k, BOOTLOG_GOOD, 0);
     agni_wake(AGNI_START);  /* the clock lost: the page sets it */
+    boot_done();
     agni_wake(AGNI_TICK);
     host.frames = 0;
     while (fgets(line, sizeof line, stdin)) {

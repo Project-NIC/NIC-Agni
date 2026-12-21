@@ -8,8 +8,13 @@ list(APPEND EXTRA_CONF_FILE ${CMAKE_CURRENT_SOURCE_DIR}/agni.conf)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(agni)
 
+# The core, with NIC-SDK's boot log from NIC-SDK beside NIC-Agni unless NIC_SDK names it.
+if(NOT NIC_SDK)
+  set(NIC_SDK ${CMAKE_CURRENT_SOURCE_DIR}/../../../../NIC-SDK)
+endif()
 file(GLOB CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../core/*.c)
-target_sources(app PRIVATE port.c window.c usb.c ${CORE})
+target_sources(app PRIVATE port.c window.c usb.c ${CORE} ${NIC_SDK}/bootlog/bootlog.c)
+target_include_directories(app PRIVATE ${NIC_SDK}/bootlog)
 
 if(CONFIG_CHIP)
   # Thread's program, as Nordic's Matter samples are built (samples/matter/thermostat), Nordic's

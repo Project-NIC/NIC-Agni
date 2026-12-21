@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "../core/agni.h"
+#include "../core/boot.h"
 #include "../core/cells.h"
 #include "../core/clock.h"
 #include "../core/crc32.h"
@@ -1726,6 +1727,65 @@ int main(void)
         for (unsigned x = 0; x < 38; x++)
             ink += host.lcd[y][x] != 0;
     CHECK(ink == 0 && host.wake_in == 0);
+
+    /* the boot log: a start's copies, the newest counting; a fall closed by the next start, from
+     * what the RAM kept or from the flash alone; the ring keeping the last 64 starts at least */
+    {
+        static boot_kept_t kept;
+        uint8_t raw[BOOTLOG_BYTES];
+        struct bootlog r[5];
+        unsigned at = 0, n = 0;
+
+        host.ms = 1000;
+        boot_begin(0, BOOT_FELL_NONE, &kept, BOOT_ZIGBEE, true, 20);   /* start 1, a power-on */
+        host.ms += 5;
+        boot_step(BOOT_CLOCK, BOOTLOG_GOOD, 0);
+        host.ms += 3;
+        boot_step(BOOT_USB, BOOTLOG_ERROR, 5);
+        boot_done();
+        while (boot_next(&at, raw))
+            n++;
+        CHECK(n == 1 && bootlog_unpack(raw, &r[0]) == 0);
+        CHECK(r[0].number == 1 && r[0].first_run && r[0].confirmed && r[0].fw[1] == 9);
+        CHECK((r[0].step[BOOT_CLOCK] & 8191u) == 5 && r[0].step[BOOT_USB] >> 13 == BOOTLOG_ERROR);
+        CHECK(r[0].err == 5 && r[0].step[BOOT_RADIO] >> 13 == BOOTLOG_NOT_REACHED);
+        CHECK(r[0].took_10ms == 1 && r[0].temp_c == 20 && r[0].own[0] == BOOT_ZIGBEE);
+        boot_ran(42);
+        boot_fault(3, 0x1234u);
+        boot_begin(1u << 6, BOOTLOG_END_RESTART, &kept, BOOT_ZIGBEE, true, 21);  /* a soft reset */
+        boot_step(BOOT_CLOCK, BOOTLOG_GOOD, 0);  /* start 2 falls in its second step */
+        boot_begin(1u << 6, BOOTLOG_END_RESTART, &kept, BOOT_ZIGBEE, true, 21);  /* start 3 */
+        boot_off(BOOTLOG_END_CELL);
+        host.ms += 7000;
+        boot_end(0);
+        boot_begin(0, BOOT_FELL_NONE, &kept, BOOT_ZIGBEE, true, 21);   /* start 4, a power-on */
+        memset(&kept, 0, sizeof kept);                                 /* the watchdog's reset */
+        boot_begin(1u << 1, BOOTLOG_END_WATCHDOG, &kept, BOOT_THREAD, true, 22);  /* start 5 */
+        at = n = 0;
+        while (boot_next(&at, raw) && n < 5)
+            n += bootlog_unpack(raw, &r[n]) == 0;
+        CHECK(n == 5 && r[3].number == 4 && r[3].end == BOOTLOG_END_WATCHDOG);
+        CHECK(r[4].number == 5 && r[4].first_run && r[4].end == BOOTLOG_END_UNKNOWN);
+        CHECK(r[0].end == BOOTLOG_END_FAULT && r[0].fatal == 3 && r[0].pc == 0x1234u);
+        CHECK(r[0].ran_s == 42 && r[0].took_10ms == 1);
+        CHECK(r[1].number == 2 && r[1].end == BOOTLOG_END_RESTART && !r[1].first_run);
+        CHECK(r[1].step[BOOT_USB] >> 13 == BOOTLOG_TIMEOUT && r[1].took_10ms == 0);
+        CHECK(r[2].number == 3 && r[2].end == BOOTLOG_END_CELL && r[2].ran_s == 7);
+        uint32_t last = 0;
+        for (unsigned k = 0; k < 100; k++) {  /* 100 starts more, each written three times */
+            boot_begin(0, BOOT_FELL_NONE, &kept, BOOT_THREAD, true, 22);
+            boot_done();
+            boot_end(BOOTLOG_END_SWITCH);
+        }
+        at = n = 0;
+        bool order = true;
+        while (boot_next(&at, raw)) {
+            order = order && bootlog_unpack(raw, &r[0]) == 0 && (!n || r[0].number == last + 1);
+            last = r[0].number;
+            n++;
+        }
+        CHECK(order && n >= 64 && last == 105 && r[0].end == BOOTLOG_END_SWITCH);
+    }
 
     printf(failed ? "test_core: %d failed\n" : "test_core: OK\n", failed);
     return failed != 0;

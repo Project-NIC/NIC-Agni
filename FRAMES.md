@@ -10,7 +10,7 @@
 
 ---
 
-The page is a web page using Web Bluetooth, or Web Serial on the USB cable
+The page is a web page using Web Bluetooth, or Web Serial or WebUSB on the USB cable
 ([`PRINCIPLE.md`](PRINCIPLE.md#the-phone)). It and the unit speak through one transfer: two
 channels, one form of frame, and a number in its header that says what the data are. Something new
 takes a new number; the frame stays. The cable carries the same frames
@@ -68,7 +68,7 @@ takes a new number; the frame stays. The cable carries the same frames
 | 1 | the settings, the table of [`PRINCIPLE.md`](PRINCIPLE.md#the-settings) but Z and T, which are the gateways', 182 B ([below](#the-settings)) | yes | signed |
 | 2 | the password: its key, 32 B, and the salt, 16 B of random bytes the page added to the password; the unit keeps both | no | signed |
 | 3 | the events' log, as text ([below](#the-events-log)) | yes | no |
-| 4 | the boot log: its records of 64 B whose CRC holds, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them | yes | no |
+| 4 | the boot log: its records of 64 B whose CRC holds, as NIC-SDK's [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has every unit give them; the page writes `BOOT.LOG` from them with Agni's names ([`BM20E.md`](BM20E.md#the-port)) | yes | no |
 | 5 | the dips kept, the oldest first, 10 B each: the time, UTC, u32, seconds since 1970; the bottom and the peak, u16, mV; the temperature, i16, 0.01 °C | yes | no |
 | 6 | the clock: UTC, u32, seconds since 1970; the time zone is in the settings | no | signed |
 | 7 | a command, u8: 1 a restart into the loader, 2 a factory reset, 3 the output switched off by hand back on | no | signed |
@@ -200,6 +200,10 @@ keeps the same bytes, and byte 0 names their layout.
 - **The unit's serial port on USB,** a CDC ACM port, carries both channels: the page writes the
   frames to the unit on it and reads the unit's from it. Its speed is USB's: the baud rate is not
   used.
+- **The page reaches the port** by Web Serial on a computer, and over WebUSB on an Android phone,
+  whose Chrome reaches no USB serial port by Web Serial: there the page sends what a computer's
+  driver sends, the control interface's line coding and DTR (USB CDC 1.1, 6.2.12 and 6.2.14), and
+  takes the data interface's two bulk endpoints (`page/usbserial.js`).
 - **Each frame as SLIP sends it** (RFC 1055): 0xC0 before it and after it, a 0xC0 in it as 0xDB
   0xDC and a 0xDB as 0xDB 0xDD. What lies between two 0xC0 is taken where it is 3 to 20 B, and
   dropped otherwise. The page drops what comes in the first 200 ms after it opens the port, which
@@ -215,9 +219,8 @@ keeps the same bytes, and byte 0 names their layout.
   after the unit's end to it. Over the cable the page then writes both programs to MCUboot's serial
   recovery, which waits 3 s for them with the cable in: SMP in base64 lines, as MCUboot's
   `boot_serial.c` reads them, image 1 into the first slot and image 2 into the second, in either
-  order, then MCUboot's restart ([`BM20E.md`](BM20E.md#the-port)). A program over Bluetooth is not
-  taken yet: both slots hold one, and how an update takes them is **open**
-  ([`PRINCIPLE.md`](PRINCIPLE.md#the-flash)).
+  order, then MCUboot's restart ([`BM20E.md`](BM20E.md#the-port)). A program comes over the cable
+  alone, never over Bluetooth ([`WHY.md`](WHY.md#the-link-to-the-phone)).
 
 ## The events' log
 

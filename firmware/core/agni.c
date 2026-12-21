@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "alarms.h"
+#include "boot.h"
 #include "cells.h"
 #include "clock.h"
 #include "dcf77.h"
@@ -40,6 +41,7 @@ static void spent(bool report)
     alarms_stop();
     dcf77_stop();
     ui_sleep();
+    boot_off(BOOTLOG_END_CELL);
     port_sleep_lid();
 }
 
@@ -67,24 +69,34 @@ static bool room_read(void) { return room_any && room_fails < ROOM_FAILS; }
 
 static void off(void);
 
+/* The start, its steps in the boot log: the settings absent where none are kept, wrong where
+ * their check fails; the sensor an error, EIO, where its reading fails. */
+#define BOOT_EIO 5u
+
 static void start(void)
 {
     events_start();
     clock_start();
-    if (!settings_from_flash(settings, key, salt, &found) || settings_check(settings) >= 0)
+    const bool kept = settings_from_flash(settings, key, salt, &found);
+    const bool wrong = kept && settings_check(settings) >= 0;
+    if (!kept || wrong)
         settings_defaults(settings);
+    boot_step(BOOT_SETTINGS, !kept ? BOOTLOG_ABSENT : wrong ? BOOTLOG_WRONG : BOOTLOG_GOOD, 0);
     net_start();
     set_centi = (int16_t)(settings[S_MOON] * 50);  /* none since the start: the moon */
     period = 0xFFFFFFFFu;
     room_any = false;
     room_fails = 0;
     read_room();  /* before the cells' test, whose values keep the room's temperature */
+    boot_step(BOOT_SENSOR, room_ok ? BOOTLOG_GOOD : BOOTLOG_ERROR, room_ok ? 0 : BOOT_EIO);
     const bool back = cells_start(port_clock());
+    boot_step(BOOT_CELLS, BOOTLOG_GOOD, 0);
     regulate_start(port_clock());
     regulate_off_back(events_output_off());
     alarms_start();
     dcf77_start();
     ui_start();
+    boot_step(BOOT_DISPLAY, BOOTLOG_GOOD, 0);
     frames_cable(port_cable());
     if (port_lid())
         off();  /* a start with the front off, which a port makes with the USB cable in alone */
@@ -100,6 +112,7 @@ static void off(void)
     alarms_stop();
     dcf77_stop();
     ui_sleep();
+    boot_off(BOOTLOG_END_SWITCH);
     port_sleep_lid();
 }
 

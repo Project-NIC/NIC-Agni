@@ -53,6 +53,17 @@ Every figure names its maker's document.
 - **The program restarting the unit as the cable comes** — the cable lies behind the cells'
   cover, where the unit sleeps in System OFF, and its VBUS wakes the processor by itself, as a
   start (Nordic's datasheet v1.0, 5.2).
+- **Google's web-serial-polyfill in the page** — it drives a CDC ACM port over WebUSB as the page
+  wants, but under Apache 2.0 beside the page's MIT licence and in 18 kB for more than the unit's
+  one port asks; the page takes its steps in its own few lines (`page/usbserial.js`).
+- **Chrome's own Web Serial on an Android phone** — from Chrome 138 to 147 it reached Bluetooth's
+  serial ports alone (Chromium, *Intent to Ship: Web serial over Bluetooth on Android*), from 148
+  USB's too (MDN's browser-compat-data, `api/Serial.json`), on Android 17 and with only the ports a
+  phone's maker exposes (Chromium, *Intent to Ship: Web Serial API on Android*). WebUSB reaches
+  the port on any phone that has it, from Chrome 61.
+- **A program over Bluetooth** — both slots hold a program, so a new one would go into the other
+  network's slot and that program would be sent again after it, two uploads with the other
+  network missing between them; the cable is enough. The unit is still set over Bluetooth.
 
 ## The processor
 

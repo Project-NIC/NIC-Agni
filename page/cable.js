@@ -1,6 +1,9 @@
-// The USB cable, by Web Serial: the unit's frames on its serial port as SLIP sends them
-// (RFC 1055; FRAMES.md, Over the cable), and a new firmware to MCUboot's serial recovery: both
-// programs, image 1 into the first slot and image 2 into the second (BM20E.md, The port).
+// The USB cable, by Web Serial or on an Android phone by WebUSB (usbserial.js): the unit's frames
+// on its serial port as SLIP sends them (RFC 1055; FRAMES.md, Over the cable), and a new firmware
+// to MCUboot's serial recovery: both programs, image 1 into the first slot and image 2 into the
+// second (BM20E.md, The port).
+
+import {serialApi} from './usbserial.js';
 
 // The unit's numbers on USB, the programs' and the loader's alike.
 export const USB_VENDOR = 0x1915;
@@ -334,7 +337,7 @@ class Loader {
 async function loaderPort(ms = 3000) {
   const until = Date.now() + ms;
   while (Date.now() < until) {
-    for (const port of await navigator.serial.getPorts()) {
+    for (const port of await serialApi().getPorts()) {
       const info = port.getInfo();
       if (info.usbVendorId !== USB_VENDOR || info.usbProductId !== USB_PRODUCT) continue;
       try {

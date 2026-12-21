@@ -1,6 +1,7 @@
 // The phone's page: its screen, Web Bluetooth and Web Serial. What goes over the air is in
 // frames.js; what goes on the USB cable, and the firmware to the loader, in cable.js.
 import {Cable, FILTER, writeFirmware} from './cable.js';
+import {serialApi} from './usbserial.js';
 import {
   COMMAND, FROM_UNIT, ITEM, LAYOUT, Link, MODE, OUTPUT, PASSWORD_LEAST, PROTOCOL, S, SERVICE,
   TO_UNIT, UnitError, changes, check, dayOf, holiday, local, putChanges,
@@ -468,9 +469,10 @@ async function greet() {
   return welcome();
 }
 
-// The USB cable, by Web Serial: the unit's port picked, opened, and the same frames on it.
+// The USB cable, by Web Serial or on an Android phone by WebUSB: the unit's port picked, opened,
+// and the same frames on it.
 async function connectCable() {
-  const port = await navigator.serial.requestPort({filters: [FILTER]});
+  const port = await serialApi().requestPort({filters: [FILTER]});
   const mine = new Cable(port);
   await mine.open();
   cable = mine;
@@ -506,7 +508,7 @@ function ended() {
   link = cable = null;
   $('main').hidden = true;
   $('connect').textContent = 'Connect';
-  $('cable').hidden = !navigator.serial;
+  $('cable').hidden = !serialApi();
 }
 
 function gone() {
@@ -660,15 +662,16 @@ async function bytesOf(input) {
 }
 
 function portGone(port, ms) {
+  const serial = serialApi();
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(late);
-      navigator.serial.removeEventListener('disconnect', seen);
+      serial.removeEventListener('disconnect', seen);
       resolve();
     };
-    const seen = (event) => event.target === port && done();
+    const seen = (event) => (event.port ?? event.target) === port && done();
     const late = setTimeout(done, ms);
-    navigator.serial.addEventListener('disconnect', seen);
+    serial.addEventListener('disconnect', seen);
   });
 }
 
@@ -690,8 +693,8 @@ $('write-firmware').addEventListener('click', () => doing('Writing the firmwareâ
 
 build();
 if (!navigator.bluetooth) $('connect').disabled = true;
-$('cable').hidden = !navigator.serial;
-if (!navigator.bluetooth && !navigator.serial) {
+$('cable').hidden = !serialApi();
+if (!navigator.bluetooth && !serialApi()) {
   say('This browser has neither Web Bluetooth nor Web Serial. Use Chrome or Edge on Android, '
     + 'Windows, macOS or ChromeOS.', true);
 } else if (!navigator.bluetooth) {

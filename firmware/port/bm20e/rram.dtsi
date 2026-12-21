@@ -3,8 +3,9 @@
  * first and the other network's in the second, swapped by MCUboot; then each program's own data,
  * declared in its overlay (boards/): Matter's factory data and settings at 0x1D9000, 52 kB; the
  * unit's area, 48 kB at 0x1E6000; the Zigbee add-on's 44 kB at its own places
- * (dts/nrf54lm20_cpuapp_partitions.dtsi) to the RRAM's end. 4 kB at 0x1D8000 unused. The RRAM and
- * the RAM whole, as both have them. */
+ * (dts/nrf54lm20_cpuapp_partitions.dtsi) to the RRAM's end. 4 kB at 0x1D8000 unused. The RRAM
+ * whole, as both have it; the RAM less its last 1 kB, which a run leaves for the next start, the
+ * boot log's (port.c), and which neither MCUboot nor a program then touches. */
 
 /delete-node/ &boot_partition;
 /delete-node/ &slot0_partition;
@@ -19,7 +20,16 @@
 };
 
 &cpuapp_sram {
-	reg = <0x20000000 DT_SIZE_K(511)>;
+	reg = <0x20000000 DT_SIZE_K(510)>;
+	ranges = <0x0 0x20000000 DT_SIZE_K(510)>;
+};
+
+/ {
+	agni_kept: memory@2007f800 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x2007f800 DT_SIZE_K(1)>;
+		zephyr,memory-region = "AGNI_KEPT";
+	};
 };
 
 &cpuapp_rram {

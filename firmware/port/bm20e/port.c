@@ -4,8 +4,8 @@
  *
  * Written against Zephyr's kernel and its flash, watchdog and PWM drivers, and against nrfx 4.3.2
  * (hal_nordic): its HAL for the pins, TWIM, SPIM, the reset, the retained registers and the USB
- * regulator, its GPIOTE, SAADC and GPPI drivers, and Zephyr's interface to MCUboot. The USB cable
- * is in usb.c. Built by west on the nRF54LM20
+ * regulator, its GPIOTE, SAADC and GPPI drivers, and Zephyr's interface to MCUboot; MPSL's for the
+ * die's temperature. The USB cable is in usb.c. Built by west on the nRF54LM20
  * DK's board files with this folder's overlays and configurations (CMakeLists.txt), with the
  * radio, as two programs: Zigbee's and Thread's with Matter (radio_matter.cpp). Each figure
  * that is not a sheet's is marked. The sheet is Nordic's nRF54LM20A/B
@@ -26,6 +26,9 @@
 #include <zephyr/storage/flash_map.h>
 #include <zephyr/sys/poweroff.h>
 #include <zephyr/sys/reboot.h>
+#include <zephyr/fatal.h>
+#include <mpsl/mpsl_work.h>
+#include <mpsl_temp.h>
 
 #include <hal/nrf_gpio.h>
 #include <hal/nrf_nfct.h>
@@ -40,6 +43,7 @@
 
 #include "../port.h"
 #include "../../core/agni.h"
+#include "../../core/boot.h"
 #include "../../core/dcf77.h"
 #include "../../core/settings.h"
 #include "radio.h"
@@ -1177,6 +1181,65 @@ static void reset_held(bool core)
     }
 }
 
+/* --- the boot log (boot.h; BM20E.md, The port) ------------------------------------------------ */
+
+/* What a run leaves for the next start, in the RAM's last 1 kB, which rram.dtsi keeps out of
+ * MCUboot's RAM and the programs': a soft reset and a lockup leave the RAM as it is, a watchdog's,
+ * a pin's and a power-on reset do not (table 22). */
+#define KEPT ((boot_kept_t *)DT_REG_ADDR(DT_NODELABEL(agni_kept)))
+BUILD_ASSERT(sizeof(boot_kept_t) <= DT_REG_SIZE(DT_NODELABEL(agni_kept)));
+
+/* How the run before ended where it fell, by RESETREAS (5.8.11.1): a pin reset alone, the other
+ * bits then ignored, as asked; the watchdog; a lockup, a fault; a soft reset, the debugger's
+ * resets and a tamper, a restart, which a fault kept in RAM turns into a fault (boot.c); a
+ * power-on and the wakes from System OFF tell nothing, their run closed as it went to sleep. */
+static uint8_t fell(uint32_t why)
+{
+    if (why & RESET_RESETREAS_RESETPIN_Msk)
+        return BOOTLOG_END_RESTART;
+    if (why & (RESET_RESETREAS_DOG0_Msk | RESET_RESETREAS_DOG1_Msk))
+        return BOOTLOG_END_WATCHDOG;
+    if (why & RESET_RESETREAS_LOCKUP_Msk)
+        return BOOTLOG_END_FAULT;
+    if (why & (RESET_RESETREAS_SREQ_Msk | RESET_RESETREAS_CTRLAPSOFT_Msk
+               | RESET_RESETREAS_CTRLAPHARD_Msk | RESET_RESETREAS_CTRLAPPIN_Msk
+               | RESET_RESETREAS_DIF_Msk | RESET_RESETREAS_SECTAMPER_Msk))
+        return BOOTLOG_END_RESTART;
+    return BOOT_FELL_NONE;
+}
+
+/* The die's temperature by MPSL, which owns the TEMP peripheral for the radio's calibration: its
+ * call made on MPSL's work queue, as MPSL asks (mpsl_temp.h), in 0.25 C, some 50 us. */
+static int32_t die_quarters;
+static K_SEM_DEFINE(die_read, 0, 1);
+
+static void die_work(struct k_work *work)
+{
+    (void)work;
+    die_quarters = mpsl_temperature_get();
+    k_sem_give(&die_read);
+}
+
+static K_WORK_DEFINE(die, die_work);
+
+static int8_t die_c(void)
+{
+    mpsl_work_submit(&die);
+    if (k_sem_take(&die_read, K_MSEC(10)) != 0)
+        return BOOTLOG_NO_TEMP;
+    const int32_t c = (die_quarters + (die_quarters < 0 ? -2 : 2)) / 4;
+    return (int8_t)(c > 127 ? 127 : c < -127 ? -127 : c);
+}
+
+/* A fatal error: its reason and address kept for the next start, then a soft reset, in place of
+ * Zephyr's halt, which would wait for the watchdog. */
+void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf *esf)
+{
+    boot_fault((uint8_t)reason, esf ? esf->basic.pc : 0u);
+    sys_reboot(SYS_REBOOT_COLD);
+    CODE_UNREACHABLE;
+}
+
 /* System OFF, the SYSCOUNTER alone running, until the lid switch changes or the USB cable comes:
  * the lid's pin senses the level it has not; with the front off the reset button's pin senses a
  * press too, on its pull-up; every other sense off and the latches cleared, so that nothing else
@@ -1184,11 +1247,13 @@ static void reset_held(bool core)
  * wakes the processor (5.2, 5.9.1.1); whether it must be started for that the sheet does not say.
  * RESETREAS cleared, or it wakes at once (5.2); GRTC's wake, which Zephyr's call needs, in
  * 30 days. The outputs keep their levels; the wake is a start. A lid moved meanwhile wakes it at
- * once. Zephyr's call stops the kernel's timer: there is no way back but the start. */
+ * once. Zephyr's call stops the kernel's timer: there is no way back but the start. The run's
+ * record is closed first, with its end (boot.h). */
 #define VREGUSB ((NRF_VREGUSB_Type *)DT_REG_ADDR(DT_NODELABEL(vregusb)))
 
-static void standby(void)
+static void standby(uint8_t end)
 {
+    boot_end(end);
     lcd_power(false);
     port_alarm(0);
     const bool off = port_lid();
@@ -1244,29 +1309,38 @@ static bool take(volatile bool *flag)
 
 int main(void)
 {
+    const uint32_t why = nrf_reset_resetreas_get(NRF_RESET);  /* clock_start() clears it */
     pins();
+    boot_begin((uint16_t)why, fell(why), KEPT, CARRIES_THREAD ? BOOT_THREAD : BOOT_ZIGBEE,
+               boot_is_img_confirmed(), die_c());
     clock_start();
+    boot_step(BOOT_CLOCK, BOOTLOG_GOOD, 0);
     usb_start();
+    boot_step(BOOT_USB, BOOTLOG_GOOD, 0);
     if (port_lid()) {  /* the front off at the start: asleep until it is on, the core not woken, */
         reset_held(false);
         if (!usb_wait(CABLE_MS))  /* unless the cable is in */
-            standby();
+            standby(BOOTLOG_END_NOT_ON);
     }
     cable = usb_cable();
     watchdog();
     vcom_init();
     find_fitted();
     programs_find();
+    boot_step(BOOT_PARTS, BOOTLOG_GOOD, 0);
     radio_core(true);
     radio_start();
+    boot_step(BOOT_RADIO, BOOTLOG_GOOD, 0);
     agni_wake(AGNI_START);
     programs_check();  /* the network the settings keep: the other program at once where it is */
+    boot_done();
     take_found();
     next_tick = port_ms() + TICK_MS;
 
     for (;;) {
         if (wdt_channel >= 0)
             (void)wdt_feed(WDT, wdt_channel);
+        boot_ran(port_ms() / 1000u);
         if (take(&woke_lid)) {
             lid_sleep = false;  /* the core asks for it again where the cells are still spent */
             for (unsigned k = 0; k < BUTTONS; k++)
@@ -1279,7 +1353,7 @@ int main(void)
         }
         if (lid_sleep && !cable) {
             reset_held(false);
-            standby();
+            standby(0);  /* the core's reason: the front off, or the cells spent */
         }
         if (take(&woke_button)) {
             k_msleep(SETTLE_MS);

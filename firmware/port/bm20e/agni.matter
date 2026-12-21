@@ -2881,6 +2881,9 @@ endpoint 1 {
     ram      attribute maxCoolSetpointLimit default = 3200;
     ram      attribute controlSequenceOfOperation default = 0x04;
     ram      attribute systemMode default = 0x01;
+    ram      attribute temperatureSetpointHold default = 0x00;
+    ram      attribute temperatureSetpointHoldDuration default = 120;
+    ram      attribute thermostatRunningState default = 0x0000;
     callback attribute generatedCommandList;
     callback attribute acceptedCommandList;
     callback attribute attributeList;

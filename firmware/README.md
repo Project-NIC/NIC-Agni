@@ -6,7 +6,7 @@ port of Fanstel's BM20E beneath it, with the computer's for the tests. The desig
 
 | folder | what |
 |---|---|
-| `core/` | the thermostat's logic: the settings, the programs, the heating, the cells, the clock, the display and the buttons, the alarms, DCF77, the phone's frames, the events, the network as items |
+| `core/` | the thermostat's logic: the settings, the programs, the heating, the cells, the clock, the display and the buttons, the alarms, DCF77, the phone's frames, the events, the network as items, the boot log |
 | `port/port.h` | what a module gives the core: the clock, the sensors, the cells, the relay, the buttons, the display, the light and the piezo, the flash by region, the radio |
 | `port/host/` | the computer's port: a simulated unit for the tests |
 | `port/bm20e/` | Fanstel BM20E, Nordic nRF54LM20A, on Zephyr in the nRF Connect SDK v3.4.2, Bluetooth and two programs swapped by MCUboot: Zigbee's on Nordic's Zigbee R23 add-on v2.0.0, Thread's with Matter on Nordic's Matter SDK. The processor's side in `port.c` on nrfx 4.3.2, the phone's window in `window.c`, the USB cable in `usb.c`, Zigbee's radio in `radio.c` with ZBOSS's memory in `zboss_mem.c`, Matter's in `radio_matter.cpp` with its data model `agni.zap`, `agni.matter` and `zap-generated/`; for west with `CMakeLists.txt` and `Kconfig`, `agni.conf` with `prj.conf` or `prj_matter.conf`, `sysbuild.conf` or `sysbuild_matter.conf`, `agni.dtsi` and `rram.dtsi` with each program's overlay in `boards/`, MCUboot's in `sysbuild/` with `sysbuild.cmake`, on the nRF54LM20 DK's board files; its pins, its sleep, its port and its radio in [`BM20E.md`](../BM20E.md) |
@@ -28,7 +28,8 @@ make test
 ```
 
 It builds the core with the computer's port, runs the test, checks the settings' bytes against
-`FRAMES.md` (`make test FRAMES=<path>` where it lies elsewhere); no maker's SDK is needed.
+`FRAMES.md` (`make test FRAMES=<path>` where it lies elsewhere); no maker's SDK is needed, only
+NIC-SDK beside NIC-Agni, whose boot log both builds take (`NIC_SDK=<path>` where it lies elsewhere).
 
 The BM20E's two programs are built by west, with west and Zephyr's Python packages from pip, and the
 Matter SDK's (its `scripts/setup/requirements.build.txt` and `requirements.nrfconnect.txt`, with
@@ -53,24 +54,25 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
   heating turned over; the cells: the test at a start, their states, the relay reset while empty
   cells still can, their own values taken anew after every opening of the cover, every pulse's dip,
   the headroom as a share of their own, the values that are open held as figures that only let the
-  logic run; the events' log, its records in the flash's ring and its text for the phone; the
-  settings' copies in the flash with the password's key; the phone's frames, their reads, the signed
-  writes and the window; the display, its screens and the menu, the buttons' holds and repeats, the
-  frost's heat when off, the front light and the blink, the function button's raise and the
-  gateway's hold, the fonts made by `tools/font.py` from DejaVu Sans; the alarms, the clock's alarm
-  A at the nearer, the ring stopped by a press or after 10 minutes; the network's items, the
-  gateway's writes and the reports, Z and its copy; a Bluetooth listener's advertisement in BTHome
-  v2, once a minute and at once where the set temperature, the output or the cells' low changed,
-  sent three times by each port; DCF77, its hours and its decoding; the reset button's hold, with
-  the front off too; joining a network and leaving it; the BM20E's
-  port, the processor's side, Zigbee's radio, the two programs swapped by MCUboot at a change of
-  network, and Thread's radio with Matter and its data
-  model (`agni.zap`), the time and the zone from Matter's Time Synchronization; Identify, which
-  blinks the display, on every radio; the setup code on the display at Thread's joining, its QR code
-  by `core/qr.c`; On or Off to the bound devices on every radio.
+  logic run; the events' log, its records in the flash's ring and its text for the phone; the boot
+  log by NIC-SDK's `bootlog/`, each start's record at its beginning, when whole and at the run's
+  end, a fault's reason and address kept in RAM through the restart that follows; the settings'
+  copies in the flash with the password's key; the phone's frames, their reads, the signed writes
+  and the window; the display, its screens and the menu, the buttons' holds and repeats, the frost's
+  heat when off, the front light and the blink, the function button's raise and the gateway's hold,
+  the fonts made by `tools/font.py` from DejaVu Sans; the alarms, the clock's alarm A at the nearer,
+  the ring stopped by a press or after 10 minutes; the network's items, the gateway's writes and the
+  reports, Z and its copy; a Bluetooth listener's advertisement in BTHome v2, once a minute and at
+  once where the set temperature, the output or the cells' low changed, sent three times by each
+  port; DCF77, its hours and its decoding; the reset button's hold, with the front off too; joining
+  a network and leaving it; the BM20E's port, the processor's side, Zigbee's radio, the two programs
+  swapped by MCUboot at a change of network, and Thread's radio with Matter and its data model
+  (`agni.zap`), the time and the zone from Matter's Time Synchronization; Identify, which blinks the
+  display, on every radio; the setup code on the display at Thread's joining, its QR code by
+  `core/qr.c`; On or Off to the bound devices on every radio.
 - **Empty:** on Thread, the schedule T, which Matter's SDK does not keep (`../BM20E.md`, Open).
-- **Owed:** NIC-SDK's boot log (`bootlog/`): the ports write the flash and none takes it in yet.
 - **The USB cable:** the port tells the core that it is in (`port_cable`, `AGNI_CABLE`); the core
   judges no cells meanwhile and opens the phone's window on it, and with the front off the port
   stays awake while it is in. On the BM20E its serial port in `usb.c`, and MCUboot's serial
-  recovery over USB with NIC-SDK's VBUS gate (`sysbuild/`, `sysbuild.cmake`): built on no SDK yet.
+  recovery over USB with NIC-SDK's VBUS gate (`sysbuild/`, `sysbuild.cmake`): built, not tried on
+  a unit.

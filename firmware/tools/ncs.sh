@@ -9,7 +9,9 @@
 # the names Zephyr's gnuarmemb setting looks for; GN, which builds the Matter SDK's library, the
 # version its pigweed names. Some 3 GB on disk, 0.7 GB of it the Matter SDK with OpenThread and
 # MCUboot. Fetched, never kept in the repository. Then NIC-SDK's patch for MCUboot, which its VBUS
-# gate wants (port/bm20e/sysbuild.cmake), from NIC-SDK beside NIC-Agni unless NIC_SDK names it.
+# gate wants (port/bm20e/sysbuild.cmake), from NIC-SDK beside NIC-Agni unless NIC_SDK names it,
+# applied by git: west's patch command wants Zephyr's Python packages, which come after this script
+# from the files it fetches (nrf/patches/patches.yml names the patch and its module).
 set -e
 to=${1:?a folder}
 nic=${NIC_SDK:-$(cd "$(dirname "$0")/../../.." && pwd)/NIC-SDK}
@@ -24,7 +26,7 @@ west update --narrow -o=--depth=1
 west config manifest.project-filter -- '-.*,+nrf,+zephyr,+nrfxlib,+hal_nordic,+cmsis_6,+mbedtls,'\
 '+oberon-psa-crypto,+tf-psa-crypto,+zcbor,+picolibc,+mcuboot,+matter,+openthread'
 west update --narrow -o=--depth=1
-west patch -b "$nic/nrf/patches" -l "$nic/nrf/patches/patches.yml" apply
+git -C bootloader/mcuboot apply "$nic/nrf/patches/mcuboot-wait-for-dfu-with-vbus.patch"
 cd ..
 sdk=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1
 tc=toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz

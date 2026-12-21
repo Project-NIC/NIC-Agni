@@ -2,10 +2,10 @@
 
 # Status
 
-**Concept 0.3:** the requirements, the principle and the parts are chosen, and the firmware is
-written for Fanstel's BM20E and compiles; the phone's page is written and tested on a computer
-against the firmware; no board is drawn, no unit is made, and neither the firmware nor
-the page has run on one.
+**Concept 0.9:** the requirements, the principle and the parts are chosen, and the board is
+written as nets for drawing; the firmware is written for Fanstel's BM20E and builds; the phone's
+page is written and tested on a computer against the firmware; no board is drawn, no unit is
+made, and neither the firmware nor the page has run on one.
 
 ↑ [NIC-Agni](README.md)
 
@@ -13,10 +13,11 @@ the page has run on one.
 
 ---
 
-Nothing is built and nothing has run on hardware, and the board is not drawn. How the unit works
-is in [`PRINCIPLE.md`](PRINCIPLE.md); the firmware compiles, and its core is
-tested on a computer ([`firmware/`](firmware/README.md)), the phone's page against it
-([`page/`](page/README.md)).
+Nothing is built and nothing has run on hardware, and the board is not drawn: its nets, its bill
+of materials and its footprints are in [`BOARD.md`](BOARD.md), what runs where in
+[`COMPATIBILITY.md`](COMPATIBILITY.md). How the unit works is in [`PRINCIPLE.md`](PRINCIPLE.md);
+the firmware builds, and its core is tested on a computer ([`firmware/`](firmware/README.md)), the
+phone's page against it ([`page/`](page/README.md)).
 
 ## What is closed
 
@@ -125,15 +126,16 @@ tested on a computer ([`firmware/`](firmware/README.md)), the phone's page again
   certification, the unit carrying the test certificates and the test setup code of Nordic's
   thermostat until then; MCUboot's signing key, its own key for debugging in the builds,
 - **the phone's page** ([`page/`](page/README.md)): it has spoken to no unit, through no phone's
-  Bluetooth and on no cable; where it is served from, and so where the box's QR code leads; the
-  firmware's update over Bluetooth, not written; whether Chrome on a phone takes Web Serial over
-  USB,
+  Bluetooth and on no cable; where it is served from, and so where the box's QR code leads;
+  the cable from an Android phone over WebUSB, tried on no phone,
 - **the USB connector:** D1's reverse current at the cells' 3.6 V, measured on the first unit, and
   what reaches VBUS, 6.0 V at most, behind the SMF5.0A in a strike, which neither sheet gives; the
-  cable's code and MCUboot's recovery, not built, MCUboot's size with it and both programs' with
-  the USB in their slots of 896 kB; the USB regulator's own current with no cable,
-- **the board and the box,** to be drawn, the box of ABS with room for the front light's guide; a
-  box closed tight wants the sensor at the board's edge behind a membrane.
+  cable's code and MCUboot's recovery, built and not tried on a unit; the USB regulator's own
+  current with no cable,
+- **the board and the box,** to be drawn: the board from [`BOARD.md`](BOARD.md), the cells' contacts
+  soldered to it, the box's bay put over them (the owner); the FPC connector and the OPT3001 none in
+  stock at JLCPCB; the box of ABS with room for the front light's guide; a box closed tight wants
+  the sensor at the board's edge behind a membrane.
 
 ## Awaiting measurement
 

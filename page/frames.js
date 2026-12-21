@@ -267,7 +267,7 @@ export class Link {
   }
 
   async bootLog() {
-    return bootLogText(await this.read(ITEM.BOOTLOG));
+    return bootLogText(await this.read(ITEM.BOOTLOG), BOOT_NAMES);
   }
 }
 
@@ -383,25 +383,38 @@ const RESULT = ['', 'absent', 'wrong', 'timeout', 'error', 'r5', 'r6'];
 const END = ['unknown', 'fault', 'watchdog', 'assert', 'restart', 'switch', 'command', 'cell',
   'alone', 'not_on'];
 
-// BOOT.LOG from the records a unit gave, as NIC-SDK's BOOTLOG.md writes it for a unit that names
-// nothing: the starts oldest first, a record whose check fails left out, the newest one's run
-// not over.
-export function bootLogText(bytes) {
+// Agni's names in BOOT.LOG, as firmware/core/boot.h keeps the record: the bits of the nRF54LM20A's
+// RESETREAS, the steps of the start, Zephyr's fatal reasons, and the program in its own byte 0.
+export const BOOT_NAMES = {
+  reset: ['resetpin', 'dog0', 'dog1', 'ctrlapsoft', 'ctrlaphard', 'ctrlappin', 'sreq', 'lockup',
+    'off', 'lpcomp', 'dif', 'grtc', 'nfc', 'sectamper', 'vbus'],
+  step: ['clock', 'usb', 'parts', 'radio', 'settings', 'sensor', 'cells', 'display'],
+  fatal: ['cpu_exception', 'spurious_irq', 'stack_chk_fail', 'kernel_oops', 'kernel_panic'],
+  own: ['program'],
+  ownWord: [['', 'zigbee', 'thread']],
+};
+
+// BOOT.LOG from the records a unit gave, as NIC-SDK's BOOTLOG.md writes it: the starts oldest
+// first, a record whose check fails left out, the newest one's run not over. Without names, as
+// for a unit that names nothing; with them, a bit without a name as bitN, a step without one
+// left out, a value without a word as its number, an own byte without a key left out.
+export function bootLogText(bytes, names = null) {
   const good = [];
   for (let at = 0; at + 64 <= bytes.length; at += 64) {
     const b = bytes.subarray(at, at + 64);
     if (crc32(b.subarray(0, 60)) === u32(b, 60)) good.push(b);
   }
   good.sort((a, b) => u32(a, 0) - u32(b, 0));
-  const bits = (v, count) => {
+  const bits = (v, count, of) => {
     const set = [];
-    for (let i = 0; i < count; i++) if (v >> i & 1) set.push(`bit${i}`);
+    for (let i = 0; i < count; i++) if (v >> i & 1) set.push(of?.[i] || `bit${i}`);
     return set.join('+');
   };
+  const word = (v, words) => words?.[v] || `${v}`;
   const hex = (v) => v.toString(16).padStart(8, '0');
   return good.map((b, n) => {
-    const o = [`start=${u32(b, 0)}`, `reset=${bits(u16(b, 4), 16) || 'power'}`];
-    if (b[6] !== 0 && b[6] !== 0xFF) o.push(`pmic=${bits(b[6], 8)}`);
+    const o = [`start=${u32(b, 0)}`, `reset=${bits(u16(b, 4), 16, names?.reset) || 'power'}`];
+    if (b[6] !== 0 && b[6] !== 0xFF) o.push(`pmic=${bits(b[6], 8, names?.pmic)}`);
     o.push(`fw=${b[8]}.${b[9]}.${b[10]}`);
     if (u32(b, 12)) o.push(`commit=${hex(u32(b, 12))}`);
     const image = [b[7] & 16 && 'confirmed', b[7] & 32 && 'first_run'].filter(Boolean);
@@ -413,10 +426,12 @@ export function bootLogText(bytes) {
     if (b[22] !== 0x80) o.push(`temp=${b[22] << 24 >> 24}C`);
     const steps = [];
     for (let i = 0; i < 12; i++) {
+      if (names && !names.step?.[i]) continue;
+      const name = names ? names.step[i] : `s${i}`;
       const w = u16(b, 24 + 2 * i);
       const ms = w & 8191;
-      steps.push(w >> 13 === 7 ? `s${i}:-`
-        : `s${i}:${ms}${ms === 8191 ? '+' : ''}${w >> 13 ? `:${RESULT[w >> 13]}` : ''}`);
+      steps.push(w >> 13 === 7 ? `${name}:-`
+        : `${name}:${ms}${ms === 8191 ? '+' : ''}${w >> 13 ? `:${RESULT[w >> 13]}` : ''}`);
     }
     o.push(`steps=${steps.join(',')}`);
     if (u16(b, 48)) o.push(`took=${u16(b, 48) * 10}${u16(b, 48) === 0xFFFF ? '+' : ''}ms`);
@@ -424,9 +439,12 @@ export function bootLogText(bytes) {
     if (n < good.length - 1) {
       const end = b[7] & 15;
       o.push(`end=${end < END.length ? END[end] : `end${end}`}`);
-      if (b[23] !== 0xFF) o.push(`fatal=${b[23]}`);
+      if (b[23] !== 0xFF) o.push(`fatal=${word(b[23], names?.fatal)}`);
       if (u32(b, 52)) o.push(`pc=${hex(u32(b, 52)).toUpperCase()}`);
-      for (let k = 0; k < 2; k++) if (b[50 + k] !== 0xFF) o.push(`own${k}=${b[50 + k]}`);
+      for (let k = 0; k < 2; k++) {
+        const key = names ? names.own?.[k] : `own${k}`;
+        if (b[50 + k] !== 0xFF && key) o.push(`${key}=${word(b[50 + k], names?.ownWord?.[k])}`);
+      }
       if (u32(b, 56) !== 0xFFFFFFFF) o.push(`ran=${u32(b, 56)}s`);
     }
     return `${o.join(' ')}\n`;

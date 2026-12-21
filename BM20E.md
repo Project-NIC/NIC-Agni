@@ -78,7 +78,7 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
   (D8–F8, D9–F9), and the five buttons of the front beside it; the sensors, the lid switch, the
   function button and the reset button on the left; the antenna's connector at the top.
 - **The buses' lines side by side,** where the module allows it: SCLK and SI on neighbouring balls
-  (B4, B3), as a data line wants to be close to its clock pin (10.1.2, table 79). The sensors' bus
+  (F8, E9), as a data line wants to be close to its clock pin (10.1.2, table 79). The sensors' bus
   is split around the corner, SCL at A7 and SDA at C9 with the ground pads A9 and B9 between them:
   P3.03 is the left side's one clock pin on P1 or P3, and P3.07 the nearest P3 to its ball (H4,
   G5). The module forces it.
@@ -149,6 +149,22 @@ the folder's overlays and configurations, together with the radio (below).
   (`NRF_GRTC_TIMER_STOP_AT_UNINIT`, `NRF_GRTC_TIMER_CLEAR_AT_UNINIT`). Before `main`, only a reset
   by the pin clears RESETREAS's other bits (the MDK's `system_nrf54l.c`); ZBOSS reads and clears it
   when it starts, after the port has read it.
+- **The boot log** (`core/boot.c`, with NIC-SDK's `bootlog/`): the port reads RESETREAS first and
+  the record keeps it as it stands; the phone names its bits as the MDK's `nrf54lm20a_types.h` has
+  them, bit 0 first: `resetpin`, `dog0`, `dog1`, `ctrlapsoft`, `ctrlaphard`, `ctrlappin`, `sreq`,
+  `lockup`, `off`, `lpcomp`, `dif`, `grtc`, `nfc`, `sectamper`, `vbus`. The steps are the port's
+  `clock`, `usb`, `parts` and `radio`, then the core's `settings`, `sensor`, `cells` and `display`;
+  the unit's own byte 0, `program`, is `zigbee` 1 or `thread` 2; a fatal reason is Zephyr's word
+  (`cpu_exception`, `spurious_irq`, `stack_chk_fail`, `kernel_oops`, `kernel_panic`). The
+  temperature is the die's, by MPSL's `mpsl_temperature_get` at MPSL's own priority
+  (`mpsl_work_submit`). The RAM's last 1 kB before 0x2007FC00 is no image's (`rram.dtsi`): it keeps
+  the run's record as it stands, the step it is in and its length through a soft reset and a lockup,
+  which keep the RAM, and loses them at every other reset (table 22). A fatal error writes its
+  reason and address there and restarts the unit softly, by the port's `k_sys_fatal_error_handler`
+  in Zephyr's place, and the next start closes the run as `fault`. A start after the watchdog closes
+  the run before as `watchdog`, after a lockup as `fault`, after the pin, a soft reset, the debugger
+  or a tamper as `restart`; a run goes to System OFF closed by the switch or the cells, and one cut
+  by a power loss keeps its end unknown.
 - **The alarm** is a kernel timer at most an hour ahead, looked at again when it falls and set
   anew when the clock is set.
 - **The cells:** the SAADC on its internal 0.9 V reference at gain 2/5, 2.25 V full scale for the
@@ -178,7 +194,8 @@ the folder's overlays and configurations, together with the radio (below).
   below the Zigbee add-on's partitions (below): the core's 44 kB, then the clock's ring.
 - **Random bytes** from Zephyr's secure generator; **the loader** is MCUboot (below); the asking
   is a soft reset, which keeps the clock, made 200 ms after the command, so that its answer gets
-  out first. A program taken over Bluetooth is not written.
+  out first. A program comes over the cable alone, never over Bluetooth
+  ([`WHY.md`](WHY.md#the-link-to-the-phone)).
 - **The USB cable** (`usb.c`), in both programs: Zephyr's device stack with one CDC ACM port, as
   the SDK's samples set it up (`samples/subsys/usb/cdc_acm`), enabled on the stack's message of
   VBUS and disabled on its removal, the driver's own wait for VBUS bounded at 200 ms. The firmware
@@ -225,8 +242,7 @@ in the RRAM and swapped by MCUboot at a change of network.
   leave and on Matter by removing the last fabric, is written to the events' log as the network
   left.
 - **The partitions** (`rram.dtsi`), the same in MCUboot and both programs: MCUboot's 96 kB at 0,
-  its serial recovery over USB in it, which takes some 84–89 kB in NIC's other builds on this
-  processor with the nRF Connect SDK v3.4.0, not built here; two slots of 896 kB at 0x18000 and
+  its serial recovery over USB in it, built to 79 kB; two slots of 896 kB at 0x18000 and
   0xF8000; 4 kB unused; Matter's factory data, 4 kB at 0x1D9000, and its settings, 48 kB at
   0x1DA000; the unit's area, 48 kB at 0x1E6000; the Zigbee add-on's storage of 8 kB, where
   Zephyr's settings keep the keys PSA stores for ZBOSS, ZBOSS's 32 kB and its product
@@ -258,25 +274,26 @@ in the RRAM and swapped by MCUboot at a change of network.
   attributes as they are the ZCL's on Zigbee: the room's temperature LocalTemperature, the set
   temperature the occupied heating or cooling setpoint, the lowest and the highest the heating
   setpoint's limits, the output SystemMode (Heat, Cool, Off), the heating ThermostatRunningState,
-  the units and the rights the user interface's display mode and keypad lockout, the humidity
-  MeasuredValue. A gateway's write is checked by the core in Matter's thread, which takes the core
-  from the main loop while it naps, and is set back where the core refuses it. The gateway's time
-  and time zone go to the core's one clock, as Zigbee's Time cluster does: Time Synchronization's
-  SetUTCTime taken by seconds, SetTimeZone by whole hours, its first entry, the one in force;
-  summer time stays the core's, by the EU's rule, and Matter's DST offsets are not read. T is not
-  filled over Matter (Open). Identify is the Matter SDK's cluster (`IdentifyCluster`) on both
-  endpoints, of the type Display and without trigger effects: its time goes to the core, which
-  blinks the display, as on Zigbee. Commissioning is opened by the menu's joining, which shows
-  the setup code: its QR code and its eleven digits, made from the factory data by the Matter
-  SDK's `GetQRCode` and `GetManualPairingCode` (`OnboardingCodesUtil.h`), as Nest's fourth
-  Learning Thermostat shows its own on its display. Matter's own advertising and the window's
-  share Bluetooth through Matter's arbiter, as Nordic's DFU over SMP adds its own. On or Off goes
-  to the devices bound to the thermostat's endpoint whenever the output switches, as on Zigbee, by
-  the Matter SDK's binding manager as Nordic's light switch sends its own: to a group without an
-  answer, to a device sent once more over a new session after a timeout, as Nordic's does, each
-  time the output as it is then. No Matter update over the air: it would overwrite Zigbee's
-  program in the second slot; sysbuild's own turned off as well (`SB_CONFIG_MATTER_OTA=n`). No
-  test event triggers: Nordic's defaults register the update's.
+  the function button's raise and the gateway's hold TemperatureSetpointHold and its duration
+  TemperatureSetpointHoldDuration (the SDK's `thermostat-cluster.xml`), the units and the rights
+  the user interface's display mode and keypad lockout, the humidity MeasuredValue. A gateway's
+  write is checked by the core in Matter's thread, which takes the core from the main loop while it
+  naps, and is set back where the core refuses it. The gateway's time and time zone go to the core's
+  one clock, as Zigbee's Time cluster does: Time Synchronization's SetUTCTime taken by seconds,
+  SetTimeZone by whole hours, its first entry, the one in force; summer time stays the core's, by
+  the EU's rule, and Matter's DST offsets are not read. T is not filled over Matter (Open). Identify
+  is the Matter SDK's cluster (`IdentifyCluster`) on both endpoints, of the type Display and without
+  trigger effects: its time goes to the core, which blinks the display, as on Zigbee. Commissioning
+  is opened by the menu's joining, which shows the setup code: its QR code and its eleven digits,
+  made from the factory data by the Matter SDK's `GetQRCode` and `GetManualPairingCode`
+  (`OnboardingCodesUtil.h`), as Nest's fourth Learning Thermostat shows its own on its display.
+  Matter's own advertising and the window's share Bluetooth through Matter's arbiter, as Nordic's
+  DFU over SMP adds its own. On or Off goes to the devices bound to the thermostat's endpoint
+  whenever the output switches, as on Zigbee, by the Matter SDK's binding manager as Nordic's light
+  switch sends its own: to a group without an answer, to a device sent once more over a new session
+  after a timeout, as Nordic's does, each time the output as it is then. No Matter update over the
+  air: it would overwrite Zigbee's program in the second slot; sysbuild's own turned off as well
+  (`SB_CONFIG_MATTER_OTA=n`). No test event triggers: Nordic's defaults register the update's.
 - **The data model** (`agni.zap`): the root of Nordic's temperature sensor, a sleepy device with
   ICD Management, without the update over the air, and with the Time Synchronization of the Matter
   SDK's light switch, its time zone feature alone (FeatureMap 0x01: no NTP, no trusted time
@@ -290,12 +307,12 @@ in the RRAM and swapped by MCUboot at a change of network.
   SDK's `zcl.json` and `app-templates.json` for `zap-generated/`, once with its default templates
   for `agni.matter`. Its Time Synchronization is built with the client of a trusted time source,
   which wants Matter's read client: it is on, as in Nordic's thermostat and light switch.
-- **The size,** as the linker gives it: Zigbee's program 425 kB and 90 kB of RAM, Thread's with
-  Matter 717 kB and 189 kB of RAM, of a slot of 896 kB less MCUboot's header and trailer, some
-  880 kB, and the RAM's 511 kB; built before the USB was added, and MCUboot without its recovery,
-  39 kB. The RAM not used is powered down by Nordic's
-  library (`ram_pwrdn`). Nordic gives its own Matter thermostat on this DK 590 kB and 162 kB of RAM
-  in release (`doc/nrf/protocols/matter/getting_started/data/memory_usage.yaml`).
+- **The size,** as the linker gives it, the USB cable's code in: Zigbee's program 453 kB and
+  101 kB of RAM, Thread's with Matter 749 kB and 200 kB of RAM, of a slot of 896 kB less MCUboot's
+  header and trailer, 880 kB, and the RAM's 510 kB; MCUboot with its recovery over USB 79 kB of its
+  96 kB. The RAM not used is powered down by Nordic's library (`ram_pwrdn`). Nordic gives its own
+  Matter thermostat on this DK 590 kB and 162 kB of RAM in release
+  (`doc/nrf/protocols/matter/getting_started/data/memory_usage.yaml`).
 - **The build:** both programs from the workspace of `tools/ncs.sh`, NIC-SDK's patch for MCUboot
   applied to it, each with MCUboot, with the Zephyr SDK 1.0.1's GCC 14.3, as the add-on's ZBOSS
   comes compiled for GCC 14's LTO alone; no warning from the unit's own code. Zigbee's program under
@@ -308,7 +325,7 @@ in the RRAM and swapped by MCUboot at a change of network.
 ## Open
 
 - The nRF54LM20A's errata, and the revision the modules carry.
-- The USB cable and MCUboot's recovery, not built: MCUboot's size with it, the CDC ACM port's
+- The USB cable and MCUboot's recovery, built and not tried on a unit: the CDC ACM port's
   speed, the browser's permission carried from the program's port to the loader's within
   MCUboot's 3 s, and MCUboot's USB after the cable is pulled in the middle of its recovery.
 - The USB regulator's own current, started with no cable, in System OFF: not given.
@@ -353,11 +370,8 @@ in the RRAM and swapped by MCUboot at a change of network.
 - The network's sign in the bar on Thread: the display's signs are Zigbee's and Bluetooth's.
 - The leaving, built, not run: whether ZBOSS's leave goes out before System OFF, and Matter's
   factory reset with Bluetooth's window open.
-- The hold over Matter, not filled: Matter's Thermostat has the setpoint's hold and its duration as
-  Zigbee's (the SDK's `thermostat-cluster.xml`, TemperatureSetpointHold and
-  TemperatureSetpointHoldDuration), and `agni.zap` does not carry them yet; the function button's
-  raise works on Thread as elsewhere, unseen by the gateway. A holiday is not carried either, as on
-  Zigbee ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)).
+- A holiday over Matter, not carried, as on Zigbee
+  ([`PRINCIPLE.md`](PRINCIPLE.md#the-settings)).
 - T over Matter, not filled. Matter's thermostat has two schedules: the weekly one of Zigbee's
   form (ScheduleConfiguration), which the specification deprecates, and the newer one with
   presets (MatterScheduleConfiguration). Matter's SDK keeps neither: the weekly one's commands are

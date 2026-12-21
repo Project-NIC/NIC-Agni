@@ -15,14 +15,14 @@ z internetu je neodemkne.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
-![Version: 0.3 — concept](https://img.shields.io/badge/version-0.3%20concept-blue.svg)
+![Version: 0.9 — concept](https://img.shields.io/badge/version-0.9%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Koncept 0.3:** požadavky, princip a součástky jsou vybrané a firmware je napsaný pro
-> Fanstel BM20E a dá se přeložit; stránka pro telefon je napsaná a na počítači vyzkoušená proti
-> firmwaru; žádná deska není nakreslená, žádné zařízení není postavené a firmware ani stránka na
-> žádném neběžely.
+> ⚠️ **Koncept 0.9:** požadavky, princip a součástky jsou vybrané a deska je zapsaná jako spoje,
+> připravená ke kreslení; firmware je napsaný pro Fanstel BM20E a dá se přeložit; stránka pro
+> telefon je napsaná a na počítači vyzkoušená proti firmwaru; žádná deska není nakreslená, žádné
+> zařízení není postavené a firmware ani stránka na žádném neběžely.
 
 ## Co to je
 
@@ -50,7 +50,7 @@ připojit do místní sítě Zigbee nebo Thread. Ovládá jeden výstup.
 | část | co to je |
 |---|---|
 | **zařízení** | krabička na zdi: procesor a rádio v jednom modulu, Fanstel BM20E s Nordic nRF54LM20A; displej, čidlo, bistabilní relé s přepínacím kontaktem do 230 VAC, pět tlačítek do kříže, uprostřed Menu, a šesté, funkční, je-li osazené |
-| **stránka** | webová stránka v Chrome nebo Edge v telefonu, nainstalovaná jako aplikace, která zařízení nastavuje přes Bluetooth LE, nebo kabelem USB z počítače, kterým přináší i nový firmware |
+| **stránka** | webová stránka v Chrome nebo Edge v telefonu, nainstalovaná jako aplikace, která zařízení nastavuje přes Bluetooth LE, nebo kabelem USB z počítače či z telefonu s Androidem, kterým přináší i nový firmware |
 | **brána** | volitelná: brána Zigbee na místním počítači, nebo ovladač Matter s hraničním směrovačem Thread, nebo posluchač Bluetooth; zařízení hlásí každému z nich, nastavení bere od brány Zigbee nebo Matter a program Z jen od brány Zigbee |
 
 ## Jak to funguje
@@ -82,8 +82,10 @@ Stránky jsou v angličtině.
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | bloky, jak se zařízení chová; výpočty jako skript, jeho výsledky v [`calc/out/numbers.md`](calc/out/numbers.md) |
 | [`PARTS.md`](PARTS.md) | součástky proti požadavkům, které splňují |
 | [`BM20E.md`](BM20E.md) | modul: jeho plošky, vývody, spánek, port a rádio |
+| [`BOARD.md`](BOARD.md) | deska: schéma jako spoje, rozpiska součástek a pouzdra |
+| [`COMPATIBILITY.md`](COMPATIBILITY.md) | co běží na kterém systému a v kterém prohlížeči; brány sítí |
 | [`FRAMES.md`](FRAMES.md) | co jde mezi stránkou v telefonu a jednotkou, bajt po bajtu |
-| [`page/`](page/) | stránka pro telefon: prosté HTML a JavaScript s Web Bluetooth a Web Serial; co umí a jak se zkouší, je v jejím [`README.md`](page/README.md) |
+| [`page/`](page/) | stránka pro telefon: prosté HTML a JavaScript s Web Bluetooth a s Web Serial nebo WebUSB; co umí a jak se zkouší, je v jejím [`README.md`](page/README.md) |
 | [`firmware/`](firmware/) | firmware: jádro v C a port modulu; jak se překládá a zkouší, v jeho [`README.md`](firmware/README.md) |
 | [`WHY.md`](WHY.md) | co se zvažovalo a opustilo, a proč |
 | [`NAMES.md`](NAMES.md) | jméno a odkud pochází |

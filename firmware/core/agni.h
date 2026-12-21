@@ -19,7 +19,7 @@ typedef enum {
     AGNI_CABLE    /* the USB cable came or went: port_cable() */
 } agni_wake_t;
 
-#define AGNI_FIRMWARE {0, 3, 0}  /* the firmware's version, as the project's */
+#define AGNI_FIRMWARE {0, 9, 0}  /* the firmware's version, as the project's */
 #define AGNI_TICK_S 10u  /* a reading every 10 s, fixed (PRINCIPLE.md, The settings) */
 
 void agni_wake(agni_wake_t why);

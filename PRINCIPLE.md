@@ -23,7 +23,7 @@ Nordic's sheet is the nRF54LM20A/B Datasheet v1.0 (4539_001).
 | the cells | two AA cells, the supply; while a USB cable is in, USB's 5 V in their place | an analog input, through a divider that a pin switches on for the reading |
 | the polarity guard | a P-channel MOSFET in the plus line; cells put in the wrong way feed nothing; USB's 5 V on its gate shuts it, so that nothing flows into the cells | — |
 | the converter | a buck-boost converter, 3.3 V from the cells or from USB for the processor, the sensor and the display | — |
-| the USB connector | a USB-C behind the cells' cover, USB 2.0 alone: the phone's window and a new firmware from a browser with Web Serial, and 5 V that runs the unit, its cells in or not | the module's two USB lines; the cable known by its 5 V |
+| the USB connector | a USB-C behind the cells' cover, USB 2.0 alone: the phone's window and a new firmware from a browser with Web Serial or WebUSB, and 5 V that runs the unit, its cells in or not | the module's two USB lines; the cable known by its 5 V |
 | the programmer's pads | Tag-Connect's TC2030-NL, pads alone: the first firmware, by a programmer | SWD and the reset |
 | the processor | Nordic's nRF54LM20A in Fanstel's module BM20E, with its radio, its crystals and a connector for its antenna; sleeps, reads, decides, drives the display and the radio | — |
 | the display | a memory LCD of 240 × 300 dots, lying wide, always showing; its supply switched by a MOSFET | SPI; a line that blanks it; VCOM, a square wave of 1 Hz; a pin on the MOSFET |
@@ -38,7 +38,7 @@ Nordic's sheet is the nRF54LM20A/B Datasheet v1.0 (4539_001).
 | the DCF77 receiver | optional, not fitted: a module with its antenna, the time by radio | a pin to its PON; its pulses to a pin that wakes it |
 | the alarm's piezo | a passive piezo buzzer, driven both ways by a bridge of its own, a second DRV8210, from 3.3 V | the bridge's two inputs, from two outputs of a PWM, PWM22's channels 0 and 1 |
 | the radio | Bluetooth LE with Zigbee, or with Thread and Matter, in the processor: two programs, one running | — |
-| the page | the phone's side: a web page using Web Bluetooth, or Web Serial on the USB cable, installed as an app | the radio, the USB cable |
+| the page | the phone's side: a web page using Web Bluetooth, or Web Serial or WebUSB on the USB cable, installed as an app | the radio, the USB cable |
 | the gateway | optional: a Zigbee gateway on a local computer, a Matter controller with a Thread border router, or a Bluetooth listener | the radio |
 
 ## The supply
@@ -250,7 +250,9 @@ above, bad from the test at the start.
 - **The boot log,** as NIC-SDK's
   [`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) has it: each start
   leaves a record of 64 B, the last 64 kept in the flash, with the reset's cause, the cells' voltage
-  at the start and the temperature. A restart at low cells shows as one on the phone.
+  at the start and the temperature, each step of the start and how the run ended. A restart at low
+  cells shows as one on the phone; a fault restarts the unit, and the next start writes where it
+  fell ([`BM20E.md`](BM20E.md#the-port)).
 - **The cells' events,** weak, empty, bad and a cut pulse, go into the events' log with the last
   dip, as the cells' own values do. A start takes the state back from it, unless the lid has been
   opened since, so weak, empty and bad hold through a restart. Empty is written only once a whole
@@ -890,21 +892,23 @@ lay it out the same ([`BM20E.md`](BM20E.md#the-radio)).
   starts written up to three times each.
 - **A write cut by a power loss** fails its check and is passed over. No write runs during a coil
   pulse.
-- **A new firmware comes by the USB cable,** on the USB-C behind the cells' cover: the page asks
-  the unit over the cable to restart into MCUboot, which waits 3 s for one at a start only with the
+- **A new firmware comes by the USB cable,** on the USB-C behind the cells' cover: the page asks the
+  unit over the cable to restart into MCUboot, which waits 3 s for one at a start only with the
   cable in, as NIC-SDK's VBUS gate has it, and writes both programs, one into each slot, in either
   order; the unit then runs the one its network wants ([`BM20E.md`](BM20E.md#the-port)). Once a
-  program begins to come MCUboot stays in its recovery until the page restarts it; not built yet.
-  The first one comes by a programmer on Tag-Connect's pads ([The pins](#the-pins)). Over
-  Bluetooth from the phone's page a program is not taken yet: both slots hold one, and how an
-  update takes them is **open**. Neither Zigbee's nor Matter's own updates over the air are used:
-  each would write its image into the second slot, over the other program.
+  program begins to come MCUboot stays in its recovery until the page restarts it; built, not tried
+  on a unit. The first one comes by a programmer on Tag-Connect's pads ([The pins](#the-pins)). A
+  program comes over the cable alone, never over Bluetooth: both slots hold one, so a new one would
+  have no room of its own ([`WHY.md`](WHY.md#the-link-to-the-phone)). The unit is set over Zigbee,
+  Thread, Bluetooth and the cable alike. Neither Zigbee's nor Matter's own updates over the air are
+  used: each would write its image into the second slot, over the other program.
 - **No memory outside the processor:** the data are some tens of kB.
 
 ## The board
 
-- **One board carries everything,** the cells' holder at its edge. It hangs on the boiler's wires,
-  and the whole insert comes out of the box on them; for a single unit one board costs least.
+- **One board carries everything,** the cells' contacts soldered to it and the box's bay put over
+  them, no holder (the owner). It hangs on the boiler's wires, and the whole insert comes out of the
+  box on them; for a single unit one board costs least.
 - **One lid switch watches the front.** The cells cannot be reached without taking the front off,
   so no switch under each cell is needed. The switch is a changeover: its common goes through
   330 Ω to a pin held by 10 nF to ground, its contacts to 3.3 V while the front is on and to ground
@@ -936,7 +940,7 @@ lay it out the same ([`BM20E.md`](BM20E.md#the-radio)).
   230 V terminals joined and the low-voltage side joined, both poles of the cells; and between the
   terminals and a metal foil round the closed box.
 - **A label in the cells' bay:** only AA cells of 1.5 V, or NiMH. Two lithium-ion 14500 cells fit
-  the same holder and give 8.4 V when full, over the converter's 5.9 V at most (SLVSET3D 6.1); the
+  the same contacts and give 8.4 V when full, over the converter's 5.9 V at most (SLVSET3D 6.1); the
   unit has no guard against them ([`WHY.md`](WHY.md#the-supply)).
 
 ## The pins
@@ -979,11 +983,12 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 - **A web page using Web Bluetooth,** in Chrome or Edge, installed as an app: after it is installed
   once, it works without the internet; only the data go over the air. A QR code on the box leads to
   the page. The page is in [`page/`](page/README.md); where it is served from is **open**.
-- **The USB cable serves as Bluetooth does,** by Web Serial in Chrome or Edge on a computer: the
-  same frames on the unit's serial port, its window open while the cable is in, with no hold at
-  the unit and no time limit; a window over Bluetooth ends as it comes. The page writes a new
-  firmware over it too ([The flash](#the-flash)). Whether Chrome on a phone takes Web Serial over
-  USB is **open**.
+- **The USB cable serves as Bluetooth does,** by Web Serial in Chrome or Edge on a computer, and
+  over WebUSB in Chrome on an Android phone, as its Web Serial reaches USB only from Chrome 148
+  ([`WHY.md`](WHY.md#the-link-to-the-phone)): the same frames on the unit's serial port, its window
+  open while the cable is in, with no hold at the unit and no time limit; a window over Bluetooth
+  ends as it comes. The page writes a new firmware over it too ([The flash](#the-flash)), from a
+  phone as from a computer; tried on no phone yet.
 - **The password is never sent:** each write carries a signature, an HMAC keyed by a key the page
   works out from the password, over a random number the unit gave and the data; the unit checks it.
   Someone listening hears the program but cannot change it, unless they listened while the password
@@ -1006,8 +1011,8 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
 - **One network at a time:** Zigbee, Thread or a Bluetooth listener, never two;
   Bluetooth beside Zigbee or Thread serves only the phone's window and Matter's joining.
 - **The program's room:** a slot of 896 kB, some 880 kB after MCUboot's header and trailer:
-  Zigbee's program takes some 425 kB and 90 kB of the RAM's 511 kB, Thread's with Matter some
-  717 kB and 189 kB ([`BM20E.md`](BM20E.md#the-radio)).
+  Zigbee's program takes some 453 kB and 101 kB of the RAM's 510 kB, Thread's with Matter some
+  749 kB and 200 kB, the USB cable's code in ([`BM20E.md`](BM20E.md#the-radio)).
 - **A unit joined to no network** keeps its radio to the phone's window and draws as before.
 - **On a Zigbee network the unit is a sleepy end device:** its radio is off between its own wakes;
   every 7.5 s, fixed in the firmware, it asks its parent, a mains-powered device of the network, for
@@ -1046,7 +1051,9 @@ The last resort, if the unit itself fails, is the boiler's own: a jumper on its 
   button's raise or a hold runs; written on, it holds the set temperature as it is, written off it
   ends either. Its duration 0x0024, in minutes, is the function button's hours, written in whole
   hours, 60 to 1440. The ZCL's hold with no duration lasts until the system mode changes; the unit's
-  always has its hours.
+  always has its hours. Matter's Thermostat carries the same two, TemperatureSetpointHold and
+  TemperatureSetpointHoldDuration, and the running state, ThermostatRunningState
+  ([`BM20E.md`](BM20E.md#the-radio)).
 - **A holiday** has no attribute in the ZCL's Thermostat cluster, which names only an *Away or
   Vacation* day of the weekly schedule (table 6-37, bit 7). The gateway reads the holiday's
   temperature as the setpoint; whether it is to see a holiday or to start one is **open**.

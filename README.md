@@ -15,14 +15,14 @@ them, and no code to find on the internet unlocks them.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
-![Version: 0.3 — concept](https://img.shields.io/badge/version-0.3%20concept-blue.svg)
+![Version: 0.9 — concept](https://img.shields.io/badge/version-0.9%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Concept 0.3:** the requirements, the principle and the parts are chosen, and the firmware is
-> written for Fanstel's BM20E and compiles; the phone's page is written and tested on a computer
-> against the firmware; no board is drawn, no unit is made, and neither the firmware
-> nor the page has run on one.
+> ⚠️ **Concept 0.9:** the requirements, the principle and the parts are chosen, and the board is
+> written as nets for drawing; the firmware is written for Fanstel's BM20E and builds; the phone's
+> page is written and tested on a computer against the firmware; no board is drawn, no unit is
+> made, and neither the firmware nor the page has run on one.
 
 ## What it is
 
@@ -51,7 +51,7 @@ local Zigbee or Thread network. It controls one output.
 | part | what it is |
 |---|---|
 | **the unit** | the box on the wall: the processor and its radio in one module, Fanstel's BM20E with Nordic's nRF54LM20A; a display, the sensor, a bistable relay with a changeover contact up to 230 VAC, five buttons in a cross, Menu in the middle, and a sixth, the function button, if fitted |
-| **the page** | a web page in the phone's Chrome or Edge, installed as an app, which sets the unit over Bluetooth LE, or by the USB cable from a computer, which also brings a new firmware |
+| **the page** | a web page in the phone's Chrome or Edge, installed as an app, which sets the unit over Bluetooth LE, or by the USB cable from a computer or an Android phone, which also brings a new firmware |
 | **the gateway** | optional: a Zigbee gateway on a local computer, or a Matter controller with a Thread border router, or a Bluetooth listener; the unit reports to any of them, takes settings from the Zigbee or the Matter gateway, and its program Z from the Zigbee gateway alone |
 
 ## How it works
@@ -84,8 +84,10 @@ The pages are in English.
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | the blocks, how the unit behaves; the sums, as a script, its results in [`calc/out/numbers.md`](calc/out/numbers.md) |
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
 | [`BM20E.md`](BM20E.md) | the module: its pads, the pins, the sleep, the port and the radio |
+| [`BOARD.md`](BOARD.md) | the board: the schematic as nets, the bill of materials and the footprints |
+| [`COMPATIBILITY.md`](COMPATIBILITY.md) | what runs on which system and browser; the networks' gateways |
 | [`FRAMES.md`](FRAMES.md) | what goes between the phone's page and the unit, byte by byte |
-| [`page/`](page/) | the phone's page: plain HTML and JavaScript using Web Bluetooth and Web Serial; what it does and how it is tested in its [`README.md`](page/README.md) |
+| [`page/`](page/) | the phone's page: plain HTML and JavaScript using Web Bluetooth, and Web Serial or WebUSB; what it does and how it is tested in its [`README.md`](page/README.md) |
 | [`firmware/`](firmware/) | the firmware: the core in C and the module's port; how it is built and tested in its [`README.md`](firmware/README.md) |
 | [`WHY.md`](WHY.md) | what was weighed and left, and why |
 | [`NAMES.md`](NAMES.md) | the name, and what it comes from |

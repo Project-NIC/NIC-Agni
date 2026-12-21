@@ -7,6 +7,8 @@
  * Built, not run (BM20E.md, The radio): the data model (agni.zap) is Nordic's thermostat's with the
  * thermostat's user interface, and a humidity sensor on endpoint 2, as Nordic's weather station
  * has it, and the root's Time Synchronization with the time zone, as Matter's light switch has it;
+ * to the thermostat added its running state, and the setpoint's hold and its duration, which carry
+ * the function button's raise and the gateway's hold as Zigbee's program carries them (radio.c);
  * the arbiter's cancelling is not in Nordic's samples. The schedule T is not filled over Matter:
  * Matter's SDK keeps neither of the thermostat's schedules, and no gateway is known to send one
  * (BM20E.md). Identify blinks the display, on both endpoints; the setup code, made from the
@@ -115,6 +117,15 @@ void apply(net_item_t item, int32_t v)
             (void)T::OccupiedCoolingSetpoint::Set(kThermostat, static_cast<int16_t>(v));
         else
             (void)T::OccupiedHeatingSetpoint::Set(kThermostat, static_cast<int16_t>(v));
+        break;
+    case NET_HOLD: {  /* a raise or a hold running */
+        using H = Thermostat::TemperatureSetpointHoldEnum;
+        (void)T::TemperatureSetpointHold::Set(kThermostat,
+                                              v ? H::kSetpointHoldOn : H::kSetpointHoldOff);
+        break;
+    }
+    case NET_HOLD_MIN:
+        (void)T::TemperatureSetpointHoldDuration::Set(kThermostat, static_cast<uint16_t>(v));
         break;
     case NET_LOWEST:
         (void)T::MinHeatSetpointLimit::Set(kThermostat, static_cast<int16_t>(v));
@@ -230,6 +241,12 @@ bool from_gateway(ClusterId cluster, AttributeId id, int32_t v, net_item_t *item
         case Thermostat::Attributes::MaxHeatSetpointLimit::Id:
             *item = NET_HIGHEST;
             return net_write(NET_HIGHEST, v);
+        case Thermostat::Attributes::TemperatureSetpointHold::Id:
+            *item = NET_HOLD;
+            return net_write(NET_HOLD, v);
+        case Thermostat::Attributes::TemperatureSetpointHoldDuration::Id:
+            *item = NET_HOLD_MIN;  /* null, read as -1, is refused */
+            return net_write(NET_HOLD_MIN, v);
         case Thermostat::Attributes::SystemMode::Id:
             *item = NET_OUTPUT;
             return (v == static_cast<int32_t>(Thermostat::SystemModeEnum::kHeat)
