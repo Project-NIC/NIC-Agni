@@ -133,7 +133,7 @@ phone's page against it ([`page/`](page/README.md)).
   cable's code and MCUboot's recovery, built and not tried on a unit; the USB regulator's own
   current with no cable,
 - **the board and the box,** to be drawn: the board from [`BOARD.md`](BOARD.md), the cells' contacts
-  soldered to it, the box's bay put over them (the owner); the FPC connector and the OPT3001 none in
+  soldered to it, the box's bay put over them; the FPC connector and the OPT3001 none in
   stock at JLCPCB; the box of ABS with room for the front light's guide; a box closed tight wants
   the sensor at the board's edge behind a membrane.
 

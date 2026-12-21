@@ -907,7 +907,7 @@ lay it out the same ([`BM20E.md`](BM20E.md#the-radio)).
 ## The board
 
 - **One board carries everything,** the cells' contacts soldered to it and the box's bay put over
-  them, no holder (the owner). It hangs on the boiler's wires, and the whole insert comes out of the
+  them, no holder. It hangs on the boiler's wires, and the whole insert comes out of the
   box on them; for a single unit one board costs least.
 - **One lid switch watches the front.** The cells cannot be reached without taking the front off,
   so no switch under each cell is needed. The switch is a changeover: its common goes through
