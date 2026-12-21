@@ -43,7 +43,8 @@ guess.
 | how often | a reading every 10 s | a room changes over minutes; an open window, in a small room some 2 °C in one |
 | the cells' voltage | 1.8–3.6 V | enough to call them empty in time |
 
-The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room in summer.
+The unit works from **−20 to +40 °C**: an unheated hall in winter, a hot room in summer. A colder
+place is not designed for: the builder adapts the unit on site.
 
 ## The power
 
