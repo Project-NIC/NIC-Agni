@@ -171,6 +171,29 @@ await status('Connected: firmware 0.9.0.');
 assert.match(await page.textContent('#state'), /20\.50 °C.*45 %.*17\.0 °C.*strong.*not set/s);
 assert.match(await page.textContent('#password-note'), /No password is set/);
 
+// a screen reader names every field; its edge stands out from what lies on both sides, 3:1 (WCAG
+// 2.1, 1.4.11), by day and by night
+assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('input, select')]
+  .filter((e) => !e.labels.length && !e.getAttribute('aria-label')).map((e) => e.id)), []);
+assert.equal(await page.locator('#p4t0').getAttribute('aria-label'), 'P5, change 1, from');
+assert.equal(await page.locator('#p4w0').getAttribute('aria-label'), 'P5, change 1, to');
+for (const colorScheme of ['light', 'dark']) {
+  await page.emulateMedia({colorScheme});
+  const [edge, ...sides] = await page.evaluate(() => {
+    const light = (css) => css.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0.05);
+    const field = getComputedStyle(document.querySelector('#many'));
+    return [field.borderColor, field.backgroundColor,
+      getComputedStyle(document.querySelector('main > details, section')).backgroundColor].map(light);
+  });
+  for (const side of sides) {
+    const ratio = Math.max(edge, side) / Math.min(edge, side);
+    assert.ok(ratio >= 3, `a field's edge by ${colorScheme}: ${ratio.toFixed(2)}`);
+  }
+}
+await page.emulateMedia({colorScheme: null});
+
 await page.click('#clock');
 await status('Done.');
 assert.match(await page.textContent('#state'), /Thu 17\.12\. 13:21/);

@@ -57,7 +57,7 @@ table 81), checked by a script against both tables; the two outer rings alone, 2
 | J7 | P1.00 | the cells' divider, its middle | SAADC, AIN0 |
 | K8, J8 | P1.06, P1.27 | the piezo's bridge, its two inputs | PWM22, channels 0 and 1 |
 | K3, J3 | SWDCLK, SWDIO | programming, on Tag-Connect's pads with G2, the reset | — |
-| H7, G6, G7 | VBUS, USB's two data lines | the USB connector: its 5 V, ahead of D1, and D+ and D− | USBHS |
+| H7, G6, G7 | VBUS, USB's two data lines | the USB connector: its 5 V, ahead of D1, through 2.2 Ω with 4.7 µF to ground, and D+ and D− straight | USBHS |
 | G9, H9, J9, K9, G8 | P1.19, P1.09, P1.26, P1.31, P1.08 | the five buttons of the front | inputs, their pull-ups, GPIOTE20 |
 | D8 | P3.06 | the display's VCOM | GPIOTE20's task, from GRTC by DPPI |
 | E8 | P1.25 | the display's SCS | output |
@@ -142,10 +142,10 @@ the folder's overlays and configurations, together with the radio (below).
   is cleared by every other reset (8.11; table 22). At each setting a record of the base, UTC and
   the SYSCOUNTER, goes to a ring of 256 records of 16 B in the RRAM, the port's own, and a mark to
   GPREGRET[1], which only a power-on, a brown-out or a glitch clears. At a start the clock is kept
-  where the mark is there, a record is whole, and RESETREAS shows a wake from System OFF or a soft
-  reset alone (5.8.11.1). A reset by the watchdog or the reset pin loses it; the core then asks
-  for the time as after a change of cells. Zephyr's reboot would
-  stop and clear the SYSCOUNTER before a soft reset; `prj.conf` keeps it running
+  where the mark is there, a record is whole, and RESETREAS shows a wake from System OFF, the USB
+  cable's too, or a soft reset alone (5.8.11.1). A reset by the watchdog or the reset pin loses it;
+  the core then asks for the time as after a change of cells. Zephyr's reboot would stop and clear
+  the SYSCOUNTER before a soft reset; `agni.conf` keeps it running
   (`NRF_GRTC_TIMER_STOP_AT_UNINIT`, `NRF_GRTC_TIMER_CLEAR_AT_UNINIT`). Before `main`, only a reset
   by the pin clears RESETREAS's other bits (the MDK's `system_nrf54l.c`); ZBOSS reads and clears it
   when it starts, after the port has read it.
@@ -168,12 +168,14 @@ the folder's overlays and configurations, together with the radio (below).
 - **The alarm** is a kernel timer at most an hour ahead, looked at again when it falls and set
   anew when the clock is set.
 - **The cells:** the SAADC on its internal 0.9 V reference at gain 2/5, 2.25 V full scale for the
-  divider's 1.8 V at most, ±1.2 % of gain error (11.18.1); 14 bits, 256 samples in a burst, each
-  acquired for 1 µs, twice what a source of 10 kΩ needs, the divider giving 5 kΩ. The input's
-  735 kΩ (11.18.1, a typical figure) loads the divider's lower 10 kΩ: the cells are 2.0136 times
-  the input. Its offset is calibrated each time it starts.
+  divider's 1.8 V at most, ±1.2 % of gain error (11.18.1), so that a reading ends at 4.5 V, short
+  of USB's line at its most; 14 bits, 256 samples in a burst, each acquired for 3 µs, what a source
+  of up to 10 kΩ needs (8.18.8, table 56; 11.18.1 gives 0.5 µs), the divider giving 5 kΩ. The
+  input's 735 kΩ (11.18.1, a typical figure) loads the divider's lower 10 kΩ: the cells are 2.0136
+  times the input. Its offset is calibrated each time it starts.
 - **The relay:** PWM20 at 32 kHz, one input held at 100 %, the other's duty worked out again after
-  each sample of the cells, and the pulse cut by the program below 1.8 V at the next sample.
+  each sample of the cells, and the pulse cut by the program below 1.8 V at the next sample. A
+  whole pulse lasts 20 to 21 ms, as TE wants 20 ms at the least (PE bistable, Rev. 0717).
 - **The display:** SPIM20 at 1 MHz, its core clock of 16 MHz divided by 16 (3.3; 8.19.8.23), SCS,
   RST and the supply by pins. VCOM is GRTC's CC[0], the one channel that repeats by itself
   (8.11.2), toggling the pin through a GPIOTE20 task over DPPI, all in the peripheral domain, its
@@ -187,14 +189,15 @@ the folder's overlays and configurations, together with the radio (below).
 - **The RRAM:** written by words of 128 bits and needing no erase; the core's erase of a page of
   4 kB writes 0xFF over each word not already so. A word takes at least 10 000 writes (11.17.1),
   and each round of a page costs its words two, the write and its erase: 5 000 rounds. So the
-  settings take some 150 000 changes, 20 years at 20 a day; Z's
-  copy some 13 years even if Z changes every day; the clock's ring some 1.3 million settings.
-  Zephyr's driver commits the RRAM's write-buffer at the end of each write (COMMITWRITEBUF,
-  `soc_flash_nrf_rram.c`), before the processor can sleep. The unit's area is 48 kB at 0x1E6000,
-  below the Zigbee add-on's partitions (below): the core's 44 kB, then the clock's ring.
+  settings take some 170 000 changes, 23 years at 20 a day; Z's copy some 13 years even if Z
+  changes every day; the clock's ring some 1.3 million settings. Zephyr's driver commits the RRAM's
+  write-buffer at the end of each write (COMMITWRITEBUF, `soc_flash_nrf_rram.c`), before the
+  processor can sleep. The unit's area is 48 kB at 0x1E6000, below the Zigbee add-on's partitions
+  (below): the core's 44 kB, then the clock's ring.
 - **Random bytes** from Zephyr's secure generator; **the loader** is MCUboot (below); the asking
-  is a soft reset, which keeps the clock, made 200 ms after the command, so that its answer gets
-  out first. A program comes over the cable alone, never over Bluetooth
+  resets the relay, as an update broken off would leave the unit in the loader, and is then a soft
+  reset, which keeps the clock, made 200 ms after the command, so that its answer gets out first. A
+  program comes over the cable alone, never over Bluetooth
   ([`WHY.md`](WHY.md#the-link-to-the-phone)).
 - **The USB cable** (`usb.c`), in both programs: Zephyr's device stack with one CDC ACM port, as
   the SDK's samples set it up (`samples/subsys/usb/cdc_acm`), enabled on the stack's message of
@@ -203,10 +206,12 @@ the folder's overlays and configurations, together with the radio (below).
   5.9.1.1); VBUS powers only USB's lines, never the processor (5.9.1; table 91, its note). A valid
   VBUS wakes the processor from System OFF, as a start (5.2); the regulator must be started to
   detect VBUS (5.9.1.1.1), and whether that holds in System OFF the sheet does not say, so the
-  standby leaves it started. The phone's frames go on the port as SLIP sends them
-  ([`FRAMES.md`](FRAMES.md#over-the-cable)). Its numbers, Nordic's 0x1915 and 0x8523, and its names
-  are MCUboot's, and its serial number is the processor's own from HWINFO in both, so that the
-  browser knows the loader as the same device.
+  standby leaves it started. The core hears of the cable's removal half a second late: the polarity
+  guard's gate falls through R1 with the 4.7 µF at VBUS ([`BOARD.md`](BOARD.md)), and until it has,
+  the cells would read their guard's diode lower and could pass for bad. The phone's frames go on
+  the port as SLIP sends them ([`FRAMES.md`](FRAMES.md#over-the-cable)). Its numbers, Nordic's
+  0x1915 and 0x8523, and its names are MCUboot's, and its serial number is the processor's own from
+  HWINFO in both, so that the browser knows the loader as the same device.
 - **MCUboot's serial recovery** over the same USB (`sysbuild/mcuboot.conf`, its overlay and
   `sysbuild.cmake`): its own CDC ACM port, waiting 3 s for a program at each start, only with the
   cable in, as NIC-SDK's VBUS gate has it
@@ -215,7 +220,7 @@ the folder's overlays and configurations, together with the radio (below).
   3 lines. Either slot is written as the upload names it, image 1 the first and image 2 the second
   (`MCUBOOT_SERIAL_DIRECT_IMAGE_UPLOAD`), the slot erased whole at the first chunk; once a program
   begins to come MCUboot stays in its recovery until the page restarts it, feeding the watchdog,
-  which runs on through the soft reset (`boot_serial.c`, `mcuboot_config.h`). Not built yet.
+  which runs on through the soft reset (`boot_serial.c`, `mcuboot_config.h`).
 
 ## The radio
 
@@ -250,10 +255,14 @@ in the RRAM and swapped by MCUboot at a change of network.
   Each program declares only its own data (`boards/`). MCUboot swaps by moving
   (`SB_CONFIG_MCUBOOT_MODE_SWAP_USING_MOVE`), so that the program swapped out stays whole in the
   second slot, where Nordic's layout overwrites it (`sysbuild_internal.conf`).
-- **Bluetooth** serves the phone's window in both (`window.c`): one link, the
-  service with its two characteristics, the name Agni, no pairing; the page's link is the one that
-  writes to the unit first, as Matter's own links come and go beside it. Its events are queued
-  for the main loop; two notifications at most are in flight, of the host's three buffers.
+- **Bluetooth** serves the phone's window in both (`window.c`): one link, the service with its two
+  characteristics, the name Agni, no pairing; the page's link is the one that writes to the unit
+  first, as Matter's own links come and go beside it. A link that writes nothing is let go as the
+  window ends, and once a link is gone the unit advertises again while its window is open, so a
+  phone that only connects keeps nobody out for longer than its window. While Thread's joining is
+  under way with no fabric kept, such a link is left alone, as it may be Matter's own. Its events
+  are queued for the main loop; two notifications at most are in flight, of the host's three
+  buffers.
 - **Zigbee's program** (`radio.c`): Bluetooth's host on Nordic's SoftDevice Controller and ZBOSS,
   the add-on's stack, sharing the radio through Nordic's MPSL, as the add-on's light switch runs
   them with its `overlay-multiprotocol_ble.conf` on the nRF54LM20 DK (its `sample.yaml`); its timer
@@ -331,7 +340,15 @@ in the RRAM and swapped by MCUboot at a change of network.
 - The USB regulator's own current, started with no cable, in System OFF: not given.
 - The unit's own USB numbers: Nordic's, MCUboot's own, until it has its own, as MCUboot's Kconfig
   asks of a product.
-- What Fanstel asks at the module's VBUS, D+ and D−: not read.
+- MCUboot leaving its USB recovery: a user's report on Nordic's forum, for this processor and this
+  version of the SDK, has it hang there, waiting on GRTC's counter that `sys_clock_disable()` had
+  stopped before the USB was shut down
+  ([DevZone 129795](https://devzone.nordicsemi.com/f/nordic-q-a/129795/mcuboot-hangs-in-nrfy_grtc_sys_counter_get-during-usb-cdc-acm-shutdown-on-nrf54lm20a)),
+  no answer of Nordic's seen. To be looked up in the sources at the next build: a restart while the
+  unit heats with the cable in would leave the relay set, as the start that resets it would not
+  come.
+- A phone that connects and writes nothing while Thread's joining is under way: its link is left
+  alone, and the page finds no unit until it goes or the joining ends.
 - The 32 kHz crystal's accuracy, for the clock's calibration and the radio's sleep clock.
 - The sleep currents' maxima: the sheet gives typical figures alone; and what the RAM powered down
   saves, between the figures for 512 KB and 32 KB kept (11.2.1.1).

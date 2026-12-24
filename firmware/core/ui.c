@@ -1,5 +1,4 @@
-/* The display's screens, the menu and the buttons (PRINCIPLE.md, The display, The buttons). The
- * menus below the main one are open in the page; they are built here as a proposal. */
+/* The display's screens, the menu and the buttons (PRINCIPLE.md, The display, The buttons). */
 #include "ui.h"
 
 #include <string.h>

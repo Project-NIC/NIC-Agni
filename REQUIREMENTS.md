@@ -64,8 +64,8 @@ place is not designed for: the builder adapts the unit on site.
   −40 °C and up; NiMH in the cold is **open**.
 - **A USB cable runs the unit,** its cells in or not, on a USB-C behind the cells' cover; nothing
   from it flows into the cells.
-- **A new firmware at home,** over that cable from a computer or a phone, or over Bluetooth from
-  the page; the first one by a programmer on pads inside.
+- **A new firmware at home,** over that cable alone, from the page on a computer or a phone; the
+  first one by a programmer on pads inside.
 
 ## What a person sees and presses
 
@@ -75,11 +75,11 @@ place is not designed for: the builder adapts the unit on site.
   press or only in a dark room, its brightness set.
 - **The programs, as common thermostats have them:** eight of a day, four fixed and four of one's
   own, each up to 8 changes on half hours, to the sun or to the moon, and a week that names one of
-  them for each day; in the week's place one from the gateway, Zigbee's or Matter's, with its own
-  times and temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the
-  program, the sun, the moon, or the snowflake against frost. A holiday holds a temperature of its
-  own, 12 °C as it comes, for a number of days, and then the program runs again by itself. The
-  hysteresis is set to the heating, ±0.1 to ±5 °C.
+  them for each day; in the week's place one from the Zigbee gateway, with its own times and
+  temperatures; the sun at 21 °C and the moon at 17 °C as it comes; the mode holds the program, the
+  sun, the moon, or the snowflake against frost. A holiday holds a temperature of its own, 12 °C as
+  it comes, for a number of days, and then the program runs again by itself. The hysteresis is set
+  to the heating, ±0.1 to ±5 °C.
 - **A factory reset:** from the menu where the buttons are free, from the phone, or by a button
   behind the cells' cover, which works with the front off; it clears the program, the settings and
   the password, and takes the unit off its network.
@@ -124,9 +124,9 @@ place is not designed for: the builder adapts the unit on site.
 ## The network
 
 - **Optional:** a Zigbee 3.0 network with its gateway on a local computer, with no cloud; or a
-  Bluetooth listener that reads the unit's reports; or, on the version whose module carries it,
-  Thread with Matter; one at a time, never two. The phone reaches the unit over Bluetooth while
-  it stays on its network; a unit joined to no network does not use them and draws as before.
+  Bluetooth listener that reads the unit's reports; or Thread with Matter; one at a time, never
+  two. The phone reaches the unit over Bluetooth while it stays on its network; a unit joined to no
+  network does not use them and draws as before.
 - **The reports:** Zigbee's own, as the gateway sets them for each value: the shortest and the
   longest time between two and the change that sends one; the temperature, the humidity and the
   cells; the gateway notices a unit gone silent.
@@ -141,8 +141,8 @@ place is not designed for: the builder adapts the unit on site.
 
 ## The safety
 
-- **A password** of 8 to 16 characters, never sent over the air; a few wrong tries lock the window
-  for a while.
+- **A password** of at least 8 characters, never sent over the air; a few wrong tries lock the
+  window for a while.
 - **The window is opened only by the button** at the unit, and closes by itself, also when the page
   is left open: a unit played with must not empty its cells.
 - **Joining a network** is started only at the unit; how the gateway's settings are secured is
@@ -150,7 +150,9 @@ place is not designed for: the builder adapts the unit on site.
 - **Every event is kept with its time:** the box opened, the output switched off by hand, the
   function button pressed, the buttons' rights changed, the network joined or left, the cells low.
 - **The unit cannot be left on by a trick:** taking the cells out, opening the box or starting
-  again leaves the output off.
+  again leaves the output off. Run by the USB cable alone, its cells out or dead, it has nothing
+  left to switch off with as the cable is pulled: what it heats then stays on until the unit has
+  power again.
 
 ## The housing
 

@@ -30,10 +30,11 @@ static int16_t raised_from;   /* the set temperature before it */
 static uint8_t found;         /* what the port found, kept with the settings */
 static bool was_weak;
 
-/* Cells empty with the relay reset whole, or bad: one last report, the screen to the display's
- * part, and sleep until the cover is opened (PRINCIPLE.md, The cells). */
+/* Cells empty or bad: the relay reset first; once it is, one last report, the screen to the
+ * display's part, and sleep until the cover is opened (PRINCIPLE.md, The cells). */
 static void spent(bool report)
 {
+    regulate_spent(port_clock());
     if (!cells_spent())
         return;
     if (report)
@@ -104,14 +105,17 @@ static void start(void)
         spent(!back);
 }
 
-/* The front off: the relay reset, the cells' states free, the display off and the port asleep. */
+/* The front off: the cells' states free, the relay reset, the display off and the port asleep; the
+ * reset's pulse cut, it stays awake and tries again at the next tick. */
 static void off(void)
 {
-    regulate_lid(port_clock());
     cells_lid(true, port_clock());
+    const bool reset = regulate_lid(port_clock());
     alarms_stop();
     dcf77_stop();
     ui_sleep();
+    if (!reset)
+        return;
     boot_off(BOOTLOG_END_SWITCH);
     port_sleep_lid();
 }
@@ -213,6 +217,10 @@ static void tick(void)
 {
     uint32_t key;
 
+    if (port_lid()) {  /* the front off, the relay's reset cut */
+        off();
+        return;
+    }
     holiday_over();
     const int16_t target = follow(&key);
     if (cells_spent())

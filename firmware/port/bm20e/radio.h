@@ -37,6 +37,7 @@ void window_events(void);
 
 /* the radio's, from window.c: the window's advertising on or off, either asked again harmlessly */
 void radio_advertise(bool on, const struct bt_data *ad, size_t n);
+bool radio_own_links(void);  /* the stack's own links may come beside the page's: Matter's */
 /* a Bluetooth listener's advertisement started, n bytes of advertising data, or with none the
  * one going stopped; and the one going waited out and stopped, before System OFF */
 void radio_listener(const uint8_t *ad, unsigned n);

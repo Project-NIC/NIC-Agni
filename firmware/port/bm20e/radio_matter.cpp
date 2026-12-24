@@ -76,6 +76,7 @@ volatile bool commissioned; /* a fabric kept: the unit on its network */
 volatile bool provisioned;  /* Thread's network kept, with a fabric or without */
 volatile bool known;        /* both read once, after Matter's start */
 volatile bool leaving;      /* Matter's factory reset asked: it ends with a restart */
+volatile bool joining;      /* the menu's joining asked since the start */
 volatile bool left_told;    /* the last fabric removed by the app: the core told by the loop */
 uint32_t leave_until;
 constexpr uint32_t kKnownMs = 5000;   /* Matter's start and its reset waited for no longer: the */
@@ -416,7 +417,11 @@ bool inserted;
 
 void advertise_work(intptr_t)
 {
-    if (wanted && !inserted) {
+    if (inserted) {  /* asked again, a link having ended the advertising: started anew */
+        BLEAdvertisingArbiter::CancelRequest(request);
+        inserted = false;
+    }
+    if (wanted) {
         request.priority = UINT8_MAX;
         request.options = BT_LE_ADV_OPT_CONN;
         request.minInterval = 0x80;
@@ -424,9 +429,6 @@ void advertise_work(intptr_t)
         request.advertisingData = Span<bt_data>(items, item_count);
         BLEAdvertisingArbiter::InsertRequest(request);
         inserted = true;
-    } else if (!wanted && inserted) {
-        BLEAdvertisingArbiter::CancelRequest(request);
-        inserted = false;
     }
 }
 
@@ -448,6 +450,10 @@ void radio_advertise(bool on, const struct bt_data *ad, size_t n)
     if (atomic_get(&up))
         (void)PlatformMgr().ScheduleWork(advertise_work);
 }
+
+/* Matter's commissioning over Bluetooth is opened by the menu's joining alone, while no fabric is
+ * kept (open_window). */
+bool radio_own_links(void) { return joining && !commissioned; }
 
 /* No listener's advertisement from Thread's program: where the settings name a listener the
  * main loop goes to the other program (port.c, programs_check). */
@@ -481,6 +487,7 @@ bool port_network_code(const char **qr, const char **manual)
 /* The menu's joining: Matter's commissioning window over Bluetooth, where no fabric is kept. */
 void port_network_join(void)
 {
+    joining = true;
     if (atomic_get(&up))
         (void)PlatformMgr().ScheduleWork(open_window);
 }

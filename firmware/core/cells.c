@@ -1,5 +1,5 @@
-/* The cells (PRINCIPLE.md, The cells). The pulse's cut at 1.8 V is the port's, by the ADC's
- * analog watchdog; the core hears of it as a pulse that is not whole. */
+/* The cells (PRINCIPLE.md, The cells). The pulse's cut at 1.8 V is the port's, which samples the
+ * cells through it; the core hears of it as a pulse that is not whole. */
 #include "cells.h"
 
 #include "events.h"
@@ -8,10 +8,11 @@
 /* Empty at 2.1 V under the coil's load: below it the coil loses its margin. */
 #define EMPTY_MV 2100u
 
-/* The loads of the start's test: the radio sending, some 20 mA from the cells (DS11929 table 30,
- * through the converter at some 85 %); the coil, 22 ohm (TE PE014F02, coil F02), with the
- * bridge, 1.05 ohm (TI DRV8210, SLVSFY8B), its current from the voltage under it. */
-#define RADIO_MA 20u
+/* The loads of the start's test: the radio sending, some 21 mA from the cells (nRF54LM20A v1.0,
+ * 11.2.1.6 and 11.2.1.4, through the converter at some 85 %, from 2.4 V); the coil, 22 ohm (TE
+ * PE014F02, coil F02), with the bridge, 1.05 ohm (TI DRV8210, SLVSFY8B), its current from the
+ * voltage under it. */
+#define RADIO_MA 21u
 #define COIL_MOHM 23050u
 
 /* The values, one table for every kind of cell; all open, from the first units' dips: their
@@ -22,7 +23,7 @@
 #define MOST_MOHM 2000u       /* open: fresh cells 0.05-0.6 ohm, poor ones several */
 
 static enum cells_state state;
-static bool empty_written;
+static bool written;         /* empty or bad, the relay reset: their event written */
 static bool cable, lid_off;  /* the USB cable in; the cover off */
 static uint16_t rest_mv, radio_mv;
 static bool testing;      /* the test awaits its coil pulse */
@@ -42,8 +43,6 @@ static void become(enum cells_state s)
     state = s;
     if (s == CELLS_WEAK)
         events_cells_dip(EVENT_CELLS_WEAK, &dip);
-    else if (s == CELLS_BAD)
-        events_cells_dip(EVENT_CELLS_BAD, &dip);
 }
 
 static void keep(void)
@@ -62,7 +61,7 @@ static void test(uint32_t now)
     dip = (cells_dip_t){now, radio_mv, rest_mv, room};
     testing = radio_mv > EMPTY_MV;
     if (!testing)
-        become(CELLS_BAD);  /* no pulse follows: a heavier load would only bring them down */
+        become(CELLS_BAD);
 }
 
 bool cells_start(uint32_t now)
@@ -70,16 +69,16 @@ bool cells_start(uint32_t now)
     const enum cells_state back = events_cells_back(&own);
 
     state = CELLS_STRONG;
-    empty_written = testing = following = lid_off = false;
+    written = testing = following = lid_off = false;
     kept = next = 0;
     cable = port_cable();
     if (cable) {  /* the unit runs from USB: the test once the cable is out */
         state = back >= CELLS_WEAK ? CELLS_STRONG : back;
         return false;
     }
-    if (back == CELLS_EMPTY || back == CELLS_BAD) {  /* empty is written once the relay is reset */
+    if (back == CELLS_EMPTY || back == CELLS_BAD) {  /* written once the relay was reset */
         state = back;
-        empty_written = true;
+        written = true;
         return true;
     }
     state = back;
@@ -91,7 +90,7 @@ static void free_states(void)
 {
     if (state >= CELLS_WEAK)
         state = CELLS_STRONG;
-    empty_written = testing = false;
+    written = testing = false;
 }
 
 void cells_lid(bool off, uint32_t now)
@@ -133,7 +132,7 @@ void cells_tick(void)
 
 void cells_pulse(bool whole, uint16_t low_mv, uint32_t now)
 {
-    if (cable)
+    if (cable || lid_off)  /* USB's line; cells that may be changed by the time they are judged */
         return;
     if (following)
         keep();
@@ -178,14 +177,14 @@ void cells_pulse(bool whole, uint16_t low_mv, uint32_t now)
 
 void cells_relay_reset(void)
 {
-    if (state == CELLS_EMPTY && !empty_written) {
-        empty_written = true;
-        events_cells_dip(EVENT_CELLS_EMPTY, &dip);
+    if (state >= CELLS_EMPTY && !written) {
+        written = true;
+        events_cells_dip(state == CELLS_EMPTY ? EVENT_CELLS_EMPTY : EVENT_CELLS_BAD, &dip);
     }
 }
 
 enum cells_state cells_state(void) { return state; }
-bool cells_spent(void) { return state == CELLS_BAD || (state == CELLS_EMPTY && empty_written); }
+bool cells_spent(void) { return state >= CELLS_EMPTY && written; }
 uint16_t cells_rest_mv(void) { return rest_mv; }
 int16_t cells_headroom_mv(void) { return dip.bottom_mv ? (int16_t)(dip.bottom_mv - EMPTY_MV) : 0; }
 cells_own_t cells_own(void) { return own; }

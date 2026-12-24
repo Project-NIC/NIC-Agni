@@ -25,6 +25,9 @@ V_BAT_MAX = 3.6         # V, ASSUMPTION: two fresh lithium cells, 1.8 V each, op
 I_SLEEP_UA = 4.3        # uA, System ON, woken by a pin and by GRTC on the 32 kHz crystal, 512 KB
 #                         of RAM kept: typical, no maximum given (Nordic nRF54LM20A datasheet
 #                         v1.0, 11.2.1.1); the display's VCOM from GRTC by DPPI, its cost not given
+I_WDT_UA = 3.2 - 1.1    # uA, the watchdog, which runs on through that sleep: the sleep with it on
+#                         the crystal (11.2.1.11) less the same sleep without it, 32 KB of RAM
+#                         kept in both (11.2.1.1; table 90): typical, no maximum given
 
 # --- each wake: the temperature read -----------------------------------------------------------
 T_WAKE_S = 10.0         # s, a reading every 10 s
@@ -72,7 +75,7 @@ R_COIL = 22.0           # ohm +-10 %, TE PE014F02, coil code F02 (TE/Schrack PE 
 V_COIL_RATED = 2.2      # V, rated (same sheet)
 V_COIL_SET = 1.65       # V, set and reset voltage (same sheet)
 T_PULSE_S = 0.020       # s, the shortest energization (same sheet)
-T_COIL_REF_C = 23.0     # C, ASSUMPTION: the temperature the coil's figures are given at
+T_COIL_REF_C = 23.0     # C, the ambient temperature the coil's figures are given at (same sheet)
 ALPHA_CU = 0.00393      # 1/K, copper's temperature coefficient (IEC 60028)
 R_DRV = 1.05            # ohm, DRV8210 high side + low side, the larger of its packages (SLVSFY8B)
 I_DRV_SLEEP_UA = 0.055  # uA, DRV8210 in SOT563 (DRL) asleep, at most, VM 5 V, 27 C (SLVSFY8B, 7.5)
@@ -99,11 +102,11 @@ Q_GATE_N_NC = 7.0       # nC, AOS AO3400A, the N-channel at its gate, at 4.5 V, 
 I_DIV_FET_OFF_UA = 1.0  # uA, each of the two off, at most, 25 C: HL3401A at VDS 24 V (Rev 2.0),
 #                         AO3400A at 30 V (Rev 3.1); at the cells' voltage the sheets give nothing
 N_SAMPLES = 256         # samples a reading, added up by the SAADC's oversampling (the port)
-F_SAMPLES_HZ = 0.667e6  # samples a second: each acquired 1 us, twice the 0.5 us a source of
-#                         10 kOhm needs, and converted in 0.5 us (11.18.1)
+F_SAMPLES_HZ = 1e6 / 3.5  # samples a second: each acquired 3 us, as a source of 10 kOhm wants
+#                         (8.18.8, table 56), and converted in 0.5 us (11.18.1)
 I_ADC_UA = 1300.0       # uA, the SAADC at 2 Msps on the 32 MHz crystal: typical (11.2.1.8)
-T_DIV_ON_S = 0.001      # s, ASSUMPTION: the divider on for a reading: its settling, the samples
-#                         and the P-channel's turn-off through its 100 k
+T_DIV_ON_S = 0.0015     # s, ASSUMPTION: the divider on for a reading: its settling, 0.9 ms of
+#                         samples and the P-channel's turn-off through its 100 k
 V_CUT = 1.8             # V, where a coil pulse is cut
 C_OUT_WORST_UF = 13.6   # uF, the converter's output capacitor at 3.3 V at worst: 17.7 typical,
 #                         less its tolerance and 15 % for the cold (PARTS.md)
@@ -177,6 +180,7 @@ def main():
     # asleep
     rail.append(("asleep: System ON with GRTC on the crystal, all the RAM kept, typical",
                  I_SLEEP_UA))
+    rail.append(("the watchdog, running through the sleep, typical", I_WDT_UA))
 
     # the readings
     rail.append(("a reading every 10 s, awake 2 ms", I_RUN_MA * 1000 * T_AWAKE_S / T_WAKE_S))
@@ -288,11 +292,14 @@ def main():
     all_rail_ma = radio_rail_ma + max(I_LIGHT_MA, ring_ma + ring_light_ma)
     k_cold = 1 + ALPHA_CU * (T_COLD_C - T_COIL_REF_C)
     r_coil_cold_low = R_COIL * 0.9 * k_cold
-    i_coil_cold_ma = V_BAT_END / (r_coil_cold_low + R_DRV) * 1000
+    # the coil draws most where the PWM just drives it through the whole pulse: above, the PWM
+    # keeps the same average; below, the cells give less
+    v_full = V_COIL_RATED * (R_COIL + R_DRV) / R_COIL
+    i_coil_cold_ma = v_full / (r_coil_cold_low + R_DRV) * 1000
     peak_coil_ma = (i_coil_cold_ma + I_DRV_ON_MA
-                    + from_cells(I_RUN_MA + others_ma, V_BAT_END))
+                    + from_cells(I_RUN_MA + others_ma, v_full))
     peak_ma = max(peak_conv_ma, peak_coil_ma)
-    peak_both_ma = from_cells(all_rail_ma, V_BAT_END) + i_coil_cold_ma + I_DRV_ON_MA
+    peak_both_ma = from_cells(all_rail_ma, v_full) + i_coil_cold_ma + I_DRV_ON_MA
 
     # the coil at the cells' end, the coil's resistance at its lowest
     r_low = R_COIL * 0.9
@@ -311,7 +318,8 @@ def main():
 
     # one reading of the cells, and what holds the rail when a pulse stops the converter
     read_nc = (read_rail_uc + read_cells_uc) * 1000
-    hold_ms = C_OUT_WORST_UF * (V_RAIL - V_DD_MIN) / (I_RUN_MA + others_ma)
+    c_hold_uf = C_OUT_WORST_UF + N_RAIL_CAPS * C_RAIL_LEAST_UF
+    hold_ms = c_hold_uf * (V_RAIL - V_DD_MIN) / (I_RUN_MA + others_ma)
 
     out = []
     out.append("# NIC-Agni — the sums")
@@ -421,8 +429,8 @@ def main():
     out.append(f"| the rail: the processor running with the front light, the sensor and the "
                f"display at their most | {light_rail_ma:.1f} mA |")
     out.append(f"| the rail: the processor running with the alarm ringing, the piezo and its "
-               f"bridge, the light at {RING_LIGHT_PCT} %, the sensor and the display at their most | "
-               f"{ring_rail_ma:.1f} mA |")
+               f"bridge, the light at {RING_LIGHT_PCT} %, the sensor and the display at their "
+               f"most | {ring_rail_ma:.1f} mA |")
     out.append(f"| the converter's input from the cells, the larger, at {V_BAT_END} V | "
                f"{peak_conv_ma:.0f} mA |")
     out.append(f"| the same at {V_CONV_STOP} V, the lowest input the converter runs at | "
@@ -434,8 +442,10 @@ def main():
                f"{V_BAT_END} V | {from_cells(ring_rail_ma + I_TX_MAX_MA, V_BAT_END):.0f} mA |")
     out.append(f"| the same at {V_CONV_STOP} V | "
                f"{from_cells(ring_rail_ma + I_TX_MAX_MA, V_CONV_STOP):.0f} mA |")
-    out.append(f"| a coil pulse at −{abs(T_COLD_C):.0f} °C, coil −10 %, the bridge and the "
-               f"processor awake, from the cells | {peak_coil_ma:.0f} mA |")
+    out.append(f"| the coil's current at −{abs(T_COLD_C):.0f} °C, coil −10 %, at most, from "
+               f"{v_full:.1f} V up | {i_coil_cold_ma:.0f} mA |")
+    out.append(f"| that pulse, the bridge and the processor awake, from the cells at "
+               f"{v_full:.1f} V | {peak_coil_ma:.0f} mA |")
     out.append(f"| the peak, the coil, the radio and the light kept apart | "
                f"{peak_ma:.0f} mA |")
     out.append(f"| all at once, were they not kept apart | {peak_both_ma:.0f} mA |")
@@ -445,12 +455,11 @@ def main():
     out.append("| what | value |")
     out.append("|---|---|")
     out.append(f"| the divider on for a reading, {N_SAMPLES} samples at "
-               f"{F_SAMPLES_HZ / 1e6:g} Msps | {T_DIV_ON_S * 1000:.1f} ms |")
+               f"{F_SAMPLES_HZ / 1e6:.2f} Msps | {T_DIV_ON_S * 1000:.1f} ms |")
     out.append(f"| a reading's charge at {V_BAT_MAX} V: the divider, the gates and their "
                f"resistors, the ADC | {read_nc:.0f} nC |")
-    out.append(f"| the rail held by the converter's output capacitor alone, "
-               f"{C_OUT_WORST_UF} µF, from {V_RAIL} to {V_DD_MIN} V, the processor awake | "
-               f"{hold_ms:.0f} ms |")
+    out.append(f"| the rail held by its capacitors alone at their least, {c_hold_uf:.0f} µF, "
+               f"from {V_RAIL} to {V_DD_MIN} V, the processor awake | {hold_ms:.0f} ms |")
     out.append(f"| a coil pulse, the shortest | {T_PULSE_S * 1000:.0f} ms |")
     out.append(f"| a pulse cut at {V_CUT} V, above the converter's highest stop, "
                f"{V_CONV_STOP_MAX} V | {(V_CUT - V_CONV_STOP_MAX) * 1000:.0f} mV over it |")

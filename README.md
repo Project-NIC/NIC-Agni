@@ -70,7 +70,7 @@ program too; the phone or the gateway may lock or limit them. On a Zigbee networ
 sleepy end device: it asks its parent for messages every few seconds, and reports as the gateway
 sets it, Zigbee's own way; on Thread it is a sleepy Matter device, joined by the setup code that its
 display shows as a QR code; a unit on no network uses none of it. The box cannot be used for a
-trick: opening the cells' cover, low cells or a new start leave the output off, and the clock runs
+trick: opening the cells' cover, empty cells or a new start leave the output off, and the clock runs
 on through a change of cells. Every such event is kept with its time.
 
 ## Where to find what

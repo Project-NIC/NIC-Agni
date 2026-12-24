@@ -170,11 +170,12 @@ static void line_on(uint32_t pin, bool on)
  * System OFF and a soft reset, and every other reset clears it (8.11; 5.8.10, table 22). At each
  * setting the base goes to a ring of records in the RRAM, the port's own, and a mark to
  * GPREGRET[1], which only a cold boot clears (table 22); GPREGRET[0] is left to Zephyr. The clock
- * is kept where the mark is there, a record is whole, and the start was a wake from System OFF or
- * a soft reset alone (RESETREAS, 5.8.11.1). A watchdog's reset loses it. The crystal's accuracy is
- * not given (Fanstel BM20C Product Specifications v1.00): open. */
+ * is kept where the mark is there, a record is whole, and the start was a wake from System OFF,
+ * the USB cable's too, or a soft reset alone (RESETREAS, 5.8.11.1). A watchdog's reset loses it.
+ * The crystal's accuracy is not given (Fanstel BM20C Product Specifications v1.00): open. */
 #define KEPT_MARK 0xA5u
-#define KEEP_REASONS (RESET_RESETREAS_OFF_Msk | RESET_RESETREAS_GRTC_Msk | RESET_RESETREAS_SREQ_Msk)
+#define KEEP_REASONS (RESET_RESETREAS_OFF_Msk | RESET_RESETREAS_GRTC_Msk \
+                      | RESET_RESETREAS_VBUS_Msk | RESET_RESETREAS_SREQ_Msk)
 #define CHECK_MARK 0x41474E49u
 #define UNIT 16u                /* the RRAM's word, 128 bits (11.17.1) */
 #define RING_AT 0xB000u         /* in the area, after the core's regions */
@@ -434,10 +435,11 @@ bool port_opt3001(uint16_t *lux)
 /* --- the cells through their divider, on AIN0 ------------------------------------------------- */
 
 /* The SAADC on its internal 0.9 V reference at gain 2/5, 2.25 V full scale for the divider's
- * 1.8 V at most (PRINCIPLE.md, The supply); 14 bits; acquired for 1 us, twice what a source of
- * 10 kOhm needs, the divider giving 5 kOhm (11.18.1). The input's 735 kOhm, a typical figure
- * (11.18.1), loads the lower 10 kOhm: the cells are 2.0136 times the input. The driver takes the
- * 256 samples in a burst (nrfx_saadc.h); its offset is calibrated each time it starts. */
+ * 1.8 V at most (PRINCIPLE.md, The supply); 14 bits; acquired for 3 us, what a source of 10 kOhm
+ * needs (8.18.8, table 56; 11.18.1 gives 0.5 us), the divider giving 5 kOhm. The input's
+ * 735 kOhm, a typical figure (11.18.1), loads the lower 10 kOhm: the cells are 2.0136 times the
+ * input. The driver takes the 256 samples in a burst (nrfx_saadc.h); its offset is calibrated
+ * each time it starts. */
 #define FULL_UV 2250000u
 #define DIVIDER_X10000 20136u
 
@@ -459,7 +461,7 @@ static void adc(bool on, nrf_saadc_oversample_t over)
     (void)nrfx_saadc_init(DT_IRQ(DT_NODELABEL(adc), priority));
     nrfx_saadc_channel_t ch = NRFX_SAADC_DEFAULT_CHANNEL_SE(NRFX_ANALOG_EXTERNAL_AIN0, 0);
     ch.channel_config.gain = NRF_SAADC_GAIN2_5;
-    ch.channel_config.acq_time = 7;  /* (7 + 1) x 125 ns, CH[0].CONFIG.TACQ */
+    ch.channel_config.acq_time = 23;  /* (23 + 1) x 125 ns, CH[0].CONFIG.TACQ */
     (void)nrfx_saadc_channel_config(&ch);
     (void)nrfx_saadc_simple_mode_set(1u, NRF_SAADC_RESOLUTION_14BIT, over, NULL);
     (void)nrfx_saadc_offset_calibrate(NULL);
@@ -502,7 +504,7 @@ uint16_t port_cells_radio_mv(void)
  * SLVSFY8B; calc/budget.py), worked out again from each sample of the cells under the load, and
  * the pulse cut below 1.8 V. Both inputs low at the end: the coil's current goes back to the
  * cells, and the bridge sleeps. Zephyr's driver holds a channel at 0 or 100 % by its pin. */
-#define PULSE_MS 20u        /* PRINCIPLE.md, The supply */
+#define PULSE_MS 20u        /* the shortest TE allows: the loop gives 20 to 21 ms */
 #define COIL_MV 2200u       /* the coil's rated voltage */
 #define R_COIL 2200u        /* 0.01 ohm */
 #define R_BRIDGE 105u
@@ -532,7 +534,7 @@ bool port_relay(bool on)
     uint32_t least = UINT32_MAX;
     bool cut = false;
     const uint32_t from = port_ms();
-    while (port_ms() - from < PULSE_MS) {
+    while (port_ms() - from <= PULSE_MS) {
         const uint32_t mv = cells_now();
         least = mv < least ? mv : least;
         if (mv < CUT_MV) {
@@ -1288,6 +1290,12 @@ void port_kick(void) { k_sem_give(&wake); }
  * to try on the unit. */
 #define CABLE_MS 200u
 
+/* Once the cable is out, the polarity guard opens as its gate falls through R1, 10 kOhm, with the
+ * 4.7 uF at the module's VBUS (BOARD.md): 52 ms a time constant at the most. Until then the guard's
+ * body diode feeds the unit, and the cells would read its drop lower: the core hears of it, and
+ * tests them, once the gate is down. */
+#define GUARD_MS 500u
+
 static bool cable;
 bool port_cable(void) { return cable; }
 
@@ -1348,8 +1356,12 @@ int main(void)
             agni_wake(AGNI_LID);
         }
         if (usb_cable() != cable) {
-            cable = !cable;
-            agni_wake(AGNI_CABLE);
+            if (cable)
+                k_msleep(GUARD_MS);
+            if (usb_cable() != cable) {
+                cable = !cable;
+                agni_wake(AGNI_CABLE);
+            }
         }
         if (lid_sleep && !cable) {
             reset_held(false);

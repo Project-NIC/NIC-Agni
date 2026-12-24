@@ -27,8 +27,9 @@ takes a new number; the frame stays. The cable carries the same frames
   characteristic written to the unit d6f30002-…, the one notified from it d6f30003-…, the rest of
   the UUID the same.
 - **A frame is at most 20 B,** so that it passes on any phone with Bluetooth 4.0: there an
-  attribute's value carries 20 B, the default ATT MTU of 23 B less 3 (the Bluetooth Core
-  Specification; written from memory, **to read**).
+  attribute's value carries 20 B, the default ATT MTU of 23 B (the Bluetooth Core Specification
+  5.4, Vol 3, Part G, table 5.1) less the 3 B of the opcode and the handle (Part F, tables 3.32 and
+  3.38).
 - **Numbers are little-endian,** as in the boot log.
 
 ## The frame
@@ -185,15 +186,17 @@ keeps the same bytes, and byte 0 names their layout.
   within its 2 minutes. The connection lasts while frames come, and ends 2 minutes after the last,
   when the page disconnects, or 10 minutes after the window opened, whatever comes; another window
   wants another hold at the unit. A page left open thus costs no more than one window; a window at
-  its ceiling every day would more than double a unit's draw
-  ([`calc/out/numbers.md`](calc/out/numbers.md#the-phone-window-at-its-most)).
+  its ceiling every day would double a unit's draw
+  ([`calc/out/numbers.md`](calc/out/numbers.md#the-phone-window-at-its-most)). A phone that connects
+  and writes nothing is let go as the window ends.
 - **The unit advertises only while the window is open,** connectable, as "Agni" with the
-  service's UUID, every 80 to 100 ms; the address is the module's own.
-- **The connection idles between frames:** the unit asks the phone, by Bluetooth LE's connection
-  parameter update, for a long interval between frames and a short one while they come. The data are
-  small, the whole settings 182 B in 11 frames and their end, so what costs is the idle connection,
-  not the transfer. The intervals, and whether Chrome on Android and Windows grants them, are
-  **open**.
+  service's UUID, every 80 to 100 ms, and again once a phone has left; the address is the module's
+  own.
+- **The connection idles between frames,** at the interval the phone chose. The data are small, the
+  whole settings 182 B in 11 frames and their end, so what costs is the idle connection, not the
+  transfer: the unit is to ask the phone, by Bluetooth LE's connection parameter update, for a long
+  interval between frames and a short one while they come. That is not built; the intervals, and
+  whether Chrome on Android and Windows grants them, are **open**.
 
 ## Over the cable
 
@@ -216,11 +219,12 @@ keeps the same bytes, and byte 0 names their layout.
 ## The updates
 
 - **Command 1 restarts the unit into its loader, MCUboot,** after a signed command alone, 200 ms
-  after the unit's end to it. Over the cable the page then writes both programs to MCUboot's serial
-  recovery, which waits 3 s for them with the cable in: SMP in base64 lines, as MCUboot's
-  `boot_serial.c` reads them, image 1 into the first slot and image 2 into the second, in either
-  order, then MCUboot's restart ([`BM20E.md`](BM20E.md#the-port)). A program comes over the cable
-  alone, never over Bluetooth ([`WHY.md`](WHY.md#the-link-to-the-phone)).
+  after the unit's end to it, the relay reset first, as an update broken off would leave the unit
+  there. Over the cable the page then writes both programs to MCUboot's serial recovery, which
+  waits 3 s for them with the cable in: SMP in base64 lines, as MCUboot's `boot_serial.c` reads
+  them, image 1 into the first slot and image 2 into the second, in either order, then MCUboot's
+  restart ([`BM20E.md`](BM20E.md#the-port)). A program comes over the cable alone, never over
+  Bluetooth ([`WHY.md`](WHY.md#the-link-to-the-phone)).
 
 ## The events' log
 
@@ -256,4 +260,5 @@ n=43 utc=2026-12-15T06:20:00Z event=output_off
 
 ## Open
 
-- how long PBKDF2's 600 000 rounds take on a slow phone.
+- how long PBKDF2's 600 000 rounds take on a slow phone,
+- the connection's intervals, asked for by the unit: not built.

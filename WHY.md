@@ -17,7 +17,7 @@ Every figure names its maker's document.
 - **Wi-Fi, and a web server in the unit** — on cells, what Wi-Fi costs is listening, not reaching
   through walls. With Wi-Fi 6's agreed wake times (TWT), Nordic's nRF7002 averages 18.2 µA when it
   wakes once a day and 29.5 µA once a minute; asking every 10 s, as Zigbee asks every 7.5 s, works
-  out at some 86 µA, against 6 µA on the rail for all of the unit's asking over Zigbee
+  out at some 86 µA, against 4.4 µA on the rail for all of the unit's asking over Zigbee
   (`calc/out/numbers.md`). Listening to the router's beacons instead takes 0.34 to 3.47 mA (Nordic,
   nRF7002 Product Specification, the electrical specification). The saving is also the router's
   to give: it sets the channel, the beacons, the security and whether it offers TWT at all, which a
@@ -26,8 +26,9 @@ Every figure names its maker's document.
   802.11ah, below 1 GHz), wants its own access point: one more box beside the router, as a Zigbee
   gateway is. A Wi-Fi chip fitted and kept off would cost only its own sleep current, not read; it
   would suit a special version alone, and none is planned.
-- **Zigbee, Thread to the phone** — no phone has them; Zigbee serves the network instead
-  ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)).
+- **Zigbee, Thread to the phone** — no phone found has Zigbee, and only some have a Thread radio,
+  such as Apple's iPhone 15 Pro (Apple's list of its technical specifications); a web page reaches
+  neither. They serve the network instead ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)).
 - **NFC** — an iPhone reads NFC only through an app, and Web NFC exists only in Chrome on Android.
 - **IP over Bluetooth LE** (IPSP, RFC 7668), so that the unit could serve its page — Android, iOS
   and Windows do not support it. The installed page does the same: the page lives in the phone,
@@ -114,8 +115,7 @@ own LCD controller.
   stock, and a glass made to order is a custom part.
 - **E-paper** — the panels found work from 0 to 50 °C, such as Good Display's GDEY0154D67 (its
   sheet, Revision 1.0, 7-2). Its GDEM0154D67WT works from −25 to 50 °C, but its refresh is given
-  only at +25 °C, and it draws 3.2 mA typical at −15 °C (its sheet, Revision 1.0). Left by the
-  owner.
+  only at +25 °C, and it draws 3.2 mA typical at −15 °C (its sheet, Revision 1.0).
 - **A graphic STN module with its charge pump** — Newhaven's NHD-C12865AR, NHD-C12864WC,
   NHD-C12864WO, NHD-C128128BZ, NHD-C160100DiZ and NHD-C12864KGZ draw 0.1–2 mA (Newhaven's
   sheets): always showing, some 14 Ah a year at 1 mA. The NHD-C12864KGZ, lit, would want the
@@ -181,8 +181,11 @@ own LCD controller.
 - **A diode alone from USB** — USB's 5 V would flow through the polarity guard into the cells,
   its channel conducting both ways while its gate is at ground; cells that are not rechargeable
   must not be charged. Its gate on USB's 5 V shuts it.
+- **100 kΩ from the guard's gate to ground** — with the 4.7 µF at the processor's VBUS the gate
+  would take over a second to fall once the cable is out, the unit living on the guard's diode
+  meanwhile; 10 kΩ take some 0.15 s, and their 0.5 mA are USB's.
 - **A Schottky as D1** — its smaller drop is not needed, the converter taking anything from
-  1.8 V; its reverse current, which flows through the guard's 100 kΩ all the time the cable is
+  1.8 V; its reverse current, which flows through the guard's 10 kΩ all the time the cable is
   out, is larger than a silicon rectifier's.
 - **A regulator from USB onto 3.3 V** — two supplies on one rail: TI does not say whether the
   converter's output passes current back to its input, and so to the cells, and the relay's
@@ -203,7 +206,7 @@ own LCD controller.
 - **One Samsung CL31A107MQHNNNE, 100 µF, 6.3 V, as the filter capacitor** — some 50 µF are left
   at 3 V (Samsung's data sheet, version 5.0, DC bias), and Samsung guarantees only 50 MΩ·µF, so
   0.5 MΩ for 100 µF at the rated voltage after 60–120 s, some 12.6 µA (Samsung's specification).
-  Two of the 22 µF parts at the converter's input hold the PWM's ripple to some 34 mV, and the
+  Two of the 22 µF parts at the converter's input hold the PWM's ripple to some 21 mV, and the
   list has one part fewer.
 - **A polymer or a hybrid polymer electrolytic as the filter capacitor** — it carries the relay's
   20 ms pulse no better than the ceramic: the largest found, TDK's B40910 at 1800 µF, would drop
@@ -260,8 +263,6 @@ own LCD controller.
   against that guarantee takes a dozen parts; the processor's sleep and the events' log do the same.
   Nor would taking the cells out reset it: the capacitors on the cells' line would hold it for
   minutes.
-- **The processor's Shutdown while the cells are empty** — it would stop the display's VCOM while
-  the display stays powered.
 
 ## The relay
 
@@ -290,7 +291,7 @@ own LCD controller.
 
 - **A reading every second** — it would draw as much as the sleep itself; a room changes over
   minutes.
-- **A reading once a minute, set in the menu** — it would save some 1 µA of the cells' 30 µA, and an
+- **A reading once a minute, set in the menu** — it would save some 1 µA of the cells' 37 µA, and an
   open window wants frequent readings.
 - **An NTC beside a 0.1 % resistor** — read as a ratio of the supply it needs no reference, but
   with a 10 kΩ NTC at ±1 % and B at ±1 % (Murata NCP15XH103F03RC, its sheet not read) the sums gave

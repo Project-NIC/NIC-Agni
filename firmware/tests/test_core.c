@@ -92,6 +92,18 @@ static void new_cells(void)
     cells_start(0);
 }
 
+/* Good cells put in through the whole unit: the cover off and back on. */
+static void good_cells(void)
+{
+    host.cells_mv = 3200;
+    host.radio_mv = 3190;
+    host.pulse_mv = 3100;
+    host.lid = true;
+    agni_wake(AGNI_LID);
+    host.lid = host.asleep = false;
+    agni_wake(AGNI_LID);
+}
+
 /* The time goes on by s seconds: the clock and the unit's own running time together. */
 static void go(uint32_t s)
 {
@@ -401,11 +413,11 @@ int main(void)
     CHECK(cells_state() == CELLS_STRONG && !host.relay);
     CHECK(cells_own().rest_mv == 3200 && cells_own().coil_mv == 3100);
     CHECK(cells_own().mohm > 300 && cells_own().mohm < 2000);
-    host.radio_mv = 2100;                 /* bad under the radio's load: no pulse follows */
+    host.radio_mv = 2100;                 /* bad under the radio's load: the reset alone follows */
     pulses = host.pulses;
     new_cells();
     regulate_start(at(0));
-    CHECK(cells_state() == CELLS_BAD && cells_spent() && host.pulses == pulses);
+    CHECK(cells_state() == CELLS_BAD && cells_spent() && host.pulses == pulses + 1);
     host.radio_mv = 3190;                 /* 3.2 V falling to 2.5 V under the coil: bad */
     host.pulse_mv = 2500;
     new_cells();
@@ -654,6 +666,8 @@ int main(void)
     CHECK(host.sent[from][0] == 4 && host.sent[from][3] == 1);
     to_unit(1, 20, 0, NULL, 0);
     CHECK(host.sent[from + 1][0] == 4 && host.sent[from + 1][3] == 5);
+    to_unit(2, 20, 0, s, 17);             /* nor is a part of an item not known */
+    CHECK(host.sent[from + 2][0] == 4 && host.sent[from + 2][3] == 5);
 
     /* a new password, then the old key is a wrong try; three lock the window for 10 min */
     uint8_t password[48];
@@ -726,6 +740,25 @@ int main(void)
     go(1);
     frames_tick();
     CHECK(!host.window);
+
+    /* command 1 while it heats: the loader waits as long as an update broken off leaves it, so
+     * the relay is reset first and nothing switches it on again */
+    const int16_t room_was = host.room_centi;
+    host.room_centi = 400;
+    frames_open();
+    agni_wake(AGNI_TICK);
+    CHECK(host.relay);
+    from = host.frames;
+    to_unit(1, 8, 0, NULL, 0);
+    CHECK(gathered(from, 8, item, sizeof item) == 37);
+    from = host.frames;
+    const uint8_t to_loader = 1;
+    signed_write(7, &to_loader, 1, password, item + 21, 0);
+    CHECK(taken(from, 7, &to_loader, 1) && host.loader && !host.relay);
+    agni_wake(AGNI_TICK);
+    CHECK(!host.relay);
+    frames_closed();
+    host.room_centi = room_was;
 
     /* the display: the whole screen at the start, then only the written that change */
     agni_factory_reset();
@@ -1166,7 +1199,7 @@ int main(void)
     agni_settings_write(s);
 
     /* the alarms: Monday to Friday at 6:00, Saturday and Sunday at 8:00, Prague's time; the clock's
-     * alarm A at the nearer; the front light blinks at 10 %; a press snoozes the ring for 10
+     * one wake at the nearer; the front light blinks at 10 %; a press snoozes the ring for 10
      * minutes and does nothing else, a press held 2 s stops it; with the snooze off a press stops
      * it; 10 minutes at most */
     const uint32_t mon6 = 850539600u;              /* 2026-12-14, a Monday, 06:00 local */
@@ -1703,6 +1736,86 @@ int main(void)
     host.asleep = false;
     agni_wake(AGNI_LID);
     CHECK(!cells_spent() && !host.asleep);
+
+    /* never asleep with the relay switched on. Heating on the cable, its cells run down, the cable
+     * out: the relay reset first, once a minute while the pulses are cut, and only then asleep */
+    const int16_t warm = host.room_centi;
+    host.room_centi = 400;
+    agni_wake(AGNI_TICK);
+    host.cable = true;
+    agni_wake(AGNI_CABLE);
+    agni_wake(AGNI_TICK);
+    CHECK(host.relay);
+    host.radio_mv = 1900;
+    host.cut = true;
+    host.cable = false;
+    agni_wake(AGNI_CABLE);
+    CHECK(cells_state() == CELLS_BAD && host.relay && !host.asleep);
+    pulses = host.pulses;
+    go(50);
+    agni_wake(AGNI_TICK);
+    CHECK(host.pulses == pulses);
+    host.cut = false;
+    go(10);
+    agni_wake(AGNI_TICK);
+    CHECK(host.pulses == pulses + 1 && !host.relay && host.asleep);
+    host.asleep = false;                  /* a restart takes bad back: no pulse, asleep */
+    agni_wake(AGNI_START);
+    CHECK(cells_state() == CELLS_BAD && host.pulses == pulses + 1 && host.asleep);
+
+    /* the cable out with the relay reset: the cells pass the radio's load, and the first switching
+     * on finds them bad */
+    good_cells();
+    host.room_centi = 3000;
+    agni_wake(AGNI_TICK);
+    host.cable = true;
+    agni_wake(AGNI_CABLE);
+    host.cable = false;
+    agni_wake(AGNI_CABLE);
+    CHECK(!host.relay && !cells_spent());
+    host.pulse_mv = 2500;
+    host.room_centi = 400;
+    agni_wake(AGNI_TICK);
+    CHECK(cells_state() == CELLS_BAD && !host.relay && host.asleep);
+
+    /* a restart while it heats, the cells failing under the radio's load */
+    good_cells();
+    agni_wake(AGNI_TICK);
+    CHECK(host.relay);
+    host.radio_mv = 2050;
+    agni_wake(AGNI_START);
+    CHECK(cells_state() == CELLS_BAD && !host.relay && host.asleep);
+    good_cells();
+
+    /* the cover off while it heats: the reset's dip is the old cells', and new ones do not start
+     * as weak for it */
+    agni_wake(AGNI_TICK);
+    CHECK(host.relay && cells_state() == CELLS_STRONG);
+    host.pulse_mv = 2200;
+    host.lid = true;
+    agni_wake(AGNI_LID);
+    CHECK(!host.relay && host.asleep);
+    host.pulse_mv = 3100;
+    host.lid = host.asleep = false;
+    agni_wake(AGNI_START);
+    CHECK(cells_state() == CELLS_STRONG && !host.asleep);
+
+    /* that reset cut: awake and tried again at each tick, asleep only once one is whole */
+    agni_wake(AGNI_TICK);
+    CHECK(host.relay);
+    host.cut = true;
+    host.lid = true;
+    agni_wake(AGNI_LID);
+    CHECK(host.relay && !host.asleep);
+    go(10);
+    agni_wake(AGNI_TICK);
+    CHECK(host.relay && !host.asleep);
+    host.cut = false;
+    go(10);
+    agni_wake(AGNI_TICK);
+    CHECK(!host.relay && host.asleep);
+    good_cells();
+    host.room_centi = warm;
 
     /* a start with the front off, made with the cable in alone: the relay reset, the core asleep,
      * the window on the cable, the cells not tested; the cable out, the window ends */

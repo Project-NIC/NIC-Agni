@@ -7,12 +7,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Every start resets the relay first, but with the cells empty or bad; so does the cover put
- * back, as the cells' test repeats. With the cells empty the relay is reset while it still can,
- * then they sleep; with them bad nothing more is pulsed. */
+/* Every start resets the relay first, but where the log holds the cells empty or bad, as the relay
+ * was reset before that was written; so does the cover put back, as the cells' test repeats. */
 void regulate_start(uint32_t now);
-/* The cover taken off: the relay reset while the cells are still in, and off until it is back. */
-void regulate_lid(uint32_t now);
+/* The cells empty or bad: the relay reset while it still can, after a cut pulse once a minute until
+ * one is whole; then their event is written and the unit may sleep. */
+void regulate_spent(uint32_t now);
+/* The cover taken off: the relay reset while the cells are still in, and off until it is back; the
+ * same before the loader, off until the next start. False where the pulse was cut. */
+bool regulate_lid(uint32_t now);
 /* The hysteresis is even about the set temperature, by 0.1 C: the heating starts at the set
  * temperature less it or below, stops at the set temperature plus it or above. may_switch is
  * false for a thermometer; window_on where the open window is switched on. */

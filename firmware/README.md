@@ -37,8 +37,8 @@ Matter SDK's (its `scripts/setup/requirements.build.txt` and `requirements.nrfco
 fetched once (some 3 GB on disk), never kept here; it reports the sizes:
 
 ```
-tools/ncs.sh <folder4>
-make image-bm20e image-bm20e-matter NCS=<folder4>
+tools/ncs.sh <folder>
+make image-bm20e image-bm20e-matter NCS=<folder>
 ```
 
 ## What is filled
@@ -51,25 +51,26 @@ make image-bm20e image-bm20e-matter NCS=<folder4>
   about the set temperature, the relay reset at a start, the output off by hand, the open window,
   the daily test pulse, what runs for a time counted in the unit's own seconds, not by the clock;
   the sensor's fault, the last reading kept once and the output off after three; cooling, the
-  heating turned over; the cells: the test at a start, their states, the relay reset while empty
-  cells still can, their own values taken anew after every opening of the cover, every pulse's dip,
-  the headroom as a share of their own, the values that are open held as figures that only let the
-  logic run; the events' log, its records in the flash's ring and its text for the phone; the boot
-  log by NIC-SDK's `bootlog/`, each start's record at its beginning, when whole and at the run's
-  end, a fault's reason and address kept in RAM through the restart that follows; the settings'
-  copies in the flash with the password's key; the phone's frames, their reads, the signed writes
-  and the window; the display, its screens and the menu, the buttons' holds and repeats, the frost's
-  heat when off, the front light and the blink, the function button's raise and the gateway's hold,
-  the fonts made by `tools/font.py` from DejaVu Sans; the alarms, the clock's alarm A at the nearer,
-  the ring stopped by a press or after 10 minutes; the network's items, the gateway's writes and the
-  reports, Z and its copy; a Bluetooth listener's advertisement in BTHome v2, once a minute and at
-  once where the set temperature, the output or the cells' low changed, sent three times by each
-  port; DCF77, its hours and its decoding; the reset button's hold, with the front off too; joining
-  a network and leaving it; the BM20E's port, the processor's side, Zigbee's radio, the two programs
-  swapped by MCUboot at a change of network, and Thread's radio with Matter and its data model
-  (`agni.zap`), the time and the zone from Matter's Time Synchronization; Identify, which blinks the
-  display, on every radio; the setup code on the display at Thread's joining, its QR code by
-  `core/qr.c`; On or Off to the bound devices on every radio.
+  heating turned over; the cells: the test at a start, their states, the relay reset before the
+  unit sleeps, whether the cover is off or the cells are empty or bad, their own values taken anew
+  after every opening of the cover, every pulse's dip, the headroom as a share of their own, the
+  values that are open held as figures that only let the logic run; the events' log, its records in
+  the flash's ring and its text for the phone; the boot log by NIC-SDK's `bootlog/`, each start's
+  record at its beginning, when whole and at the run's end, a fault's reason and address kept in
+  RAM through the restart that follows; the settings' copies in the flash with the password's key;
+  the phone's frames, their reads, the signed writes and the window; the display, its screens and
+  the menu, the buttons' holds and repeats, the frost's heat when off, the front light and the
+  blink, the function button's raise and the gateway's hold, the fonts made by `tools/font.py` from
+  DejaVu Sans; the alarms, one wake at the nearer, the ring stopped by a press or after 10 minutes;
+  the network's items, the gateway's writes and the reports, Z and its copy; a Bluetooth listener's
+  advertisement in BTHome v2, once a minute and at once where the set temperature, the output or
+  the cells' low changed, sent three times by each port; DCF77, its hours and its decoding; the
+  reset button's hold, with the front off too; joining a network and leaving it; the BM20E's port,
+  the processor's side, Zigbee's radio, the two programs swapped by MCUboot at a change of network,
+  and Thread's radio with Matter and its data model (`agni.zap`), the time and the zone from
+  Matter's Time Synchronization; Identify, which blinks the display, on every radio; the setup code
+  on the display at Thread's joining, its QR code by `core/qr.c`; On or Off to the bound devices on
+  every radio.
 - **Empty:** on Thread, the schedule T, which Matter's SDK does not keep (`../BM20E.md`, Open).
 - **The USB cable:** the port tells the core that it is in (`port_cable`, `AGNI_CABLE`); the core
   judges no cells meanwhile and opens the phone's window on it, and with the front off the port

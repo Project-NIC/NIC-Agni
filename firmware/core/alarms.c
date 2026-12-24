@@ -1,6 +1,6 @@
 /* The two alarms (PRINCIPLE.md, The settings): each rings on its days at its local time until a
  * button is pressed, 10 minutes at most; a press snoozes it where the snooze is set, and it rings
- * again so many minutes on. The clock's alarm A holds the nearer of the alarms and the snooze,
+ * again so many minutes on. The port's one wake holds the nearer of the alarms and the snooze,
  * planned again at every reading, so that a change of the settings, the clock, the zone or summer
  * time follows within 10 s. None rings while the clock is lost. */
 #include "alarms.h"

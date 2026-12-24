@@ -54,34 +54,39 @@ straight. A USB cable takes the cells' place, with them in or out (below).
   1.73–1.77 V and stops 90–110 mV lower, at 1.62–1.68 V; it draws at most 1 µA itself (TI
   TPS63900, SLVSET3D, 6.5).
 - **USB runs the unit, its cells in or not:** a diode, D1, takes USB's 5 V onto the cells' line
-  behind the polarity guard, where the converter and the relay's bridge are fed. USB gives 5.25 V at
-  most (USB 2.0, table 7-7); the converter takes 5.5 V and the bridge 11 V ([`PARTS.md`](PARTS.md)).
-  USB's 5 V goes to the guard's gate too, which 100 kΩ hold at ground in place of a wire: with the
-  cable in, the gate stands above the source by D1's drop, so the guard is off and its body diode
-  reversed, and nothing flows into the cells but the guard's leakage, at most 1 µA; without it the
-  gate is at ground as before, and the 100 kΩ carry nothing. Once the cable is out, the gate falls
-  through the 100 kΩ, the guard's body diode carrying the unit meanwhile. D1 is a silicon rectifier,
-  MDD's M7, the 1N4007 in SMA: its drop, 1.1 V at most at 1 A and some 0.9 V at the 0.25 A of the
-  converter and the coil together, leaves 3.65 V at the least on the line (MDD's M1–M7 sheet, Rev
-  2025A5, the table and figure 3). While the cable is out the cells stand reversed across D1, and
-  its reverse current flows through the 100 kΩ to ground all the time: typically under 0.1 µA at 25
-  °C and under 0.5 µA at 75 °C from 50 V up (figure 2), at most 5 µA at its 1000 V and 25 °C (the
-  table); at the cells' 3.6 V not given, measured on the first unit. Two 5.1 kΩ on CC1 and CC2 make
-  the unit a sink, so that a cable with USB-C at both ends gives its 5 V (USB Type-C specification,
-  Rd); the unit asks for no more. Against static, as Nordic asks for a connector that may meet it
-  (its datasheet v1.0, the reference circuitry): Hongjiacheng's H5VUT2U on D+ and D−, 0.6 pF a
-  line, standing off 5.0 V against the lines' 3.6 V at most (its sheet, ESD-NOV.2023-A1); and its
-  SMF5.0A from VBUS to ground, standing off 5 V and breaking down at 6.4–7 V, above USB's 5.25 V,
-  clamping 9.2 V at 21.7 A (Hongjiacheng's SMF sheet, Rev 2.2). Its 400 µA at 5 V (the same
-  sheet) are USB's, drawn only with the cable in; without it nothing stands across it. What
-  reaches the processor's VBUS, 6.0 V at most (table 93), and the converter in a strike is not
-  given.
+  behind the polarity guard, where the converter and the relay's bridge are fed. USB gives 5.5 V at
+  most (USB 2.0, its ECN *VBUS Max Limit*); the converter takes 5.5 V and the bridge 11 V
+  ([`PARTS.md`](PARTS.md)). USB's 5 V goes to the guard's gate too, which R1, 10 kΩ, holds at
+  ground in place of a wire: with the cable in, the gate stands above the source by D1's drop, so
+  the guard is off and its body diode reversed, and nothing flows into the cells but the guard's
+  leakage, at most 1 µA; without it the gate is at ground as before, and R1 carries nothing. Once
+  the cable is out, the gate falls through R1, with the 4.7 µF at the processor's VBUS (below) in
+  some 0.15 s, the guard's body diode carrying the unit meanwhile. D1 is a silicon rectifier, MDD's
+  M7, the 1N4007 in SMA: its drop, 1.1 V at most at 1 A and some 0.9 V at the 0.25 A of the
+  converter and the coil together, leaves 3.65 V at the least on the line from a port's 4.75 V (USB
+  2.0, table 7-7; MDD's M1–M7 sheet, Rev 2025A5, the table and figure 3). While the cable is out
+  the cells stand reversed across D1, and its reverse current flows through R1 to ground all the
+  time: typically under 0.1 µA at 25 °C and under 0.5 µA at 75 °C from 50 V up (figure 2), at most
+  5 µA at its 1000 V and 25 °C (the table); at the cells' 3.6 V not given, measured on the first
+  unit. The line's three capacitors of 22 µF charge through D1 as the cable goes in, where USB 2.0
+  lets a device show 10 µF without limiting the rush (7.2.4.1): what a port makes of it is
+  **open**, tried on the first unit. The processor's VBUS is fed through 2.2 Ω with 4.7 µF to
+  ground, as Nordic's reference circuit has it (its datasheet v1.0, figure 189, table 88). Two
+  5.1 kΩ on CC1 and CC2 make the unit a sink, so that a cable with USB-C at both ends gives its 5 V
+  (USB Type-C specification, Rd); the unit asks for no more. Against static, as Nordic asks for a
+  connector that may meet it (its datasheet v1.0, the reference circuitry): Hongjiacheng's H5VUT2U
+  on D+ and D−, 0.6 pF a line, standing off 5.0 V against the lines' 3.6 V at most (its sheet,
+  ESD-NOV.2023-A1); and its SMF5.0A from VBUS to ground, standing off 5 V and breaking down at
+  6.4–7 V, above USB's 5.5 V, clamping 9.2 V at 21.7 A (Hongjiacheng's SMF sheet, Rev 2.2). Its
+  400 µA at 5 V (the same sheet) are USB's, drawn only with the cable in; without it nothing stands
+  across it. What reaches the processor's VBUS, 6.0 V at most (table 93), and the converter in a
+  strike is not given.
 - **The firmware knows the cable** by its 5 V, through the processor's USB regulator
   ([`BM20E.md`](BM20E.md#the-port)): while it is in, the cells are not judged, weak, empty and bad
-  not holding, and their test comes again as it goes, where the front is on; the coil's PWM takes
-  its share from the line the divider reads, USB's 5 V less D1's drop, as it takes it from the
-  cells without the cable. The phone's window is on the cable while it is in
-  ([The phone](#the-phone)).
+  not holding, and their test comes again half a second after it goes, the guard conducting by
+  then, where the front is on; the coil's PWM takes its share from the line the divider reads,
+  USB's 5 V less D1's drop, as it takes it from the cells without the cable. The phone's window is
+  on the cable while it is in ([The phone](#the-phone)).
 - **With the cable in the unit stays awake, the front off too,** as the cable lies behind the
   cells' cover: its relay reset and its display off as with the front off, but the cable's window
   and the reset button served. The cable wakes the processor from System OFF, as a start (Nordic's
@@ -111,22 +116,23 @@ straight. A USB cable takes the cells' place, with them in or out (below).
   they are out: the relay's bridge's inputs take up to 5.75 V whatever its VM is (SLVSFY8B 7.1) and
   are low asleep; the cells' divider is off, and on it gives its pin half the cells at most; the
   N-channel MOSFET at its gate takes the pin on its gate alone.
-- **The peak:** the coil, the radio sending and the front light are kept apart, so the cells see the
-  largest of three. On the converter, the processor running with the radio sending at +8 dBm, 10.9
-  mA typical and no maximum given (Nordic's datasheet v1.0, 11.2.1.6), or with the front light, and
-  the sensor and the display at their most, take some 23 mA of the rail at most; from the cells some
-  42 mA at 2.1 V and 55 mA at 1.62 V, the lowest input the converter runs at. Its input is limited
-  to 100 mA, typical alone, no tolerance given (SLVSET3D 6.5, 7.3.4), which also keeps the cells
-  from a rush at start; the radio and the light at once would take some 81 mA at 1.62 V, too near
-  it. The alarm ringing, the piezo and its bridge at their most, is not kept apart from the radio;
-  while the piezo sounds the light gives 10 % at most ([The settings](#the-settings)), so with the
-  processor some 21 mA of the rail, and with the radio at once some 58 mA at 2.1 V and 75 mA at
-  1.62 V. The light's pulse at 10 %, 20 mA for 0.1 ms each millisecond, the rail's capacitors carry
-  with a dip of some 0.03 V; TI does not say over what time the input limit averages. A coil pulse
-  at −20 °C with the processor awake draws some 0.13 A for 20 ms from the cells straight. All at
-  once would be some 0.19 A ([`calc/out/numbers.md`](calc/out/numbers.md)). What the cells'
-  resistance makes of it at −20 °C is **open**: the lithium cell's sheet gives 120–240 mΩ at 21 °C
-  alone (Energizer L91GL0618).
+- **The peak:** the coil, the radio sending and the front light are kept apart, so the cells see
+  the largest of three. On the converter, the processor running with the radio sending at +8 dBm,
+  10.9 mA typical and no maximum given (Nordic's datasheet v1.0, 11.2.1.6), or with the front
+  light, and the sensor and the display at their most, take some 23 mA of the rail at most; from
+  the cells some 42 mA at 2.1 V and 55 mA at 1.62 V, the lowest input the converter runs at. Its
+  input is limited to 100 mA, typical alone, no tolerance given (SLVSET3D 6.5, 7.3.4), which also
+  keeps the cells from a rush at start; the radio and the light at once would take some 81 mA at
+  1.62 V, too near it. The alarm ringing, the piezo and its bridge at their most, is not kept apart
+  from the radio; while the piezo sounds the light gives 10 % at most
+  ([The settings](#the-settings)), so with the processor some 21 mA of the rail, and with the radio
+  at once some 58 mA at 2.1 V and 75 mA at 1.62 V. The light's pulse at 10 %, 20 mA for 0.1 ms each
+  millisecond, the rail's capacitors carry with a dip of some 0.03 V; TI does not say over what
+  time the input limit averages. A coil pulse at −20 °C with the processor awake draws some 0.14 A
+  for 20 ms from the cells straight, 0.13 A of it the coil's, from 2.3 V up. All at once would be
+  some 0.19 A ([`calc/out/numbers.md`](calc/out/numbers.md)). What the cells' resistance makes of
+  it at −20 °C is **open**: the lithium cell's sheet gives 120–240 mΩ at 21 °C alone (Energizer
+  L91GL0618).
 - **The processor's own step-down converter, on:** Nordic gives its currents with it on (table 90);
   Fanstel puts the inductors it wants inside the module and leaves it to the firmware to turn it
   on (BM20C Product Specifications v1.00, *Power Consumption*), and the nRF54LM20 DK's board files,
@@ -152,17 +158,18 @@ put in, whatever their kind.
   its gate is held off by 100 kΩ to that line and pulled low by an N-channel MOSFET, which a pin
   drives and 100 kΩ to ground holds off. The input sees half the cells' voltage, at most some
   1.8 V, with the guard's drop, 17 mV at most at the coil's peak ([`PARTS.md`](PARTS.md)); with a
-  USB cable in, half USB's line, 2.63 V at most; and nothing while the divider is off.
+  USB cable in, half USB's line, 2.75 V at most; and nothing while the divider is off.
 - **When:** at every reading, every 10 s, at rest; through every coil pulse, under load; and under
   the radio's load at each start (below). A reading takes 256 samples of 14 bits, which the SAADC
   averages: a step of some 0.3 mV at the cells, and less of the converter's noise. The accuracy
   stays that of the resistors, 1 % each, and of the SAADC's gain, ±1.2 %, its offset calibrated at
   each start (Nordic's datasheet v1.0, 11.18.1; [`BM20E.md`](BM20E.md#the-port)).
-- **What it costs:** the divider is on some 1 ms a reading, some 770 nC with the gates and the
-  SAADC: some 80 nA at a reading every 10 s. Its two 10 kΩ give the SAADC a source of 5 kΩ, which
-  wants 0.5 µs of acquisition (11.18.1); the firmware gives each sample 1 µs. Off, the two MOSFETs
-  leak at most 1 µA each, a figure given at 24 V and at 30 V alone (Hongjiacheng HL3401A Rev 2.0,
-  AOS AO3400A Rev 3.1), and the sums take it ([`calc/out/numbers.md`](calc/out/numbers.md)).
+- **What it costs:** the divider is on some 1.5 ms a reading, some 1 560 nC with the gates and the
+  SAADC: some 160 nA at a reading every 10 s. Its two 10 kΩ give the SAADC a source of 5 kΩ. For
+  one of up to 10 kΩ Nordic asks 3 µs of acquisition in one table (8.18.8, table 56) and 0.5 µs in
+  another (11.18.1); the firmware gives each sample 3 µs. Off, the two MOSFETs leak at most 1 µA
+  each, a figure given at 24 V and at 30 V alone (Hongjiacheng HL3401A Rev 2.0, AOS AO3400A Rev
+  3.1), and the sums take it ([`calc/out/numbers.md`](calc/out/numbers.md)).
 
 **The two limits set by the hardware:**
 
@@ -171,13 +178,13 @@ put in, whatever their kind.
   The load is met at every pulse, a test pulse each day included, so empty cells are found within
   a day even when the heating does not switch.
 - **A pulse is cut at 1.8 V:** through every pulse the SAADC samples the cells, and the processor
-  ends the pulse at the first sample at 1.8 V or below, 0.12 V above
-  the highest input the converter stops at, 1.68 V (SLVSET3D 6.5). Were the converter to stop, its
-  output capacitor alone would hold the rail some 7 ms with the processor awake, against a pulse of
-  20 ms: the processor would restart and lose its RAM. A cut pulse counts the cells as empty. A
-  cut switching leaves the relay's state unknown; a cut test pulse leaves it as it was. The relay
-  is then reset by a new pulse once a minute until one is whole, unless a test pulse found it
-  reset already.
+  ends the pulse at the first sample at 1.8 V or below, 0.12 V above the highest input the
+  converter stops at, 1.68 V (SLVSET3D 6.5), so the converter runs through every pulse; were it to
+  stop, the rail's capacitors at their least, 86 µF, would still hold the processor awake some
+  46 ms, longer than the pulse ([`calc/out/numbers.md`](calc/out/numbers.md)). A cut pulse counts
+  the cells as empty. A cut switching leaves the relay's state unknown; a cut test pulse leaves it
+  as it was. The relay is then reset by a new pulse once a minute until one is whole, unless a test
+  pulse found it reset already.
 
 **The test at each start,** before the relay is touched: cells sold old, frozen or poor read well
 on a meter, without a load, and fail under one. The test finds them by their resistance:
@@ -185,9 +192,9 @@ on a meter, without a load, and fail under one. The test finds them by their res
 - **At rest, then under a light load,** the radio sending: some 21 mA from the cells, worked out
   from 10.9 mA at the rail at +8 dBm and the processor's 2.4 mA, typical (Nordic's datasheet v1.0,
   11.2.1.6, 11.2.1.4), through the converter at some 85 % from 2.4 V; the carrier it wants is
-  **open** on this processor ([`BM20E.md`](BM20E.md#open)). If the cells fall to 2.1 V they are bad,
-  and no pulse follows: a heavier load would only bring them down.
+  **open** on this processor ([`BM20E.md`](BM20E.md#open)). If the cells fall to 2.1 V they are bad.
 - **Then under the coil,** some 100 mA, in the start's reset pulse, watched and cut as every pulse.
+  Bad cells get it too, as the relay may stand set from before the start.
 - **From the two dips follows the cells' resistance,** roughly: the radio's current is typical
   alone, the coil's resistance ±10 %. Above *most resistance* the cells are bad, whatever their
   voltage at rest: two cells at 3.2 V that fall to 2.5 V under the coil have several ohms, against
@@ -206,21 +213,20 @@ above, bad from the test at the start.
 | medium | the headroom below *medium* of what the cells had when put in | a cell, half | everything |
 | weak | the headroom below *weak* of what they had when put in, or below *least headroom* | a cell, empty | it saves: no front light and no blink; rarer wakes and reports of the radio are **open**, how much too; the phone's window stays, and the heating goes on |
 | empty | 2.1 V under the coil's load, or a pulse cut | a cell, crossed | the relay reset, the output off; then it sleeps until the cover is opened (below) |
-| bad | at a start, 2.1 V under the radio's load, or a resistance above *most resistance* | a cell with an exclamation mark | no pulse; it sleeps until the cover is opened, as when empty |
+| bad | at a start, 2.1 V under the radio's load, or a resistance above *most resistance* | a cell with an exclamation mark | the relay reset, the output off; then it sleeps until the cover is opened, as when empty |
 
 - **Strong and medium follow the headroom,** up and down; **weak, empty and bad hold** until the
   cells' cover is opened, which the lid switch tells, and through a restart (below).
-- **When the cells are empty,** once a pulse has reset the relay whole, the processor writes the
-  event, sends one last report, which says the cells are empty and the unit sleeps until they are
-  changed ([The network](#the-network)), clears the screen, switches the display off
+- **When the cells are empty or bad,** once a pulse has reset the relay whole, the processor writes
+  the event, sends one last report, which says so and that the unit sleeps until they are changed
+  ([The network](#the-network)), clears the screen, switches the display off
   ([The display](#the-display)) and sleeps in System OFF, woken by the lid switch alone: no
   readings, no radio, no pulses, and the watchdog stopped (8.29.2). The rail then draws some 3 µA:
   the processor's 1.0 µA typical with its clock, no maximum given (11.2.1.1), and the two MOSFETs,
   the front light's and the display's, off at 1 µA at most each, given at 30 V and at 24 V alone
-  ([`BM20E.md`](BM20E.md#the-sleep)).
-  The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends the drain; should the cells recover
-  and the converter start again, the start finds the state in the events' log (below) and sleeps
-  again.
+  ([`BM20E.md`](BM20E.md#the-sleep)). The converter's lockout, at 1.62–1.68 V (SLVSET3D 6.5), ends
+  the drain; should the cells recover and the converter start again, the start finds the state in
+  the events' log (below) and sleeps again.
 - **Over the air** go the state and the voltage at rest, in the reports and at once when the state
   changes. BTHome carries the voltage as its voltage and the state as its battery, normal or low
   ([The network](#the-network)); Zigbee's Power Configuration carries the voltage, the state as its
@@ -236,8 +242,9 @@ above, bad from the test at the start.
 
 **The dips,** kept in the RAM, which the processor's sleep keeps:
 
-- **Every pulse leaves a dip:** the lowest voltage under the coil, then the voltage the cells
-  recover to once it holds or falls only slowly, with the temperature and the time.
+- **Every pulse leaves a dip,** but for the reset as the cover opens, after which the cells may be
+  others: the lowest voltage under the coil, then the voltage the cells recover to once it holds or
+  falls only slowly, with the temperature and the time.
 - **The cells' resistance** follows from a dip, the swing over the coil's current; the coil's
   resistance, ±10 %, and its temperature make it rough.
 - **The last 32 are kept,** some 10 B each, shown in the menu's information and on the phone
@@ -255,13 +262,12 @@ above, bad from the test at the start.
   fell ([`BM20E.md`](BM20E.md#the-port)).
 - **The cells' events,** weak, empty, bad and a cut pulse, go into the events' log with the last
   dip, as the cells' own values do. A start takes the state back from it, unless the lid has been
-  opened since, so weak, empty and bad hold through a restart. Empty is written only once a whole
-  pulse has reset the relay, so a start that takes it back sends no pulse and goes back to sleep, as
-  one that takes bad back; after a cut pulse alone the start resets the relay. The log keeps a
-  record of 64 B an event, with its check, as the boot log keeps its starts, and gives the phone
-  plain text, an event a line in `key=value`, read by any editor
-  ([`FRAMES.md`](FRAMES.md#the-events-log)); its place is in [The flash](#the-flash). Starts and
-  such events come a few times in the cells' life.
+  opened since, so weak, empty and bad hold through a restart. Empty and bad are written only once
+  a whole pulse has reset the relay, so a start that takes either back sends no pulse and goes back
+  to sleep; before that the start resets the relay. The log keeps a record of 64 B an event, with
+  its check, as the boot log keeps its starts, and gives the phone plain text, an event a line in
+  `key=value`, read by any editor ([`FRAMES.md`](FRAMES.md#the-events-log)); its place is in
+  [The flash](#the-flash). Starts and such events come a few times in the cells' life.
 
 **The headroom,** at every pulse, whatever the cells' kind:
 
@@ -310,25 +316,25 @@ the module's 32 kHz crystal ([`BM20E.md`](BM20E.md#the-sleep)).
 - **The radio runs in the phone's window,** and on a network at its own wakes; then the processor
   goes back to sleep.
 - **The watchdog,** WDT31, runs through the sleep in System ON, 32 s, refreshed at each wake; it
-  stops in System OFF (8.29.2).
+  stops in System OFF (8.29.2). It adds 2.1 µA to the sleep: 3.2 µA typical with it against 1.1 µA
+  without, 32 KB of RAM kept in both (11.2.1.11, 11.2.1.1).
 - **The module's 32 kHz crystal's accuracy** Fanstel does not give: what the clock gains or loses,
   and so its calibration, is **open** ([`BM20E.md`](BM20E.md#open)).
 - **Nordic's errata** for the nRF54LM20A, and the revision the modules carry, are **to read**.
-- **Asleep the rail draws some 14.5 µA at 25 °C,** the display 7 µA of it at most, the resistor
-  at its switch's gate 2.2 µA, the processor 4.3 µA typical with no maximum given (11.2.1.1) and
-  the front light's MOSFET 1 µA; what GRTC's toggling of VCOM adds is not given. With the
-  readings, the phone, the relay, a whole rewrite of the display a minute and the front light, as
-  assumed in [`calc/budget.py`](calc/budget.py), the cells give some 34 µA at 2.4 V and 38 µA at
-  2.1 V: some 290–330 mAh a year. On a Zigbee network, asking its parent every 7.5 s and awake an
-  assumed 10 ms each time, receiving as Bluetooth does, 3.3 mA, as Nordic gives no figure for
-  802.15.4, some 41–46 µA: some 360–400 mAh a year. With a Bluetooth listener, an advertisement a
-  minute, some 35–39 µA: some 300–340 mAh a year
+- **Asleep the rail draws some 16.6 µA at 25 °C,** the display 7 µA of it at most, the resistor at
+  its switch's gate 2.2 µA, the processor 4.3 µA typical with no maximum given (11.2.1.1), its
+  watchdog 2.1 µA and the front light's MOSFET 1 µA; what GRTC's toggling of VCOM adds is not
+  given. With the readings, the phone, the relay, a whole rewrite of the display a minute and the
+  front light, as assumed in [`calc/budget.py`](calc/budget.py), the cells give some 37 µA at 2.4 V
+  and 42 µA at 2.1 V: some 325–370 mAh a year. On a Zigbee network, asking its parent every 7.5 s
+  and awake an assumed 10 ms each time, receiving as Bluetooth does, 3.3 mA, as Nordic gives no
+  figure for 802.15.4, some 44–50 µA: some 390–440 mAh a year. With a Bluetooth listener, an
+  advertisement a minute, some 38–43 µA: some 335–380 mAh a year
   ([`calc/out/numbers.md`](calc/out/numbers.md)). Switching 200 times a day, beside a heater, adds
-  some 5 µA: some 335–375 mAh a year, some 400–445 on a Zigbee network. The display's maxima are
-  given at 25 °C alone and the processor's figures as typical alone; at 40 °C both are
-  **open**.
-- **A set of alkaline cells then lasts some 5.7 years, some 4.8 on a Zigbee network; a set of
-  lithium cells some 14.6, some 12.2 on a Zigbee network,** where two years and three are asked
+  some 5 µA: some 365–410 mAh a year, some 430–480 on a Zigbee network. The display's maxima are
+  given at 25 °C alone and the processor's figures as typical alone; at 40 °C both are **open**.
+- **A set of alkaline cells then lasts some 5.2 years, some 4.5 on a Zigbee network; a set of
+  lithium cells some 13.3, some 11.3 on a Zigbee network,** where two years and three are asked
   ([`REQUIREMENTS.md`](REQUIREMENTS.md#the-power)). An alkaline cell is taken at 2000 mAh, what it
   gives down to 1.2 V at 10 mA, less the 3 % a year it loses by itself (Energizer E91, EBC-1102Q;
   Energizer's alkaline handbook, 2018); the unit ends lower, at 1.05 V a cell under the relay's
@@ -595,23 +601,27 @@ to peak; the processor sets the tones of a sound.
   nothing, holds the relay where the firmware has it, and shows the cells' dip under the coil's
   load ([The cells](#the-cells)). The six pulses a day of the sums cover it
   ([`calc/out/numbers.md`](calc/out/numbers.md)). Whether it is heard is **open**, tried on the
-  first unit; whether TE's sheet says anything of a pulse the way the relay stands is **to read**.
+  first unit. TE's sheet says nothing of a pulse the way the relay already stands (PE bistable, Rev.
+  0717): **open**, a question to TE.
 - **The bridge drives the coil both ways** and returns the coil's energy to the cells through its
   own diodes when it stops, so no suppressor is needed. The bridge sleeps by itself when both its
   inputs are low.
 - **At the cells' end** the coil still gets some 2.0 V against the 1.65 V that sets it, a margin of
   some 20 %; at +40 °C the copper's resistance, and with it the set voltage, rise by some 7 %, and
-  the margin falls to some 14 % ([`calc/out/numbers.md`](calc/out/numbers.md)). The temperature at
-  which the coil's figures are given is taken as 23 °C (**open**), the relay's own range is
-  **open**. At −20 °C the coil draws some 120 mA at its rated voltage.
+  the margin falls to some 14 % ([`calc/out/numbers.md`](calc/out/numbers.md)). TE gives the coil's
+  figures at +23 °C and the relay for −40 to 85 °C (Rev. 0717, pp. 1 and 2). At −20 °C the coil
+  draws some 120 mA at its rated voltage.
 - **With fresh cells** the bridge is switched by the timer at tens of kHz, so that the coil's
-  average stays at its rated 2.2 V (a duty of some 64 % at 3.6 V); the coil's inductance smooths the
-  current. One input stays high through the pulse and the other is switched, so that the bridge
+  average stays at its rated 2.2 V (a duty of some 64 % at 3.6 V); the coil's inductance smooths
+  the current. One input stays high through the pulse and the other is switched, so that the bridge
   drives and brakes in turn, the current running on through its two low sides between (SLVSFY8B,
-  table 8-3). The share that drives is 2.2 V over what the cells give the coil through the
-  bridge's 1.05 Ω, worked out again from each sample of the cells under the load: some 77 % at
-  3.0 V, all of it from some 2.3 V down. Whether a short pulse at the full voltage is allowed
-  instead is not known from its sheet (**open**); the PWM stays.
+  table 8-3). The share that drives is 2.2 V over what the cells give the coil through the bridge's
+  1.05 Ω, worked out again from each sample of the cells under the load: some 77 % at 3.0 V, all of
+  it from some 2.3 V down. A pulse at the full voltage is not for this coil: TE lets a reset have
+  120 % of the rated voltage at most, 2.64 V, given at −40 °C, and speaks of shorter pulses at a
+  higher voltage only on demand (Rev. 0717, p. 1). With a USB cable in, the reading ends at 4.5 V
+  of the line ([`BM20E.md`](BM20E.md#the-port)), so from USB's most, 5.5 V, the coil gets 8 % over
+  its rated voltage at most.
 
 ## The buttons
 
@@ -718,7 +728,7 @@ says so, from the gateway; at the unit, where the buttons are free, from the men
 | when off | the output switched off by hand: the snowflake, heating below its temperature against frost; or nothing, all off; heating only | the snowflake | yes | no |
 | the network | none, Zigbee 3.0, Thread with Matter, a Bluetooth listener; one at a time; a change leaves the network the unit was on | none | yes; joining is started only at the unit | no |
 | DCF77 | off, on; where it is found | off | yes | no |
-| the password | 8 to 16 characters | **open** | no | no |
+| the password | at least 8 characters | none | no | no |
 
 Fixed in the firmware: a reading every 10 s, the phone's window of 2 minutes, the holds of 5 and
 10 s; the cells empty at 2.1 V under the coil's load, a pulse cut at 1.8 V, the cells' values and
@@ -786,7 +796,7 @@ on Zigbee, every 7.5 s.
   manual, 3.3): the unit turns the room's and the set temperature over and regulates as it heats,
   so the contact closes at the set temperature plus the hysteresis or above and opens at the set
   temperature less it or below, and an open window is found by a fast rise. Every off stays off,
-  the relay reset: the lid, empty cells, the open window, the output off by hand, a start. The
+  the relay reset: the lid, spent cells, the open window, the output off by hand, a start. The
   wiring stays on the contact that closes; the snowflake's mode is not offered while cooling.
 - **No control by PID in the unit:** a boiler that modulates knows its power and its water and
   controls itself; the unit gives it the room's temperature as often as the gateway asks, such as
@@ -961,11 +971,13 @@ The module's pads, the processor's pins and their functions, and the pads left f
 - **Without power the output is off.** The relay keeps its state, so the unit switches it off
   itself before power is lost:
   - **the lid switch:** the cells' cover holds it on 3.3 V; as the cover moves, the relay is reset
-    while the cells are still in;
-  - **empty cells:** at 2.1 V under the coil's load, or after a cut pulse, the relay is reset
-    ([The cells](#the-cells)).
-- **Every start resets the relay first,** except one with the cells empty or bad
-  ([The cells](#the-cells)).
+    while the cells are still in, and where that pulse is cut, again every 10 s until one is whole;
+  - **empty or bad cells:** the relay is reset before the unit sleeps ([The cells](#the-cells)).
+- **USB alone cannot do that:** with the cells out or dead and the front on over the cable, nothing
+  is left for a pulse once the cable is pulled. A relay that is set then stays set until the unit
+  has power again, and its start resets it.
+- **Every start resets the relay first,** except one that finds the cells written empty or bad, as
+  the relay was reset before that was written ([The cells](#the-cells)).
 - **The clock runs through a quick change of cells** on the rail's capacitors
   ([The supply](#the-supply)).
   A unit whose clock is lost holds the moon until the clock is set again

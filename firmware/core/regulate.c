@@ -43,20 +43,20 @@ static bool pulse(bool on, uint32_t now)
     return whole;
 }
 
-/* Empty cells: the relay reset while it still can, after a cut pulse once a minute until one is
- * whole; then the cells' event is written. */
-static void reset_empty(uint32_t now)
-{
-    if (!(known && !heating) && (!cut || clock_run_s() - pulsed >= 60u))
-        pulse(false, now);
-    if (known && !heating)
-        cells_relay_reset();
-}
-
 static bool spent(void)
 {
     const enum cells_state c = cells_state();
     return c == CELLS_EMPTY || c == CELLS_BAD;
+}
+
+void regulate_spent(uint32_t now)
+{
+    if (!spent())
+        return;
+    if (!(known && !heating) && (!cut || clock_run_s() - pulsed >= 60u))
+        pulse(false, now);
+    if (known && !heating)
+        cells_relay_reset();
 }
 
 void regulate_start(uint32_t now)
@@ -65,23 +65,17 @@ void regulate_start(uint32_t now)
     lid = port_lid();
     filled = at = 0;
     switched = clock_run_s();
-    if (spent()) {  /* the relay was reset as the cover moved, or before the cells were empty */
-        heating = false;
-        known = true;
-    } else {
-        heating = true;  /* not known until the start's pulse is whole */
-        known = false;
+    known = cells_spent();  /* their event is written once the relay is reset */
+    heating = !known;       /* not known until the start's pulse is whole */
+    if (!known)
         pulse(false, now);
-    }
-    if (cells_state() == CELLS_EMPTY)
-        reset_empty(now);
+    regulate_spent(now);
 }
 
-void regulate_lid(uint32_t now)
+bool regulate_lid(uint32_t now)
 {
     lid = true;
-    if (!(known && !heating))
-        pulse(false, now);
+    return (known && !heating) || pulse(false, now);
 }
 
 void regulate_off(bool on)
@@ -124,8 +118,7 @@ void regulate_tick(int16_t room_centi, int16_t set_centi, int16_t frost_centi, u
     bool want = heating;
 
     if (spent()) {
-        if (cells_state() == CELLS_EMPTY)
-            reset_empty(now);
+        regulate_spent(now);
         return;
     }
     watch_window(room_centi, window_on);
@@ -140,8 +133,7 @@ void regulate_tick(int16_t room_centi, int16_t set_centi, int16_t frost_centi, u
     if (want != heating) {
         if (pulse(want, now))
             switched = clock_run_s();
-        if (cells_state() == CELLS_EMPTY)
-            reset_empty(now);
+        regulate_spent(now);
     }
 }
 
@@ -151,6 +143,5 @@ void regulate_test(uint32_t now)
         return;
     switched = clock_run_s();
     pulse(heating, now);
-    if (cells_state() == CELLS_EMPTY)
-        reset_empty(now);
+    regulate_spent(now);
 }

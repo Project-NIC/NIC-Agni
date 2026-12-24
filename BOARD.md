@@ -11,13 +11,13 @@
 ---
 
 **One board carries everything** ([`PRINCIPLE.md`](PRINCIPLE.md#the-board)): the module, the
-supply, the relay and its terminals, the display's connector, the two sensors, the buttons, the
-lid switch, the alarm's piezo, the USB connector and the programmer's pads. The front light's
-connector, its resistance and its MOSFET, and the DCF77 receiver's pads keep their places, not
-fitted. The schematic is written here as nets, part by part: the owner draws it in EasyEDA, and
-the drawing's netlist is held against this page. Why each part was chosen is in
-[`PARTS.md`](PARTS.md), why each pin in [`BM20E.md`](BM20E.md#the-pins). A pin's number is its
-maker's, from the sheet each section names.
+supply, the relay and its terminals, the display's connector, the two sensors, the buttons, the lid
+switch, the alarm's piezo, the USB connector and the programmer's pads. The front light's
+connector, its resistance and its MOSFET, the light sensor with its capacitor, and the DCF77
+receiver's pads keep their places, not fitted. The schematic is written here as nets, part by part;
+it is drawn in EasyEDA, and the drawing's netlist is held against this page. Why each part was
+chosen is in [`PARTS.md`](PARTS.md), why each pin in [`BM20E.md`](BM20E.md#the-pins). A pin's
+number is its maker's, from the sheet each section names.
 
 ## The nets
 
@@ -26,6 +26,7 @@ maker's, from the sheet each section names.
 | BAT+ | the cells' plus at BT1, ahead of the polarity guard |
 | VBAT | the cells' line behind the guard: the converter's input, the relay's bridge, the cells' divider; fed from USB through D1 while the cable is in |
 | VBUS | USB's 5 V |
+| VBUS_U1 | USB's 5 V at the module, behind R19 |
 | +3V3 | the rail, the converter's output |
 | +3V3_LCD | the display's supply, behind its switch |
 | +3V3_SEN | the sensors' supply and their bus's pull-ups, from a pin |
@@ -44,7 +45,7 @@ Its antenna, ANT000, plugs into the module's u.FL connector, nothing on the boar
 |---|---|---|
 | B8, C7, C8 | VDD | +3V3 |
 | A1, A9, B1, B7, B9, C1, D1, E1, F1, G1, H1, H8, J1, K1 | GND | GND |
-| H7 | VBUS | VBUS |
+| H7 | VBUS | VBUS_U1 |
 | G6, G7 | D−, D+ | USB_DN, USB_DP, to J2 |
 | G2 | reset | NRESET, to J5 |
 | J3, K3 | SWDIO, SWDCLK | to J5 |
@@ -72,18 +73,19 @@ capacitors of its own: the rail's C4 and C5 stand at its VDD pads (*The supply*)
 
 **BT1 to BT3, the cells' contacts,** Keystone's plates for molded cases, two AA side by side in
 series (Keystone's catalogue K75, p. 18): each stands on the board, its tab soldered through it,
-and the box's bay is put over them, its slots holding the plates against the springs (the
-owner). No holder on the board. **BT1, the 5223,** the plus button, its tab on BAT+; **BT2, the
-5201,** the minus spring, its tab on GND; both at one end of the bay. **BT3, the 5210 or the 5211,**
-the same with its tab on the left or the right, a spring and a button on one plate, joins the two
-cells at the other end; its tab on a pad joined to nothing, there to hold it. BT1 and BT2 stand
-side by side, their centres 14.0 mm apart as BT3's spring and button, and BT3 56.9 mm from them,
-plate to plate (K75, p. 42, figure 5, Keystone's pairing of the three).
+and the box's bay is put over them, its slots holding the plates against the springs. No holder on
+the board. **BT1, the 5223,** the plus button, its tab on BAT+; **BT2, the 5201,** the minus
+spring, its tab on GND; both at one end of the bay. **BT3, the 5210 or the 5211,** the same with
+its tab on the left or the right, a spring and a button on one plate, joins the two cells at the
+other end; its tab on a pad joined to nothing, there to hold it. BT1 and BT2 stand side by side,
+their centres 14.0 mm apart as BT3's spring and button, and BT3 56.9 mm from them, plate to plate
+(K75, p. 42, figure 5, Keystone's pairing of the three).
 
 **Q1, the polarity guard,** HONGJIACHENG HL2305, P-channel: its drain on BAT+, its source on
-VBAT, its gate on VBUS; **R1, 100 kΩ,** from VBUS to GND. With the cable out the gate is at ground
+VBAT, its gate on VBUS; **R1, 10 kΩ,** from VBUS to GND. With the cable out the gate is at ground
 and the guard conducts; with it in the gate stands at 5 V and the guard is shut, so USB never
-charges the cells ([`PARTS.md`](PARTS.md)).
+charges the cells ([`PARTS.md`](PARTS.md)). As the cable goes out R1 empties C14 too (*J2*), in some
+0.15 s, and the guard opens.
 
 **D1, MDD M7,** its anode on VBUS, its cathode on VBAT: the unit runs from USB, cells in or not.
 
@@ -128,6 +130,12 @@ TYPE-C-31-M-12, its pin table, as the USB Type-C specification names them.
 
 **D2, SMF5.0A,** its cathode on VBUS, its anode on GND; **D3, H5VUT2U:** pin 1 on USB_DP, 2 on
 USB_DN, 3 on GND. Both at the connector, before the lines run on to U1 ([`PARTS.md`](PARTS.md)).
+
+**R19, 2.2 Ω,** from VBUS to VBUS_U1, and **C14, 4.7 µF,** from VBUS_U1 to GND at U1's H7: the
+processor's USB supply as Nordic's reference circuit has it (nRF54LM20A datasheet v1.0, figure 189,
+table 88), not inside the module, as Fanstel draws both beside it (BM20C Product Specifications
+v1.00, p. 23). D+ and D− go straight: Nordic wants no resistors in series there (8.27.1), though
+Fanstel's evaluation board has 33 Ω in each.
 
 ## K1, U3 and J1 — the relay
 
@@ -235,7 +243,7 @@ Their pitch and place wait for the module ([`PARTS.md`](PARTS.md)).
 
 At JLCPCB: *basic*, *preferred* (extended, no feeder's fee) or *extended*; *by hand* is soldered
 after assembly; *n.f.* is not fitted, its pads kept. The codes and the libraries are JLCPCB's
-catalogue's on 21 December 2026.
+catalogue's on 21 and 24 December 2026.
 
 | ref | part | value | package | at JLCPCB |
 |---|---|---|---|---|
@@ -243,7 +251,7 @@ catalogue's on 21 December 2026.
 | U2 | TI TPS63900DSKR | buck-boost, 3.3 V | WSON-10, 2.5 × 2.5 mm | extended, C1518762 |
 | U3, U4 | TI DRV8210DRLR | H-bridge | SOT-563 | extended, C3681297 |
 | U5 | Sensirion SHT45-AD1F-R2 | temperature and humidity, its membrane | DFN-4, 1.5 × 1.5 mm | extended, C5360602 |
-| U6 | TI OPT3001DNPR | light | USON-6, 2 × 2 mm | extended, C90462 |
+| U6 | TI OPT3001DNPR | light, n.f. | USON-6, 2 × 2 mm | extended, C90462 |
 | Q1 | HONGJIACHENG HL2305 | P-channel, the guard | SOT-23 | preferred, C28646261 |
 | Q2, Q3 | Hongjiacheng HL3401A | P-channel | SOT-23 | preferred, C7420349 |
 | Q4 | AOS AO3400A | N-channel | SOT-23 | basic, C20917 |
@@ -265,21 +273,24 @@ catalogue's on 21 December 2026.
 | LS1 | Same Sky CPT-1495CI-300 | passive piezo | THT, Ø14 mm | by hand |
 | SW1–SW7 | XKB TS-1187A-B-A-B | 1.6 N | SMD, 5.1 × 5.1 mm | basic, C318884 |
 | SW8 | Omron D2F-01L | hinge lever, SPDT | THT | extended, C231335 |
-| R1, R8, R9 | UNI-ROYAL 0402WGF1003TCE | 100 kΩ, 1 % | 0402 | basic, C25741 |
+| R8, R9 | UNI-ROYAL 0402WGF1003TCE | 100 kΩ, 1 % | 0402 | basic, C25741 |
 | R12 | UNI-ROYAL 0402WGF1003TCE | 100 kΩ, 1 %, n.f. | 0402 | basic, C25741 |
 | R2 | UNI-ROYAL 0402WGF3302TCE | 33 kΩ, 1 % | 0402 | basic, C25779 |
 | R3 | UNI-ROYAL 0402WGF3301TCE | 3.3 kΩ, 1 % | 0402 | basic, C25890 |
 | R4 | UNI-ROYAL 0402WGF5100TCE | 510 Ω, 1 % | 0402 | basic, C25123 |
 | R5, R6 | UNI-ROYAL 0402WGF5101TCE | 5.1 kΩ, 1 % | 0402 | basic, C25905 |
 | R7 | UNI-ROYAL 0603WAF1504T5E | 1.5 MΩ, 1 % | 0603 | preferred, C4172 |
-| R10, R11, R17, R18 | UNI-ROYAL 0402WGF1002TCE | 10 kΩ, 1 % | 0402 | basic, C25744 |
+| R1, R10, R11, R17, R18 | UNI-ROYAL 0402WGF1002TCE | 10 kΩ, 1 % | 0402 | basic, C25744 |
 | R13, R14 | the light's resistance | to the light, n.f. | 0402 | — |
 | R15 | UNI-ROYAL 0402WGF4700TCE | 470 Ω, 1 % | 0402 | basic, C25117 |
 | R16 | UNI-ROYAL 0402WGF3300TCE | 330 Ω, 1 % | 0402 | basic, C25104 |
+| R19 | UNI-ROYAL 0603WAF220KT5E | 2.2 Ω, 1 % | 0603 | basic, C22939 |
 | C1, C2, C6, C7 | Samsung CL31A226KAHNNNE | 22 µF, X5R, 25 V | 1206 | basic, C12891 |
 | C4, C5 | Samsung CL31A107MQHNNNE | 100 µF, X5R, 6.3 V | 1206 | basic, C15008 |
-| C3, C8–C12 | Samsung CL05B104KB54PNC | 100 nF, X7R, 50 V | 0402 | basic, C307331 |
+| C3, C8–C10, C12 | Samsung CL05B104KB54PNC | 100 nF, X7R, 50 V | 0402 | basic, C307331 |
+| C11 | Samsung CL05B104KB54PNC | 100 nF, X7R, 50 V, n.f. | 0402 | basic, C307331 |
 | C13 | Samsung CL05B103KB5NNNC | 10 nF, X7R, 50 V | 0402 | basic, C15195 |
+| C14 | Samsung CL10A475KO8NNNC | 4.7 µF, X5R, 16 V | 0603 | basic, C19666 |
 
 ## The footprints
 
@@ -303,9 +314,3 @@ held against its maker's sheet all the same: the pads, pin 1 and the orientation
 | SW8 | through-hole, 12.8 × 5.8 mm | C231335 | COM, NC and NO by Omron's drawing |
 | BT1–BT3 | a plated slot for each plate's tab, 3.0 mm wide, the plate 0.51 mm thick; BT1 and BT2 with their centres 14.0 mm apart, BT3 56.9 mm from them, plate to plate (K75, pp. 18 and 42) | each one's code | the tab's place on each plate by p. 18's drawings; the 5210 or the 5211 by the side its tab is on |
 | J5 | TC2030-NL's land, by Tag-Connect's drawing | — | pin 1; the keep-out round it |
-
-## The stock
-
-None in stock at JLCPCB on 21 December 2026: the OPT3001 (C90462), the FPC connector (C6961811)
-and the bridge BT3 (C5906000, C6694057); the SHT45 two. Recorded only; nothing is bought before
-the board is drawn.

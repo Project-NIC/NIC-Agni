@@ -68,7 +68,7 @@ program; telefon nebo brána je může zamknout nebo omezit. V síti Zigbee prac
 koncové zařízení: každých pár sekund se ptá svého rodiče na zprávy a hlásí se tak, jak mu to brána
 nastaví, po způsobu Zigbee; v síti Thread je spícím zařízením Matter, připojeným kódem, který jeho
 displej ukáže jako QR kód; zařízení bez sítě nic z toho nepoužívá. Krabice se nedá zneužít k triku:
-otevření víka baterií, slabé baterie ani nový start nenechají výstup zapnutý, a hodiny běží dál i
+otevření víka baterií, vybité baterie ani nový start nenechají výstup zapnutý, a hodiny běží dál i
 při výměně baterií. Každá taková událost se uloží i s časem.
 
 ## Kde co najít

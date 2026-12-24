@@ -278,8 +278,10 @@ static void write_end(uint8_t item, const uint8_t *data, unsigned n)
         regulate_off(false);  /* the output switched off by hand, back on */
     else if (item == I_COMMAND && w_buf[0] == 2)
         agni_factory_reset();
-    else if (item == I_COMMAND)
+    else if (item == I_COMMAND) {
+        regulate_lid(port_clock());  /* the loader waits, for good where an update breaks off */
         port_loader();
+    }
 }
 
 static void write_part(uint8_t item, uint8_t part, const uint8_t *data, unsigned n)
@@ -293,7 +295,7 @@ static void write_part(uint8_t item, uint8_t part, const uint8_t *data, unsigned
     if (!w_on || item != w_item || part != w_part || item >= I_COUNT
         || w_len + n > written[item]) {
         w_on = false;
-        return error(item, item < I_COUNT && !written[item] ? E_WAY : E_CONTENTS);
+        return error(item, item >= I_COUNT ? E_UNKNOWN : !written[item] ? E_WAY : E_CONTENTS);
     }
     memcpy(w_buf + w_len, data, n);
     w_len += n;

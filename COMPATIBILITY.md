@@ -19,9 +19,9 @@ first units. A dash: not made for it.
 
 | what | Windows | macOS | Linux | Android | iPhone, iPad | what it needs |
 |---|---|---|---|---|---|---|
-| **the page over Bluetooth**, Web Bluetooth | Chrome or Edge 70 on [1] | Chrome or Edge 70 on, Chrome 56 on [1] | Chrome, Web Bluetooth turned on by hand, not by default [1] | Chrome 56 on [1] | **no:** Safari and iOS's web view have no Web Bluetooth [1] | Bluetooth LE 4.0; the page installed once, then without the internet; no pairing ([`PRINCIPLE.md`](PRINCIPLE.md#the-phone)) |
+| **the page over Bluetooth**, Web Bluetooth | Chrome or Edge 86 on [1, 8] | Chrome or Edge 86 on [1, 8] | Chrome 86 on [8], Web Bluetooth turned on by hand, not by default [1] | Chrome 86 on [1, 8] | **no:** Safari and iOS's web view have no Web Bluetooth [1] | Bluetooth LE 4.0; the page installed once, then without the internet; no pairing ([`PRINCIPLE.md`](PRINCIPLE.md#the-phone)) |
 | **the page on the USB cable**, Web Serial | Chrome or Edge 89 on [1]; the port by `Usbser.sys`, loaded by itself [2] | Chrome or Edge 89 on [1]; the system's own driver, no Apple page found | Chrome 89 on [1]; the kernel's `cdc-acm`; the user in the port's group, `dialout` by systemd's rules [3] | — | — | the cable in, the cells' cover off; Firefox 151 on has Web Serial too [1], tried in none |
-| **the page on the USB cable from a phone**, WebUSB | — | — | — | Chrome 61 on [1]; a phone whose port works as a host [4]; the user lets the page use the device as it asks | **no:** Safari has no WebUSB [1] | a cable from the phone's USB-C to the unit's, or an adapter; the steps of a CDC ACM port in the page's own `page/usbserial.js` |
+| **the page on the USB cable from a phone**, WebUSB | — | — | — | Chrome 86 on [1, 8]; a phone whose port works as a host [4]; the user lets the page use the device as it asks | **no:** Safari has no WebUSB [1] | a cable from the phone's USB-C to the unit's, or an adapter; the steps of a CDC ACM port in the page's own `page/usbserial.js` |
 | **a new firmware through the page**, MCUboot's serial recovery on the cable | as the page on the cable | as the page on the cable | as the page on the cable | as the page on the cable from a phone | **no:** as above | the unit started with the cable in, MCUboot waiting 3 s for the page's first frame ([`BM20E.md`](BM20E.md#the-port)); tried against a simulated recovery, on no unit yet |
 | **a new firmware from a computer**, the same recovery | an SMP client on a computer: AuTerm, mcumgr-client, smpmgr or mcumgr-toolkit [5]; the port as above | as Windows | as Windows | — | — | the cable in, MCUboot waiting its 3 s, as above; tried with none of them |
 | **the first firmware, through the programmer's pads** | Windows 11 x64; Windows 10 at Nordic's lowest tier [6] | macOS 15; 13, 14 and 26 at the lowest tier [6] | Ubuntu 24.04 x64; 22.04 at the middle tier [6] | — | — | an SWD probe with Tag-Connect's TC2030-CTX-NL cable, and Nordic's nRF Util |
@@ -76,3 +76,6 @@ its own runs on the gateway ([`PRINCIPLE.md`](PRINCIPLE.md#the-network)).
 6. Nordic, nRF Connect SDK v3.4.2, *Requirements reference*, "Supported operating systems
    (proprietary tools)", Tier 1 to 3.
 7. The same, "Supported operating systems (firmware)".
+8. MDN, `Element.replaceChildren()`, which the page uses, in Chrome and Edge from 86
+   ([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/API/Element/replaceChildren));
+   Web Bluetooth alone is older, from 56 on Android and 70 on Windows, and WebUSB from 61 [1].

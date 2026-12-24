@@ -12,13 +12,13 @@
 
 NIC-Agni is a concept, and its pages are the design. This repository holds the published design;
 the work goes on in a private repository and comes here in whole steps. A change is welcome all the
-same: open an issue or a discussion with what you found, or a pull request against `main`. It is
-read, taken into the work, and comes out with the next step, credited in its commit.
+same: open an issue with what you found, or a pull request against `main`. It is read, taken into
+the work, and comes out with the next step, credited in its commit.
 
 ## What helps most
 
-What is open is listed in [`STATUS.md`](STATUS.md#what-is-open). The design waits most for what
-is marked **to read** there: a figure read from a datasheet the pages name, with its table.
+What is open is listed in [`STATUS.md`](STATUS.md#what-is-open). The design waits most for what the
+pages mark **to read**: a figure read from a datasheet they name, with its table.
 
 ## The pages
 
@@ -45,8 +45,8 @@ is marked **to read** there: a figure read from a datasheet the pages name, with
 ## The code
 
 The firmware's core is plain C, built and tested on a computer by `make test` in
-[`firmware/`](firmware/README.md); the ports are built with their makers' SDKs, fetched by the
-scripts in `firmware/tools/`. A change to the core comes with its test. Nothing has run on
+[`firmware/`](firmware/README.md); its port to the module is built with Nordic's nRF Connect SDK,
+fetched by `firmware/tools/ncs.sh`. A change to the core comes with its test. Nothing has run on
 hardware.
 
 ## Licence

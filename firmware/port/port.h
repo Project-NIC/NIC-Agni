@@ -13,7 +13,7 @@
 uint32_t port_clock(void);
 bool port_clock_kept(void);  /* the clock ran through the start: a mark kept with it */
 void port_clock_set(uint32_t utc);
-void port_alarm(uint32_t utc);  /* the clock's alarm A at an alarm's minute; 0 none */
+void port_alarm(uint32_t utc);  /* a wake at an alarm's minute; 0 none */
 
 /* The sensors, powered from a pin for each reading. */
 bool port_sht45(int16_t *centi_c, uint16_t *centi_rh);
@@ -24,8 +24,8 @@ bool port_opt3001(uint16_t *lux);
 uint16_t port_cells_mv(void);
 uint16_t port_cells_radio_mv(void);
 
-/* The relay's coil through its bridge, fed from the cells; false where the pulse was cut, at
- * 1.8 V by the ADC's analog watchdog. The cells' lowest through the last pulse, in mV. */
+/* The relay's coil through its bridge, fed from the cells; false where the pulse was cut, the ADC
+ * finding them below 1.8 V. The cells' lowest through the last pulse, in mV. */
 bool port_relay(bool on);
 uint16_t port_pulse_mv(void);
 

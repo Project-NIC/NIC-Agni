@@ -266,7 +266,7 @@ function buildProgram() {
     s.id = `day${i}`;
     week.append(el('label', {}, d, s));
   });
-  const many = el('select', {id: 'many'});
+  const many = el('select', {id: 'many', ariaLabel: 'The program for the days beside'});
   names.forEach((n, i) => many.append(el('option', {value: i, textContent: n})));
   const group = (text, from, to) => {
     const b = el('button', {type: 'button', textContent: text});
@@ -283,10 +283,10 @@ function buildProgram() {
       block.append(el('p', {id: `fixed${p}`, className: 'note'}));
     } else {
       for (let i = 0; i < 8; i++) {
-        const time = el('select', {id: `p${p}t${i}`});
+        const time = el('select', {id: `p${p}t${i}`, ariaLabel: `${name}, change ${i + 1}, from`});
         time.append(el('option', {value: -1, textContent: '--:--'}));
         for (let h = 0; h < 48; h++) time.append(el('option', {value: h}));
-        const what = el('select', {id: `p${p}w${i}`});
+        const what = el('select', {id: `p${p}w${i}`, ariaLabel: `${name}, change ${i + 1}, to`});
         what.append(el('option', {value: 1, textContent: 'sun'}),
           el('option', {value: 0, textContent: 'moon'}));
         const take = () => {

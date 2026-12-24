@@ -16,31 +16,32 @@ made, and neither the firmware nor the page has run on one.
 Nothing is built and nothing has run on hardware, and the board is not drawn: its nets, its bill
 of materials and its footprints are in [`BOARD.md`](BOARD.md), what runs where in
 [`COMPATIBILITY.md`](COMPATIBILITY.md). How the unit works is in [`PRINCIPLE.md`](PRINCIPLE.md);
-the firmware builds, and its core is tested on a computer ([`firmware/`](firmware/README.md)), the
-phone's page against it ([`page/`](page/README.md)).
+the firmware builds, its port's last changes excepted, which wait for the next build, and its core
+is tested on a computer ([`firmware/`](firmware/README.md)), the phone's page against it
+([`page/`](page/README.md)).
 
 ## What is closed
 
 - what the unit must do ([`REQUIREMENTS.md`](REQUIREMENTS.md)),
-- how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the cells;
-  the processor's day and the open window, the display always showing with its screen, its blink and
-  its menu, the sensor, the relay, its bridge and its daily test pulse, heating or cooling on its
-  one contact, the five buttons in a cross and their rights, the settings, one byte each, eight
-  programs of a day, four fixed and four of one's own by changes to the sun and the moon, a week
-  that names one for each day, in its place a week from the Zigbee gateway or from Thread's, with
-  its own temperatures, in RAM with a copy of the day, the holiday, the function button's raise, the
+- how it works: the supply, 3.3 V from a buck-boost converter, the coil and its bridge on the
+  cells; the processor's day and the open window, the display always showing with its screen, its
+  blink and its menu, the sensor, the relay, its bridge and its daily test pulse, heating or
+  cooling on its one contact, the five buttons in a cross and their rights, the settings, one byte
+  each, eight programs of a day, four fixed and four of one's own by changes to the sun and the
+  moon, a week that names one for each day, in its place a week from the Zigbee gateway, with its
+  own temperatures, in RAM with a copy of the day, the holiday, the function button's raise, the
   snowflake against frost a mode, the safeguards against tricks, the phone and its password, the
   network, one at a time, what goes over the air, Zigbee's own reports; the cells: their reading, a
-  test of load at each start, their states, the sleep when they are empty, the dips, their headroom
-  at every pulse against their own values when put in, and a pulse cut before the converter stops;
-  one board, the cells at its edge, one lid switch as a changeover, the rail held through a change
-  of cells, the terminals covered, a label in the cells' bay; the insulation, a slot of 2 mm and a
-  box of ABS; the pins, VCOM from the processor's timer, the clock kept through a change of cells,
-  three cases at a start, a factory reset, with the front off too, the sensor's fault, joining a
-  network and leaving it, two alarms on a piezo, the clock by DCF77 optional; the flash: the
-  program's room, the settings kept always, the logs in rings, both programs written by MCUboot from
-  the USB cable; the frames, one transfer, over Bluetooth or the cable, the unit awake while it is
-  in ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
+  test of load at each start, their states, the sleep when they are empty or bad, the dips, their
+  headroom at every pulse against their own values when put in, and a pulse cut before the
+  converter stops; one board, the cells at its edge, one lid switch as a changeover, the rail held
+  through a change of cells, the terminals covered, a label in the cells' bay; the insulation, a
+  slot of 2 mm and a box of ABS; the pins, VCOM from the processor's timer, the clock kept through
+  a change of cells, three cases at a start, a factory reset, with the front off too, the sensor's
+  fault, joining a network and leaving it, two alarms on a piezo, the clock by DCF77 optional; the
+  flash: the program's room, the settings kept always, the logs in rings, both programs written by
+  MCUboot from the USB cable; the frames, one transfer, over Bluetooth or the cable, the unit awake
+  while it is in ([`PRINCIPLE.md`](PRINCIPLE.md), [`FRAMES.md`](FRAMES.md)),
 - its parts: the processor in Fanstel's module BM20E, its antenna, its radio stacks, the converter,
   the polarity guard, the relay, the relay's bridge, the sensor with its membrane, the light sensor,
   the display and its switch, the cells' divider and its switch, the converter's inductor and
@@ -80,16 +81,14 @@ phone's page against it ([`page/`](page/README.md)).
 - **the maxima:** the processor's currents, which Nordic gives as typical at 25 °C alone
   (datasheet v1.0, 11.2.1), and
   the display's currents at −20 and +40 °C,
-- **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.13 A
+- **the cells in the cold:** the lithium cell's resistance at −20 °C against the peak of some 0.14 A
   for 20 ms, the coil, the radio and the front light kept apart, the converter's input limited to
   100 mA; NiMH below 0 °C,
 - **the cells' values:** *medium*, *weak*, *least headroom* and *most resistance*, from the first
   units' dips; how early lithium and NiMH cells warn at the unit's draw; how much rarer the radio
   speaks when the cells are weak,
-- **the relay's temperatures:** its own range, and the temperature its coil's figures are given at
-  (23 °C taken),
-- **the test pulse:** whether it is heard, and whether TE's sheet says anything of a pulse the way
-  the relay stands,
+- **the test pulse:** whether it is heard, and what TE says of a pulse the way the relay already
+  stands, on which its sheet is silent (a question to TE),
 - **the module's idle current:** Fanstel's 6.39 and 6.94 µA, its state not given, against
   Nordic's 4.3 µA asleep that the sums take ([`BM20E.md`](BM20E.md#open)),
 - **the rail's ripple at the module:** Nordic's limit on VDD, not read, against the converter's
@@ -110,14 +109,11 @@ phone's page against it ([`page/`](page/README.md)).
   unit's On and Off, and on Thread which gateways write the binding,
 - **the thermometer without the relay:** the cells checked under the radio's load instead of the
   coil's,
-- **the relay with fresh cells:** its sheet gives the operative range as class 2 of IEC 61810 and
-  offers shorter pulses at higher voltages on request; the coil is held at its rated voltage by PWM,
-- **the screen and the menu:** the menus below the main one; the open window's fall and time,
-  fixed in the firmware,
+- **the open window:** its fall and its time, fixed in the firmware,
 - **the settings:** the values marked open in [`PRINCIPLE.md`](PRINCIPLE.md#the-settings),
 - **the frames** ([`FRAMES.md`](FRAMES.md)): how long PBKDF2's rounds take on a slow phone; the
-  connection's intervals, idle and while frames come, and whether Chrome on Android and Windows
-  grants them,
+  connection's intervals, idle and while frames come, which the unit does not ask for yet, and
+  whether Chrome on Android and Windows grants them,
 - **the firmware on a unit:** it has run on none; what its port leaves open is in
   [`BM20E.md`](BM20E.md#open),
 - **the BM20E:** which antennas its certifications cover, the antenna's gain and the cable's loss,
@@ -130,12 +126,13 @@ phone's page against it ([`page/`](page/README.md)).
   the cable from an Android phone over WebUSB, tried on no phone,
 - **the USB connector:** D1's reverse current at the cells' 3.6 V, measured on the first unit, and
   what reaches VBUS, 6.0 V at most, behind the SMF5.0A in a strike, which neither sheet gives; the
-  cable's code and MCUboot's recovery, built and not tried on a unit; the USB regulator's own
-  current with no cable,
-- **the board and the box,** to be drawn: the board from [`BOARD.md`](BOARD.md), the cells' contacts
-  soldered to it, the box's bay put over them; the FPC connector and the OPT3001 none in
-  stock at JLCPCB; the box of ABS with room for the front light's guide; a box closed tight wants
-  the sensor at the board's edge behind a membrane.
+  rush into the cells' line's 66 µF as the cable goes in, against the 10 µF USB 2.0 lets a device
+  show; the cable's code and MCUboot's recovery, built and not tried on a unit, and MCUboot's hang
+  as it leaves its recovery, as a user of this processor reports ([`BM20E.md`](BM20E.md#open)); the
+  USB regulator's own current with no cable,
+- **the board and the box,** to be drawn: the board from [`BOARD.md`](BOARD.md), the cells'
+  contacts soldered to it, the box's bay put over them; the box of ABS with room for the front
+  light's guide; a box closed tight wants the sensor at the board's edge behind a membrane.
 
 ## Awaiting measurement
 
@@ -158,8 +155,7 @@ What only a built unit can tell:
 ## What anyone can check
 
 The pages cite their sources, so a reader with the datasheets can check any number, and
-`tools/check.py` holds the links and the sums to each other. A wrong number, a misread datasheet or
-a broken link goes into [Issues](https://github.com/Project-NIC/NIC-Agni/issues); a question, an
-alternative or "we tried that and it failed" into
-[Discussions](https://github.com/Project-NIC/NIC-Agni/discussions). How a change comes in is in
+`tools/check.py` holds the links and the sums to each other. A wrong number, a misread datasheet, a
+broken link, a question, an alternative or "we tried that and it failed" goes into
+[Issues](https://github.com/Project-NIC/NIC-Agni/issues). How a change comes in is in
 [`CONTRIBUTING.md`](CONTRIBUTING.md).

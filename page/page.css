@@ -4,6 +4,7 @@
   --paper: #f6f4ef;
   --card: #ffffff;
   --line: #c9c4b8;
+  --edge: #857f72;
   --sun: #d9822b;
   --moon: #4d6a94;
   --bad: #b3261e;
@@ -14,6 +15,7 @@
     --paper: #171b21;
     --card: #20262e;
     --line: #3a4350;
+    --edge: #74839a;
     --sun: #f0a44b;
     --moon: #8fb0dd;
     --bad: #ff8a80;
@@ -47,7 +49,7 @@ button, select, input {
   font: inherit;
   color: inherit;
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 0.4rem;
   padding: 0.4rem 0.6rem;
   min-height: 2.4rem;

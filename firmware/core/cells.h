@@ -29,9 +29,9 @@ typedef struct {
  * the relay is touched. True where empty or bad came back: the unit sleeps again at once. With
  * the USB cable in, no test, and weak, empty and bad do not hold, as in cells_cable(). */
 bool cells_start(uint32_t now);
-/* The cover taken off: weak, empty and bad no longer hold. Put back: the test again, at rest,
- * then under the radio's load, the coil in the next pulse, and the cells' own values anew, as the
- * unit cannot tell whether the cells were changed. */
+/* The cover taken off: weak, empty and bad no longer hold, and no pulse is judged. Put back: the
+ * test again, at rest, then under the radio's load, the coil in the next pulse, and the cells' own
+ * values anew, as the unit cannot tell whether the cells were changed. */
 void cells_lid(bool off, uint32_t now);
 /* The USB cable in: the divider reads USB's line, so the cells are not judged, weak, empty and bad
  * no longer hold, and no reading, test or pulse counts. Out: the test again where the cover is on;
@@ -43,11 +43,11 @@ void cells_room(int16_t centi);
 void cells_tick(void);
 /* Every coil pulse: whole or cut at 1.8 V, the lowest under the coil. */
 void cells_pulse(bool whole, uint16_t low_mv, uint32_t now);
-/* The relay reset whole while the cells are empty: their event is written, once. */
+/* The relay reset whole while the cells are empty or bad: their event is written, once. */
 void cells_relay_reset(void);
 
 enum cells_state cells_state(void);
-bool cells_spent(void);  /* empty with the relay reset whole, or bad: the unit sleeps */
+bool cells_spent(void);  /* empty or bad, the relay reset whole: the unit sleeps */
 uint16_t cells_rest_mv(void);
 int16_t cells_headroom_mv(void);  /* under the coil at the last pulse, less 2.1 V; 0 none yet */
 cells_own_t cells_own(void);

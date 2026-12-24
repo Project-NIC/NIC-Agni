@@ -46,6 +46,8 @@ void radio_advertise(bool on, const struct bt_data *ad, size_t n)
         (void)bt_le_adv_stop();
 }
 
+bool radio_own_links(void) { return false; }  /* Zigbee joins over its own radio */
+
 /* --- Bluetooth: a listener's advertisement (net.c) -------------------------------------------- */
 
 /* Not connectable, every 100 ms, under the unit's identity address, which a listener knows the
